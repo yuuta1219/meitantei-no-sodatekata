@@ -6,14 +6,14 @@ import { robotKana } from './scripts/lib/story.mts';
 
 export const CONFIG = {
   /** ゲームの名前（OGP・シェア文・一覧ページの見出しに使う） */
-  title: 'MY GAME',
+  title: 'スマホ断ちの島',
   /** 本番の URL（OGP の画像は絶対 URL でないと SNS で出ない） */
   siteUrl: 'https://example.vercel.app',
   /** シェアのハッシュタグ（# なし） */
-  hashtag: 'MYGAME',
+  hashtag: 'スマホ断ちの島',
 
   /** 台本ファイル（上から順に第1話, 第2話…） */
-  scripts: ['story/ep1.txt'],
+  scripts: ['story/ep1.txt', 'story/night.txt', 'story/endings.txt'],
   /** 紙芝居の絵の置き場所（台本の「絵:ep1/01-pod」→ public/story/ep1/01-pod.jpg） */
   storyImageDir: 'public/story',
 
@@ -37,13 +37,21 @@ export const CONFIG = {
  * クレジットに「VOICEVOX:キャラ名」を出す必要がある（name を使う）。
  */
 export const VOICE_CAST: Record<string, { speaker: number; name: string; speed?: number; pitch?: number; intonation?: number }> = {
-  ナレーション: { speaker: 29, name: 'No.7', speed: 1.1 },
-  主人公: { speaker: 3, name: 'ずんだもん', speed: 1.1 },
+  // ナレーションは主人公・氷室の語りなので、氷室と同じ声
+  ナレーション: { speaker: 14, name: '冥鳴ひまり', speed: 1.05 },
+  氷室: { speaker: 14, name: '冥鳴ひまり', speed: 1.05 },
+  やにかわ: { speaker: 116, name: 'あんこもん（けだるげ）', speed: 1.1 },
+  ミナト: { speaker: 39, name: '玄野武宏（喜び）', speed: 1.1 },
+  黒田: { speaker: 82, name: '青山龍星（不機嫌）', speed: 1.05 },
+  白石: { speaker: 16, name: '九州そら', speed: 1.05 },
+  陽向: { speaker: 12, name: '白上虎太郎', speed: 1.1 },
+  真壁: { speaker: 53, name: '麒ヶ島宗麟', speed: 1.0 },
+  // 「コメント」は声なし
 };
 
 /** 心の声（「（……）」で始まるセリフ）だけ別の声にする人 */
 export const WHISPER: Record<string, number> = {
-  // 主人公: 117,
+  やにかわ: 117, // 心の声はあんこもん（ささやき）
 };
 
 /**

@@ -1,0 +1,117 @@
+/**
+ * 画面の流れ:
+ *   タイトル → プロローグ（紙芝居）→ 遊び方 → [1時間ごとの場面（紙芝居）→ 調査] ×9 → エンディング（紙芝居）→ タイトル
+ * 進み具合（周回数・見たエンディング）は localStorage に残す。
+ */
+import { useEffect, useState } from 'react';
+import { Kamishibai } from '../story/Kamishibai';
+import { ENDINGS, HOWTO, NIGHT, PROLOGUE } from '../story';
+import { ENDING_CHAPTER, ending, newGame, type Ending, type GameState } from '../game/mystery';
+import { Investigate } from './Investigate';
+
+type Screen = 'title' | 'prologue' | 'howto' | 'night' | 'turn' | 'ending';
+const SAVE_KEY = 'smaho.progress';
+const ENDING_NAME: Record<Ending, string> = { hinata: '陽向の答え', makabe: '真壁の答え', shiraishi: '白石の答え', true: 'TRUE END　三人の答え', bad: 'BAD END' };
+
+interface Progress {
+  loops: number;
+  endings: Ending[];
+}
+function loadProgress(): Progress {
+  try {
+    const p = JSON.parse(localStorage.getItem(SAVE_KEY) ?? '');
+    if (typeof p?.loops === 'number' && Array.isArray(p?.endings)) return p;
+  } catch {
+    /* はじめて */
+  }
+  return { loops: 0, endings: [] };
+}
+function saveProgress(p: Progress) {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(p));
+  } catch {
+    /* 保存できなくても遊べる */
+  }
+}
+
+export function App() {
+  const [screen, setScreen] = useState<Screen>('title');
+  const [game, setGame] = useState<GameState>(newGame);
+  const [progress, setProgress] = useState<Progress>(loadProgress);
+  const [end, setEnd] = useState<Ending>('bad');
+  /** いま何時間目か（調査の画面を出しているあいだは変えない） */
+  const [hour, setHour] = useState(0);
+
+  const startNight = (withPrologue: boolean) => {
+    setGame(newGame());
+    setHour(0);
+    setScreen(withPrologue ? 'prologue' : 'night');
+  };
+  const finish = (g: GameState) => {
+    const e = ending(g);
+    setEnd(e);
+    const p = { loops: progress.loops + 1, endings: [...new Set([...progress.endings, e])] };
+    setProgress(p);
+    saveProgress(p);
+    setScreen('ending');
+  };
+
+  // 開発用: 好きな画面へ飛ぶ（例: __dev.go('turn')）
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    (window as unknown as { __dev: object }).__dev = {
+      go: (s: Screen) => setScreen(s),
+      ending: (e: Ending) => {
+        setEnd(e);
+        setScreen('ending');
+      },
+      game: () => game,
+    };
+  }, [game]);
+
+  if (screen === 'prologue') return <Kamishibai pages={PROLOGUE} onDone={() => setScreen('howto')} />;
+  if (screen === 'howto') return <Kamishibai pages={HOWTO} onDone={() => setScreen('night')} />;
+  if (screen === 'night') return <Kamishibai key={`n${hour}`} pages={NIGHT[hour]} onDone={() => setScreen('turn')} />;
+  if (screen === 'turn')
+    return (
+      <Investigate
+        key={hour}
+        game={game}
+        hour={hour}
+        loop={progress.loops + 1}
+        onNext={() => {
+          if (game.over) return finish(game);
+          setHour(game.turn);
+          setScreen('night');
+        }}
+      />
+    );
+  if (screen === 'ending') return <Kamishibai key={`e${end}`} pages={ENDINGS[ENDING_CHAPTER[end] - 1]} onDone={() => setScreen('title')} />;
+
+  return (
+    <div className="title">
+      <div className="title-bg" />
+      <div className="title-box">
+        <div className="title-sub">犯人が、探偵を育てる</div>
+        <h1>スマホ断ちの島</h1>
+        <div className="title-btns">
+          <button onClick={() => startNight(true)}>はじめから</button>
+          {progress.loops > 0 && <button onClick={() => startNight(false)}>あの夜へ（プロローグをとばす）</button>}
+        </div>
+        {progress.loops > 0 && (
+          <div className="title-rec">
+            <div>{progress.loops}回、あの夜をくり返した</div>
+            <div>
+              見たエンディング:{' '}
+              {(['hinata', 'makabe', 'shiraishi', 'true', 'bad'] as Ending[]).map((e) => (
+                <span key={e} className={progress.endings.includes(e) ? 'got' : 'not'}>
+                  {progress.endings.includes(e) ? ENDING_NAME[e] : '？？？'}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
