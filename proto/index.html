@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>株式会社デスゲーム（仮版）</title>
+<style>
+  :root {
+    --bg: #fff7f2; --card: #ffffff; --ink: #2b2230; --sub: #7a6d80; --line: #f0dfe0;
+    --pink: #ff6f91; --mint: #3cc6a0; --sky: #5b9cff; --warn: #ff9f1c; --red: #e63946;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", sans-serif; line-height: 1.6; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 16px; }
+  h1, h2, h3 { margin: 0 0 8px; }
+  h2 { font-size: 18px; }
+  h3 { font-size: 15px; color: var(--sub); }
+  button { font: inherit; border: 0; border-radius: 999px; padding: 10px 20px; background: var(--pink); color: #fff; cursor: pointer; font-weight: bold; }
+  button:disabled { background: #d9cfd6; cursor: not-allowed; }
+  button.ghost { background: #fff; color: var(--ink); border: 2px solid var(--line); }
+  button.small { padding: 4px 12px; font-size: 13px; }
+  .card { background: var(--card); border-radius: 16px; padding: 16px; box-shadow: 0 2px 0 var(--line); margin-bottom: 16px; }
+  .row { display: flex; gap: 16px; flex-wrap: wrap; }
+  .row > * { flex: 1 1 300px; min-width: 0; }
+  .muted { color: var(--sub); font-size: 13px; }
+  .top { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; }
+  .top .big { font-size: 22px; font-weight: bold; }
+  .gauge { flex: 1 1 200px; }
+  .gauge .bar { height: 12px; background: #f3e9ec; border-radius: 6px; overflow: hidden; }
+  .gauge .bar i { display: block; height: 100%; border-radius: 6px; transition: width .6s; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { border: 2px solid var(--line); border-radius: 12px; padding: 8px 12px; background: #fff; cursor: pointer; font-size: 14px; }
+  .chip.on { border-color: var(--pink); background: #fff0f4; }
+  .chip.lock { opacity: .4; cursor: not-allowed; }
+  .chip small { display: block; color: var(--sub); font-size: 11px; }
+  .boss { display: flex; gap: 12px; align-items: flex-start; }
+  .boss .face { flex: 0 0 48px; height: 48px; border-radius: 50%; background: #ffd166; display: grid; place-items: center; font-size: 24px; }
+  .boss .say { background: #fffbe8; border-radius: 12px; padding: 10px 14px; flex: 1; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  td { padding: 4px 0; border-bottom: 1px dashed var(--line); }
+  td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  .plus { color: var(--mint); } .minus { color: var(--red); }
+  /* 放送 */
+  .stage { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .p { border-radius: 12px; padding: 10px; background: #fff; border: 2px solid var(--line); font-size: 13px; transition: all .3s; position: relative; }
+  .p b { font-size: 15px; }
+  .p.near { border-color: var(--warn); background: #fff6e6; animation: shake .3s; }
+  .p.dead { background: #3a2f3d; color: #bba; border-color: #3a2f3d; }
+  .p.rescued { border-color: var(--sky); background: #eef4ff; }
+  .p .tag { position: absolute; top: 6px; right: 8px; font-size: 11px; font-weight: bold; }
+  .p .reg { color: var(--pink); }
+  @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+  .screen { display: grid; grid-template-columns: 1fr 260px; gap: 16px; }
+  @media (max-width: 760px) { .screen { grid-template-columns: 1fr; } }
+  .cmt { height: 360px; overflow: hidden; background: #2b2230; color: #fff; border-radius: 12px; padding: 10px; font-size: 13px; display: flex; flex-direction: column-reverse; }
+  .cmt div { animation: in .3s; }
+  @keyframes in { from { opacity: 0; transform: translateX(20px); } }
+  .viewers { font-size: 28px; font-weight: bold; color: var(--pink); }
+  .choice { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .stars { color: var(--warn); letter-spacing: 1px; }
+  .review { padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+  .center { text-align: center; }
+  .story { max-width: 640px; margin: 40px auto; font-size: 17px; }
+  .story p { margin: 0 0 14px; }
+  input[type=range] { width: 100%; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script src="sim.js"></script>
+<script>
+const S = window.Sim;
+const $ = (h) => { const d = document.createElement('div'); d.innerHTML = h.trim(); return d.firstElementChild; };
+const yen = (v) => {
+  const s = v < 0 ? '-' : ''; v = Math.abs(v);
+  return s + (v >= 10000 ? `${Math.floor(v / 10000)}億${v % 10000 ? (v % 10000) + '万' : ''}円` : `${v}万円`);
+};
+const stars = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
+const app = document.getElementById('app');
+let st, rng, plan, show;
+
+// ---------- ストーリー（上司のセリフ） ----------
+const BOSS = '笑顔部長';
+const bossLine = (st) => {
+  const last = st.history[st.history.length - 1];
+  const w = st.week;
+  if (w === 1) return 'ようこそ株式会社デスゲームへ！うちはね、<b>お客さまが2種類</b>いるの。画面の向こうの<b>視聴者さま</b>と、会場に来てくれる<b>参加者さま</b>。どっちも大事にしてね！';
+  if (w === 4) return '新しい会場「閉園した遊園地」がおさえられたよ〜！視聴者さま、こういうの好きなんだよね〜。';
+  if (w === 7) return '豪華客船、チャーターしちゃった！高いけど、映えるよ〜。あ、今季の目標、覚えてる？';
+  if (w === 8) return '新企画「鬼ごっこ（鬼は本物）」、通ったよ！鬼さんの手配はこっちでやっとくね。';
+  if (st.police >= 70) return 'ちょっと……警察の人が会社の前に来てたんだよね。最近、<b>少し目立ちすぎ</b>かも？';
+  if (st.rep <= 25) return '応募が全然来ないんだけど……。参加者さまの口コミ、見た？<b>生きて帰ってもらわないと</b>、次が集まらないよ〜。';
+  if (last && last.sat < 35) return '視聴者さまのコメント、「退屈」ばっかりだったね〜。<b>もうちょっとドキドキ</b>させてあげよ？';
+  if (last && last.money.net > 3000) return 'すごいすごい！数字バッチリ！君、やっぱり<b>才能</b>あるよ〜！';
+  return pickOne(['今週もがんばろ〜！', 'お客さまの笑顔のために！', '数字は正直だからね〜。', 'お掃除係さん、いつもありがとね〜。']);
+};
+const pickOne = (a) => a[Math.floor(Math.random() * a.length)];
+
+// ---------- 画面: タイトル ----------
+function title() {
+  app.innerHTML = '';
+  app.append($(`<div class="story card">
+    <h1>株式会社デスゲーム</h1>
+    <p class="muted">（仮版・画像なし）</p>
+    <p>ゲーム会社でレベルデザインをしていた君は、ある日、明るい会社に転職した。</p>
+    <p>オフィスはパステルカラー。社員はみんな笑顔。福利厚生も手厚い。</p>
+    <p>作っているのは──<b>デスゲーム</b>の番組だ。</p>
+    <p>今季の目標は、12週で <b>${yen(S.GOAL)}</b>。</p>
+    <div class="center"><button id="go">入社する</button></div>
+  </div>`));
+  app.querySelector('#go').onclick = () => { st = S.newState(); rng = S.rngFrom(st.seed); office(); };
+}
+
+// ---------- 上のバー ----------
+function topBar() {
+  const g = (label, v, color, note) => `<div class="gauge"><div class="muted">${label} <b>${v}</b> ${note}</div><div class="bar"><i style="width:${v}%;background:${color}"></i></div></div>`;
+  return `<div class="card top">
+    <div><div class="muted">第${Math.min(st.week, S.WEEKS)}週 / ${S.WEEKS}</div><div class="big">${yen(st.money)}</div><div class="muted">目標 ${yen(S.GOAL)}</div></div>
+    ${g('📺 視聴者人気', st.fame, 'var(--pink)', '（ドキドキが見たい）')}
+    ${g('🙋 参加者の評判', st.rep, 'var(--mint)', '（生きて賞金がほしい）')}
+    ${g('🚨 警察の目', st.police, st.police >= 70 ? 'var(--red)' : 'var(--warn)', '（100で摘発）')}
+  </div>`;
+}
+
+// ---------- 画面: 会社（企画を立てる） ----------
+function office() {
+  if (st.over) return ending();
+  const games = S.GAMES, venues = S.VENUES;
+  plan = plan && plan.week === st.week ? plan : {
+    week: st.week,
+    game: S.unlocked(games, st.week).slice(-1)[0], venue: venues[0], danger: 3, prize: 300,
+    regulars: st.regulars.map((r) => r.id), newcomers: null,
+  };
+  plan.regulars = plan.regulars.filter((id) => st.regulars.some((r) => r.id === id));
+  const max = S.applicants(st, plan.prize);
+  plan.newcomers = Math.min(plan.newcomers ?? Math.max(0, Math.min(max, 8 - plan.regulars.length)), max);
+  const head = S.headCost(st);
+  const combo = S.COMBO[`${plan.game.id}-${plan.venue.id}`];
+  const used = st.history.slice(-3).filter((h) => h.plan.game === plan.game.name).length;
+  const n = plan.newcomers + plan.regulars.length;
+  const cost = plan.venue.cost + plan.newcomers * head + S.salary(st);
+  const dangerWord = ['', 'ぬるい', 'ちょい怖', 'ふつう', 'えぐい', '地獄'][plan.danger];
+
+  app.innerHTML = '';
+  app.append($(topBar()));
+  const last = st.history[st.history.length - 1];
+  app.append($(`<div class="card boss"><div class="face">😊</div><div class="say"><b>${BOSS}</b><br>${bossLine(st)}</div></div>`));
+  const el = $(`<div class="row">
+    <div>
+      <div class="card">
+        <h2>📝 今週の企画</h2>
+        <h3>ゲーム</h3>
+        <div class="chips" id="games">${games.map((g) => {
+          const lock = g.unlock > st.week; const u = st.history.slice(-3).filter((h) => h.plan.game === g.name).length;
+          return `<div class="chip ${plan.game.id === g.id ? 'on' : ''} ${lock ? 'lock' : ''}" data-id="${g.id}">${g.name}<small>${lock ? `第${g.unlock}週で解禁` : `危なさ ${Math.round(g.danger * 100)} / 盛り上がり ×${g.thrill}${u ? ` / 飽き -${u * 18}%` : ''}`}</small></div>`;
+        }).join('')}</div>
+        <h3 style="margin-top:12px">会場</h3>
+        <div class="chips" id="venues">${venues.map((v) => {
+          const lock = v.unlock > st.week;
+          return `<div class="chip ${plan.venue.id === v.id ? 'on' : ''} ${lock ? 'lock' : ''}" data-id="${v.id}">${v.name}<small>${lock ? `第${v.unlock}週で解禁` : `${yen(v.cost)} / 映え ×${v.viewers}`}</small></div>`;
+        }).join('')}</div>
+        <p>${combo ? `💖 <b>相性抜群！</b>（×${combo}）` : '<span class="muted">相性：ふつう</span>'}${used ? ` <span class="minus">／視聴者は「${plan.game.name}」に少し飽きている</span>` : ''}</p>
+        <h3>危険度：${plan.danger}（${dangerWord}）</h3>
+        <input type="range" min="1" max="5" value="${plan.danger}" id="danger">
+        <p class="muted">上げるほど脱落とギリギリが増えて視聴者は喜ぶ。でも参加者の口コミは悪くなり、警察の目も上がる。</p>
+        <h3>賞金（生き残った人に1人あたり）</h3>
+        <div class="chips" id="prizes">${S.PRIZES.map((p) => `<div class="chip ${plan.prize === p ? 'on' : ''}" data-v="${p}">${yen(p)}</div>`).join('')}</div>
+        <p class="muted">賞金は<b>生き残った人にだけ</b>払う。高いほど応募は増え、口コミもよくなる。</p>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <h2>🙋 参加者を集める</h2>
+        <p>応募者 <b>${max}人</b>（評判と賞金で増える）／ 仕入れ値 <b>${yen(head)}</b>/人</p>
+        <div class="top"><button class="small ghost" id="minus">−</button><b style="font-size:20px">${plan.newcomers}人</b><button class="small ghost" id="plus">＋</button><span class="muted">新しい参加者</span></div>
+        ${st.regulars.length ? `<h3 style="margin-top:12px">常連さん（仕入れ値0・ファンがついている）</h3>${st.regulars.map((r) => `<label style="display:block"><input type="checkbox" data-reg="${r.id}" ${plan.regulars.includes(r.id) ? 'checked' : ''}> <b>${r.name}</b> <span class="muted">出場${r.shows}回・ファン${r.fans}人・${r.why}</span></label>`).join('')}` : '<p class="muted">常連さんはまだいない。★4以上をつけて生き残った人は、次も来てくれる。</p>'}
+      </div>
+      <div class="card">
+        <h2>👔 スタッフ</h2>
+        ${S.STAFF.map((s) => `<div class="top" style="justify-content:space-between;margin-bottom:6px"><div><b>${s.name}</b> Lv${st.staff[s.id]} <span class="muted">${s.desc}・給料${yen(s.salary)}/週</span></div><button class="small" data-hire="${s.id}" ${st.money < S.staffCost(st, s.id) || st.staff[s.id] >= 3 ? 'disabled' : ''}>${st.staff[s.id] >= 3 ? 'MAX' : `雇う ${yen(S.staffCost(st, s.id))}`}</button></div>`).join('')}
+      </div>
+      <div class="card">
+        <table>
+          <tr><td>会場費</td><td>${yen(plan.venue.cost)}</td></tr>
+          <tr><td>参加者の仕入れ（${plan.newcomers}人）</td><td>${yen(plan.newcomers * head)}</td></tr>
+          <tr><td>スタッフの給料</td><td>${yen(S.salary(st))}</td></tr>
+          <tr><td><b>先に出ていくお金</b></td><td><b>${yen(cost)}</b></td></tr>
+          <tr><td class="muted">あとで払う賞金（全員生きていたら）</td><td class="muted">最大 ${yen(n * plan.prize)}</td></tr>
+        </table>
+        <div class="center" style="margin-top:12px"><button id="air" ${n < 2 ? 'disabled' : ''}>📺 放送開始（${n}人）</button>${n < 2 ? '<p class="minus">参加者が2人以上いないと放送できない。賞金を上げるか、評判を上げよう。</p>' : ''}</div>
+      </div>
+      ${last ? `<div class="card"><h3>先週の結果</h3><p>${last.plan.game}＠${last.plan.venue}：脱落${last.dead}人・生還${last.alive}人・視聴者${last.viewers}万人・収支 <b class="${last.money.net >= 0 ? 'plus' : 'minus'}">${yen(last.money.net)}</b></p></div>` : ''}
+    </div>
+  </div>`);
+  app.append(el);
+
+  el.querySelectorAll('#games .chip:not(.lock)').forEach((c) => (c.onclick = () => { plan.game = games.find((g) => g.id === c.dataset.id); office(); }));
+  el.querySelectorAll('#venues .chip:not(.lock)').forEach((c) => (c.onclick = () => { plan.venue = venues.find((v) => v.id === c.dataset.id); office(); }));
+  el.querySelectorAll('#prizes .chip').forEach((c) => (c.onclick = () => { plan.prize = +c.dataset.v; office(); }));
+  el.querySelector('#danger').oninput = (e) => { plan.danger = +e.target.value; office(); };
+  el.querySelector('#minus').onclick = () => { plan.newcomers = Math.max(0, plan.newcomers - 1); office(); };
+  el.querySelector('#plus').onclick = () => { plan.newcomers = Math.min(max, plan.newcomers + 1); office(); };
+  el.querySelectorAll('[data-reg]').forEach((c) => (c.onchange = () => {
+    plan.regulars = c.checked ? [...plan.regulars, c.dataset.reg] : plan.regulars.filter((id) => id !== c.dataset.reg); office();
+  }));
+  el.querySelectorAll('[data-hire]').forEach((b) => (b.onclick = () => { st.money -= S.staffCost(st, b.dataset.hire); st.staff[b.dataset.hire]++; office(); }));
+  el.querySelector('#air').onclick = () => {
+    show = S.startShow(st, { ...plan, newcomers: plan.newcomers }, rng);
+    broadcast();
+  };
+}
+
+// ---------- 画面: 放送（監視モニター） ----------
+let liveViewers = 0;
+function broadcast() {
+  app.innerHTML = '';
+  liveViewers = Math.round(10 + st.fame * 1.2);
+  const el = $(`<div>
+    <div class="card top"><div><div class="muted">🔴 LIVE 第${st.week}週</div><div class="big">${show.plan.game.name}＠${show.plan.venue.name}</div></div>
+      <div><div class="muted">同時視聴</div><div class="viewers" id="vw">${liveViewers}万人</div></div>
+      <div><div class="muted">ラウンド</div><div class="big" id="rd">0 / ${S.ROUNDS}</div></div></div>
+    <div class="screen">
+      <div class="card"><div class="stage" id="stage"></div><div id="ctrl"></div></div>
+      <div><div class="cmt" id="cmt"></div></div>
+    </div>
+  </div>`);
+  app.append(el);
+  const stage = el.querySelector('#stage');
+  for (const x of show.people) {
+    const c = $(`<div class="p" id="c-${x.id}"><span class="tag ${x.regular ? 'reg' : ''}">${x.regular ? `常連・ファン${x.fans}` : ''}</span><b>${x.name}</b><br><span class="muted">${x.why}・借金${yen(x.debt)}</span><div class="st">待機中</div></div>`);
+    stage.append(c);
+  }
+  say('はじまった！', 'さあ、今週も始まりました〜！');
+  nextRound('normal');
+}
+
+function say(...lines) {
+  const box = document.getElementById('cmt');
+  for (const l of lines) { box.prepend($(`<div>${l}</div>`)); }
+  while (box.children.length > 40) box.lastChild.remove();
+}
+
+function nextRound(mode) {
+  const ctrl = document.getElementById('ctrl');
+  ctrl.innerHTML = `<p class="muted">${mode === 'happening' ? '⚡ ハプニング投入！床がぬれている…' : mode === 'rescue' ? '🤫 こっそり救済の準備をした' : 'ラウンド進行中…'}</p>`;
+  const events = S.playRound(show, mode, rng);
+  document.getElementById('rd').textContent = `${show.round} / ${S.ROUNDS}`;
+  let i = 0;
+  const tick = () => {
+    if (i >= events.length) return afterRound();
+    const ev = events[i++];
+    const c = document.getElementById(`c-${ev.who.id}`);
+    c.classList.remove('near');
+    void c.offsetWidth;
+    const label = { dead: '💀 脱落', near: '😱 ギリギリ！', safe: '✅ クリア', rescued: '🛟 なぜか助かった' }[ev.kind];
+    c.querySelector('.st').textContent = label;
+    if (ev.kind !== 'safe') c.className = `p ${ev.kind}`;
+    if (ev.kind === 'dead' || ev.kind === 'near' || rng() < 0.3) say(S.comments(ev, rng));
+    liveViewers += { dead: 6, near: 3, rescued: -1, safe: -1 }[ev.kind] + (ev.who.regular && ev.kind === 'dead' ? 15 : 0);
+    document.getElementById('vw').textContent = `${Math.max(1, liveViewers)}万人`;
+    setTimeout(tick, ev.kind === 'safe' ? 180 : 450);
+  };
+  tick();
+}
+
+function afterRound() {
+  const ctrl = document.getElementById('ctrl');
+  const alive = show.people.filter((x) => x.alive).length;
+  if (show.round >= S.ROUNDS || alive === 0) {
+    ctrl.innerHTML = `<div class="center" style="margin-top:12px"><button id="end">放送終了 → 決算へ</button></div>`;
+    ctrl.querySelector('#end').onclick = settlement;
+    return;
+  }
+  ctrl.innerHTML = `<p><b>次のラウンドの前に、介入する？</b>（残り${alive}人）</p>
+    <div class="choice">
+      <button class="ghost" data-m="normal">そのまま進める</button>
+      <button data-m="happening" style="background:var(--warn)">⚡ ハプニング投入<br><small>脱落率↑ 視聴者↑ 口コミ↓ 警察↑</small></button>
+      <button data-m="rescue" style="background:var(--sky)" ${st.money < 200 ? 'disabled' : ''}>🤫 こっそり救済（${yen(200)}）<br><small>脱落を1人だけ防ぐ。視聴者は少し冷める</small></button>
+    </div>`;
+  ctrl.querySelectorAll('[data-m]').forEach((b) => (b.onclick = () => nextRound(b.dataset.m)));
+}
+
+// ---------- 画面: 決算 ----------
+function settlement() {
+  const r = S.settle(st, show, rng);
+  const d = (k, label) => { const v = r.after[k] - r.before[k]; return `<tr><td>${label}</td><td>${r.before[k]} → <b>${r.after[k]}</b> <span class="${(k === 'police' ? -v : v) >= 0 ? 'plus' : 'minus'}">(${v >= 0 ? '+' : ''}${v})</span></td></tr>`; };
+  const m = r.money;
+  app.innerHTML = '';
+  app.append($(`<div class="row">
+    <div>
+      <div class="card">
+        <h2>📊 第${r.week}週の決算</h2>
+        <p>${r.plan.game}＠${r.plan.venue}（危険度${r.plan.danger}・${r.plan.n}人）<br>脱落 <b>${r.dead}</b>人 ／ 生還 <b>${r.alive}</b>人 ／ ギリギリ <b>${r.near}</b>回${r.deadRegulars.length ? `<br><span class="minus">常連の ${r.deadRegulars.join('、')} さんが脱落した</span>` : ''}</p>
+        <table>
+          <tr><td>📺 視聴者 ${r.viewers}万人（満足度 ${r.sat}）</td><td class="plus">+${yen(m.income)}</td></tr>
+          <tr><td>会場費</td><td class="minus">-${yen(m.venue)}</td></tr>
+          <tr><td>参加者の仕入れ</td><td class="minus">-${yen(m.recruitCost)}</td></tr>
+          <tr><td>賞金（生還者 ${r.alive}人ぶん）</td><td class="minus">-${yen(m.prizePaid)}</td></tr>
+          ${m.rescueCost ? `<tr><td>こっそり救済</td><td class="minus">-${yen(m.rescueCost)}</td></tr>` : ''}
+          ${m.pay ? `<tr><td>スタッフの給料</td><td class="minus">-${yen(m.pay)}</td></tr>` : ''}
+          <tr><td><b>今週の収支</b></td><td><b class="${m.net >= 0 ? 'plus' : 'minus'}">${m.net >= 0 ? '+' : ''}${yen(m.net)}</b></td></tr>
+        </table>
+        ${r.dead ? `<p class="muted">※ 脱落した${r.dead}人ぶんの賞金 ${yen(r.dead * r.plan.prize)} は、払わずにすんだ。</p>` : ''}
+      </div>
+      <div class="card"><table>${d('fame', '📺 視聴者人気')}${d('rep', '🙋 参加者の評判')}${d('police', '🚨 警察の目')}</table></div>
+    </div>
+    <div>
+      <div class="card">
+        <h2>🙋 参加者さまの口コミ ${r.reviews.length ? `（平均 ${r.avgStars.toFixed(1)}）` : ''}</h2>
+        ${r.reviews.length ? r.reviews.map((v) => `<div class="review"><span class="stars">${stars(v.stars)}</span> <b>${v.who.name}</b>${v.stars >= 4 ? ' <span class="plus">→ 常連に</span>' : ''}<br>「${v.text}」</div>`).join('') : '<p class="minus">口コミを書ける人が、いなかった。</p>'}
+      </div>
+      <div class="center"><button id="next">${st.over ? '結果を見る' : `第${st.week}週へ`}</button></div>
+    </div>
+  </div>`));
+  app.querySelector('#next').onclick = () => { plan = null; office(); };
+}
+
+// ---------- 画面: おわり ----------
+function ending() {
+  const t = {
+    clear: ['🎉 目標達成！', `今季の売上目標 ${yen(S.GOAL)} を達成した。笑顔部長は君の肩をたたいた。「来季は、君がチームを持とうか！」`],
+    fail: ['📉 目標未達', `資金 ${yen(st.money)}。目標には届かなかった。笑顔部長「まあ、来季があるよ〜。……来季が、あればね」`],
+    raid: ['🚨 摘発', '警察の目が100になった。ある朝、オフィスのパステルカラーの壁に、青い制服が並んでいた。'],
+    bankrupt: ['💸 倒産', '資金が尽きた。賞金を払えなかった会社がどうなるか、君はまだ知らない。'],
+  }[st.over];
+  const dead = st.history.reduce((a, h) => a + h.dead, 0), alive = st.history.reduce((a, h) => a + h.alive, 0);
+  app.innerHTML = '';
+  app.append($(`<div class="story card"><h1>${t[0]}</h1><p>${t[1]}</p>
+    <table><tr><td>放送した回数</td><td>${st.history.length}回</td></tr><tr><td>生きて帰った参加者</td><td>${alive}人</td></tr><tr><td>帰らなかった参加者</td><td>${dead}人</td></tr><tr><td>最終資金</td><td>${yen(st.money)}</td></tr></table>
+    <div class="center" style="margin-top:16px"><button id="again">もう一度</button></div></div>`));
+  app.querySelector('#again').onclick = title;
+}
+
+// 開発用: 画面に直接飛ぶ
+window.__dev = {
+  office: (week = 1) => { st = S.newState(1); rng = S.rngFrom(1); st.week = week; office(); },
+  broadcast: () => { window.__dev.office(); show = S.startShow(st, { ...plan }, rng); broadcast(); },
+  settle: () => { window.__dev.office(); show = S.startShow(st, { ...plan }, rng); for (let i = 0; i < S.ROUNDS; i++) S.playRound(show, 'normal', rng); settlement(); },
+};
+title();
+</script>
+</body>
+</html>
