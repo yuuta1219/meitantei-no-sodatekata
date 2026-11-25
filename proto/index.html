@@ -3,195 +3,190 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>株式会社デスゲーム（仮版）</title>
+<title>孤島の育て方（仮版）</title>
 <style>
-  :root { --bg: #fff7f2; --ink: #2b2230; --sub: #8a7d90; --line: #f0dfe0; --pink: #ff6f91; --mint: #3cc6a0; --red: #e63946; --gold: #ffb703; }
+  :root { --bg: #f4f1ea; --ink: #23262e; --sub: #7b7f8a; --line: #ddd6c8; --accent: #b23a48; --blue: #2f6690; --card: #fff; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", sans-serif; }
-  .wrap { max-width: 860px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; min-height: 100vh; }
-  button { font: inherit; border: 0; border-radius: 999px; padding: 12px 24px; background: var(--pink); color: #fff; font-weight: bold; cursor: pointer; }
-  button.ghost { background: #fff; color: var(--sub); border: 2px solid var(--line); padding: 8px 16px; }
-  .head { display: flex; justify-content: space-between; align-items: center; font-weight: bold; }
-  .plays i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--pink); margin-left: 4px; }
-  .plays i.used { background: var(--line); }
-  /* 参加者 */
-  .people { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
-  .person { width: 140px; background: #fff; border: 3px solid var(--line); border-radius: 16px; padding: 10px 8px; text-align: center; transition: all .25s; }
-  .person .face { font-size: 44px; line-height: 1.1; }
-  .person .name { font-weight: bold; font-size: 17px; }
-  .person .word { font-size: 13px; }
-  .person .hint { font-size: 11px; color: var(--sub); }
-  .person.dead { background: #3a2f3d; color: #a99; border-color: #3a2f3d; }
-  .person.dead .face { filter: grayscale(1); opacity: .5; }
-  .person.pickable { border-color: var(--pink); cursor: pointer; transform: translateY(-4px); box-shadow: 0 6px 0 #ffd0dc; }
-  .person.picked { background: #ffe3ea; }
-  .person.hit { animation: hit .4s; }
-  @keyframes hit { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
-  /* 点数 */
-  .score { text-align: center; }
-  .score .formula { font-size: 30px; font-weight: bold; }
-  .score .formula .eq { color: var(--pink); }
-  .bar { height: 14px; background: #f3e9ec; border-radius: 7px; overflow: hidden; margin: 6px auto 0; max-width: 420px; }
-  .bar i { display: block; height: 100%; background: var(--pink); transition: width .5s; }
-  .bar i.ok { background: var(--mint); }
-  .quota { font-size: 13px; color: var(--sub); }
-  /* 放送 */
-  .tv { background: #2b2230; color: #fff; border-radius: 14px; padding: 14px 18px; min-height: 84px; font-size: 16px; line-height: 1.7; }
-  .tv .card { color: var(--gold); font-weight: bold; font-size: 13px; }
-  .tv .line { animation: in .35s both; }
-  @keyframes in { from { opacity: 0; transform: translateY(6px); } }
-  .tv .heat { color: var(--gold); font-weight: bold; }
-  /* 手札 */
-  .prompt { text-align: center; font-weight: bold; min-height: 24px; }
-  .hand { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
-  .c { width: 148px; min-height: 150px; background: #fff; border: 3px solid var(--ink); border-radius: 14px; padding: 10px; cursor: pointer; transition: transform .15s; display: flex; flex-direction: column; gap: 6px; }
-  .c:hover { transform: translateY(-6px); }
-  .c .t { font-weight: bold; font-size: 17px; }
-  .c .d { font-size: 12px; color: var(--sub); flex: 1; }
-  .c .k { font-size: 11px; font-weight: bold; color: var(--pink); }
-  .c.off { opacity: .35; cursor: not-allowed; transform: none; }
-  .c.sel { border-color: var(--pink); transform: translateY(-10px); box-shadow: 0 8px 0 #ffd0dc; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+  button { font: inherit; border: 0; border-radius: 8px; padding: 10px 18px; background: var(--ink); color: #fff; cursor: pointer; font-weight: bold; }
+  button:disabled { background: #bbb; cursor: not-allowed; }
+  button.off { background: #fff; color: var(--sub); border: 2px solid var(--line); }
+  .head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; }
+  .time { font-size: 32px; font-weight: bold; }
+  .ship { color: var(--accent); font-weight: bold; }
+  .det { background: #fff8e6; border-left: 4px solid #e0a800; padding: 8px 12px; font-size: 15px; }
+  .people { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  @media (max-width: 700px) { .people { grid-template-columns: 1fr; } }
+  .p { background: var(--card); border: 2px solid var(--line); border-radius: 10px; padding: 10px 12px; cursor: default; }
+  .p.can { cursor: pointer; }
+  .p.sel { border-color: var(--blue); box-shadow: 0 0 0 3px #cfe0ee; }
+  .p.lost { background: #e9e4f0; }
+  .p .nm { font-size: 18px; font-weight: bold; }
+  .p .jb { font-size: 12px; color: var(--sub); }
+  .p .memo { font-size: 13px; margin-top: 6px; border-top: 1px dashed var(--line); padding-top: 6px; min-height: 40px; }
+  .p .memo div { margin-bottom: 4px; }
+  .p .go { margin-top: 6px; font-size: 13px; color: var(--blue); font-weight: bold; }
+  .modes { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .prompt { text-align: center; font-weight: bold; }
+  .clues { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+  .c { background: var(--card); border: 2px solid var(--line); border-radius: 10px; padding: 8px 10px; cursor: pointer; }
+  .c:hover { border-color: var(--ink); }
+  .c .pl { font-size: 11px; color: var(--sub); }
+  .c .cn { font-weight: bold; }
+  .c .cd { font-size: 12px; color: #444; }
+  .c.used { opacity: .45; cursor: not-allowed; }
+  .c.used .tag { font-size: 11px; color: var(--accent); font-weight: bold; }
+  .c.sel { border-color: var(--blue); background: #eef5fb; }
+  .c .who { font-size: 12px; color: var(--blue); font-weight: bold; }
+  .result { background: #23262e; color: #f4f1ea; border-radius: 10px; padding: 12px 16px; font-size: 15px; line-height: 1.8; }
+  .result .t { color: #e0a800; font-size: 13px; font-weight: bold; }
   .center { text-align: center; }
-  .modal { position: fixed; inset: 0; background: rgba(43,34,48,.55); display: grid; place-items: center; padding: 16px; z-index: 5; }
-  .box { background: #fff; border-radius: 18px; padding: 22px; max-width: 560px; width: 100%; text-align: center; }
-  .box h2 { margin: 0 0 10px; }
-  .box p { line-height: 1.8; }
-  .boss { font-size: 40px; }
-  .hidden { display: none; }
+  .modal { position: fixed; inset: 0; background: rgba(20,20,25,.6); display: grid; place-items: center; padding: 16px; z-index: 5; }
+  .box { background: #fff; border-radius: 12px; padding: 22px; max-width: 600px; width: 100%; line-height: 1.9; max-height: 90vh; overflow: auto; }
+  .box h2 { margin-top: 0; }
+  .muted { color: var(--sub); font-size: 13px; }
 </style>
 </head>
 <body>
 <div class="wrap" id="app"></div>
 <div id="modal"></div>
-<script src="game.js"></script>
+<script src="mystery.js"></script>
 <script>
-const G = window.Game;
+const M = window.Mystery;
 const app = document.getElementById('app');
 const modalEl = document.getElementById('modal');
-const h = (html) => { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstElementChild; };
-let run, s, sel = null, picks = [], tv = [];
+const h = (s) => { const d = document.createElement('div'); d.innerHTML = s.trim(); return d.firstElementChild; };
+let g, mode = 'guide', selPerson = null, selClue = null, assign = {}, result = null, loop = 1;
 
 function modal(html, buttons) {
   modalEl.innerHTML = '';
-  const m = h(`<div class="modal"><div class="box">${html}<div class="btns" style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px"></div></div></div>`);
-  for (const [label, fn, cls] of buttons) {
-    const b = h(`<button class="${cls || ''}">${label}</button>`);
-    b.onclick = () => { modalEl.innerHTML = ''; fn(); };
-    m.querySelector('.btns').append(b);
-  }
+  const m = h(`<div class="modal"><div class="box">${html}<div class="btns center" style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px"></div></div></div>`);
+  for (const [label, fn] of buttons) { const b = h(`<button>${label}</button>`); b.onclick = () => { modalEl.innerHTML = ''; fn(); }; m.querySelector('.btns').append(b); }
   modalEl.append(m);
 }
 
-function title() {
-  app.innerHTML = '';
-  modal(`<h2>株式会社デスゲーム</h2>
-    <p>ゲーム会社をやめて、明るい会社に転職した。<br>作っているのは──<b>デスゲーム番組</b>だった。</p>
-    <p style="font-size:14px;color:var(--sub)">ルールカードを出して、番組を盛り上げよう。<br>点数は <b>🔥盛り上がり × 🙋生き残り</b>。<br>ノルマに届かないと、クビ。</p>`,
-    [['入社する', () => { run = G.newRun(); week(); }]]);
-}
-
-function week() {
-  s = G.startWeek(run);
-  sel = null; picks = []; tv = [];
-  const w = G.WEEKS[run.week];
+function start(first) {
+  g = M.newGame(); mode = 'guide'; selPerson = null; selClue = null; assign = {}; result = null;
   render();
-  modal(`<div class="boss">${run.week === 2 ? '🧐' : '😊'}</div><h2>${w.boss}</h2><p>${w.say}</p><p><b>第${run.week + 1}週のノルマ：${w.quota}点</b></p>`, [['はじめる', () => {}]]);
+  if (first) modal(`<h2>孤島の育て方</h2>
+    <p>わたしは、鷹宮を殺した。<br>あとは、正しく暴かれるだけだった。</p>
+    <p>なのに、自称名探偵の${M.DETECTIVE}は、関係のない<b>${M.SCAPEGOAT}</b>を犯人だと決めつけた。</p>
+    <p>船が来るまで、あと8時間。<br>この島の3人の中から、<b>本物の探偵</b>を育てるしかない。</p>
+    <p class="muted">3人はそれぞれ「誰が／どうやって／なぜ」のどれかが得意。でも、誰が何を得意かはわからない。<br>
+    ・<b>調べに行かせる</b>：得意分野に合う手がかりなら、推理が進む。合わないと推理がズレる（2回ズレると${M.SCAPEGOAT}犯人説に染まる）<br>
+    ・<b>話題にする</b>：手がかりの話をふって、3人の反応を見る。その手がかりは、もう証拠には使えない<br>
+    自分の分野の手がかりを<b>3つ</b>正しく集めた人が、真の探偵になる。</p>`, [['はじめる', () => {}]]);
+  else modal(`<h2>${loop}周目</h2><p>……また、あの夜の20時に戻ってきた。</p>`, [['はじめる', () => {}]]);
 }
 
 function render() {
-  const sc = G.score(s);
-  const al = G.alive(s).length;
-  const c = sel && G.CARDS[s.hand.find((x) => x.uid === sel).id];
-  const prompt = !sel ? 'カードを1枚えらぼう'
-    : c.target === 2 ? `だれとだれを組ませる？（あと${2 - picks.length}人）`
-    : c.target === 'dead' ? 'だれを生き返らせる？' : 'だれにする？';
-  const pickable = (p) => sel && ((c.target === 'dead' && !p.alive) || ((c.target === 1 || c.target === 2) && p.alive && !picks.includes(p.id)));
-
+  const left = M.HOURS.length - 1 - g.hour;
   app.innerHTML = '';
-  app.append(h(`<div class="head"><div>第${run.week + 1}週</div><div class="plays">あと${s.playsLeft}回 ${[...Array(s.playsLeft)].map(() => '<i></i>').join('')}</div></div>`));
+  app.append(h(`<div class="head"><div class="time">🕗 ${M.HOURS[g.hour]}</div><div class="ship">⛴ 船が来るまで あと${left}時間</div></div>`));
+  app.append(h(`<div class="det">🕵️ <b>${M.DETECTIVE}</b>「${M.DETECTIVE_LINES[Math.min(g.hour, M.DETECTIVE_LINES.length - 1)]}」</div>`));
+  if (result) app.append(h(`<div class="result">${result}</div>`));
 
-  const people = h(`<div class="people"></div>`);
-  for (const p of s.people) {
-    const t = G.TYPES[p.type];
-    const el = h(`<div class="person ${p.alive ? '' : 'dead'} ${pickable(p) ? 'pickable' : ''} ${picks.includes(p.id) ? 'picked' : ''}">
-      <div class="face">${p.alive ? t.face : '💀'}</div><div class="name">${p.name}</div>
-      <div class="word">${p.alive ? `${t.face} ${t.word}` : '脱落'}</div><div class="hint">${p.alive ? t.hint : ''}</div></div>`);
-    if (pickable(p)) el.onclick = () => pick(p.id);
-    people.append(el);
+  // 3人
+  const ppl = h(`<div class="people"></div>`);
+  for (const p of M.PEOPLE) {
+    const st = g.people[p.id];
+    const can = mode === 'guide' && !st.lost;
+    const a = assign[p.id] ? M.clue(assign[p.id]) : null;
+    const el = h(`<div class="p ${can ? 'can' : ''} ${selPerson === p.id ? 'sel' : ''} ${st.lost ? 'lost' : ''}">
+      <div class="nm">${p.name}</div><div class="jb">${p.job}</div>
+      <div class="memo">${st.lost ? `<div>💫 <b>${M.SCAPEGOAT}犯人説に染まってしまった</b></div>` : ''}${st.memo.length ? st.memo.map((m) => `<div>📝 ${m.text}</div>`).join('') : '<div class="muted">まだ推理メモはない</div>'}</div>
+      ${mode === 'guide' && !st.lost ? `<div class="go">${a ? `→ ${a.place}「${a.name}」へ` : selPerson === p.id ? '↓ 行き先の手がかりをえらぶ' : 'タップして行き先をえらぶ'}</div>` : ''}
+    </div>`);
+    if (can) el.onclick = () => { selPerson = selPerson === p.id ? null : p.id; if (assign[p.id] && selPerson === p.id) { delete assign[p.id]; } render(); };
+    ppl.append(el);
   }
-  app.append(people);
+  app.append(ppl);
 
-  app.append(h(`<div class="score">
-    <div class="formula">🔥${s.heat} × 🙋${al} <span class="eq">= ${sc}</span></div>
-    <div class="bar"><i class="${sc >= s.quota ? 'ok' : ''}" style="width:${Math.min(100, (sc / s.quota) * 100)}%"></i></div>
-    <div class="quota">ノルマ ${s.quota}点 ${sc >= s.quota ? '✅ 達成！' : ''}${s.double ? '　<b style="color:var(--pink)">次のカード 盛り上がり×2</b>' : ''}</div></div>`));
+  // モード
+  const modes = h(`<div class="modes">
+    <button class="${mode === 'guide' ? '' : 'off'}" data-m="guide">🚶 調べに行かせる</button>
+    <button class="${mode === 'talk' ? '' : 'off'}" data-m="talk">💬 話題にする</button></div>`);
+  modes.querySelectorAll('[data-m]').forEach((b) => (b.onclick = () => { mode = b.dataset.m; selPerson = null; selClue = null; assign = {}; render(); }));
+  app.append(modes);
 
-  app.append(h(`<div class="tv">${tv.length ? tv.map((l, i) => `<div class="line ${l.cls || ''}" style="animation-delay:${i * 0.35}s">${l.text}</div>`).join('') : '<div style="color:#a99">📺 放送待ち</div>'}</div>`));
-
+  const n = Object.keys(assign).length;
+  const prompt = mode === 'talk'
+    ? (selClue ? `「${M.clue(selClue).name}」の話を3人にふる？` : '3人にふる手がかりを1つえらぶ（その手がかりは証拠に使えなくなる）')
+    : (selPerson ? `${M.person(selPerson).name}を、どの手がかりへ行かせる？` : '人をタップして、行き先の手がかりをえらぶ（行かせない人がいてもいい）');
   app.append(h(`<div class="prompt">${prompt}</div>`));
-  const hand = h(`<div class="hand"></div>`);
-  for (const card of s.hand) {
-    const cd = G.CARDS[card.id];
-    const ok = G.canPlay(s, card);
-    const k = cd.target === 2 ? '👥 2人えらぶ' : cd.target === 1 ? '👤 1人えらぶ' : cd.target === 'dead' ? '💀 脱落者をえらぶ' : 'すぐ発動';
-    const el = h(`<div class="c ${ok ? '' : 'off'} ${sel === card.uid ? 'sel' : ''}"><div class="t">${cd.name}</div><div class="d">${cd.text}</div><div class="k">${k}</div></div>`);
-    if (ok) el.onclick = () => choose(card.uid);
-    hand.append(el);
+  const act = h(`<div class="center"></div>`);
+  if (mode === 'talk') {
+    const b = h(`<button ${selClue ? '' : 'disabled'}>💬 この話をする（1時間）</button>`);
+    b.onclick = doTalk; act.append(b);
+  } else {
+    const b = h(`<button ${n ? '' : 'disabled'}>🚶 ${n}人を行かせる（1時間）</button>`);
+    b.onclick = doGuide; act.append(b);
   }
-  app.append(hand);
-  const anyOk = s.hand.some((c) => G.canPlay(s, c));
-  app.append(h(`<div class="center"><button class="ghost" id="end">${s.playsLeft <= 0 || !anyOk ? '放送終了 →' : '放送を終える'}</button></div>`));
-  app.querySelector('#end').onclick = finish;
-  if (s.playsLeft <= 0 || !anyOk) app.querySelector('#end').className = '';
+  app.append(act);
+
+  // 手がかり
+  const cl = h(`<div class="clues"></div>`);
+  for (const c of M.CLUES) {
+    const u = g.used[c.id];
+    const takenBy = Object.entries(assign).find(([, cid]) => cid === c.id);
+    const el = h(`<div class="c ${u ? 'used' : ''} ${selClue === c.id ? 'sel' : ''}">
+      <div class="pl">📍 ${c.place}</div><div class="cn">${c.name}</div><div class="cd">${c.desc}</div>
+      ${u ? `<div class="tag">${u === 'talk' ? '話題にした' : `${M.person(u).name}が調べた`}</div>` : ''}
+      ${takenBy ? `<div class="who">→ ${M.person(takenBy[0]).name}が行く</div>` : ''}</div>`);
+    if (!u) el.onclick = () => clickClue(c.id);
+    cl.append(el);
+  }
+  app.append(cl);
 }
 
-function choose(uid) {
-  if (sel === uid) { sel = null; picks = []; return render(); }
-  sel = uid; picks = [];
-  if (G.CARDS[s.hand.find((x) => x.uid === uid).id].target === 0) return fire();
+function clickClue(id) {
+  if (mode === 'talk') { selClue = selClue === id ? null : id; return render(); }
+  if (!selPerson) return;
+  for (const [pid, cid] of Object.entries(assign)) if (cid === id) delete assign[pid];
+  assign[selPerson] = id;
+  selPerson = null;
   render();
 }
-function pick(id) {
-  picks.push(id);
-  const need = G.CARDS[s.hand.find((x) => x.uid === sel).id].target === 2 ? 2 : 1;
-  if (picks.length >= need) fire(); else render();
+
+function doTalk() {
+  const c = M.clue(selClue);
+  const r = M.talk(g, selClue);
+  result = `<div class="t">💬 ${M.HOURS[g.hour - 1]}　「${c.name}」の話をした</div>` + r.map((x) => `<b>${x.who.name}</b>「${x.text}」`).join('<br>');
+  selClue = null;
+  after();
 }
-function fire() {
-  const name = G.CARDS[s.hand.find((x) => x.uid === sel).id].name;
-  const r = G.play(s, sel, picks);
-  tv = [{ text: `<span class="card">▶ ${name}</span>` }, ...r.lines.map((t) => ({ text: t })), { text: r.heat ? `<span class="heat">🔥 盛り上がり +${r.heat}</span>` : '' }];
-  sel = null; picks = [];
-  render();
-  if (s.playsLeft <= 0) setTimeout(() => finish(), 1600 + r.lines.length * 350);
+function doGuide() {
+  const h0 = M.HOURS[g.hour];
+  const r = M.guide(g, assign);
+  result = `<div class="t">🚶 ${h0}　調べに行かせた</div>` + r.map((x) => `<b>${x.who.name}</b>は${x.clue.place}で「${x.clue.name}」を調べた。<br>📝 ${x.memo}${x.lost ? `<br>💫 ${x.who.name}は、${M.SCAPEGOAT}犯人説に染まってしまった……` : ''}`).join('<br>');
+  assign = {}; selPerson = null;
+  after();
 }
 
-function finish() {
-  if (modalEl.innerHTML) return;
-  const sc = G.score(s);
-  const ok = G.endWeek(run);
-  const al = G.alive(s).length, dd = G.dead(s).length;
-  const face = (n) => n >= 3 ? '😆 大ウケ' : n >= 1 ? '🙂 まあまあ' : '😴 退屈';
-  const viewers = face(s.heat >= 20 ? 3 : s.heat >= 8 ? 1 : 0);
-  const players = al === s.people.length ? '😊 全員生きて帰れた' : al === 0 ? '— 口コミを書ける人がいない' : dd >= al ? '😡 最悪だった' : '😰 こわかった';
-  const summary = `<p style="font-size:24px;font-weight:bold">🔥${s.heat} × 🙋${al} = ${sc}点<br><span style="font-size:15px">ノルマ ${s.quota}点</span></p>
-    <p>📺 視聴者：${viewers}<br>🙋 参加者：${players}</p>`;
-  if (!ok) return modal(`<div class="boss">📦</div><h2>ノルマ未達……クビ</h2>${summary}<p>デスクの荷物は、もう段ボールに詰められていた。</p>`, [['もう一度入社する', title]]);
-  if (run.over === 'clear') return modal(`<div class="boss">🧐</div><h2>ノルマ達成！</h2>${summary}<p>黒岩専務「……悪くない。来月から、君に番組をひとつ任せる」<br>帰り道、君は今日脱落した人の名前を、もう思い出せなかった。</p><p style="color:var(--sub);font-size:13px">（仮版はここまで）</p>`, [['もう一度', title]]);
-  const choices = G.rewardChoices(run);
-  modal(`<h2>ノルマ達成！</h2>${summary}<p><b>ごほうび：新しいルールカードを1枚えらぼう</b></p>
-    <div class="hand" id="rw"></div>`, []);
-  const rw = document.getElementById('rw');
-  for (const id of choices) {
-    const cd = G.CARDS[id];
-    const el = h(`<div class="c"><div class="t">${cd.name}</div><div class="d">${cd.text}</div></div>`);
-    el.onclick = () => { modalEl.innerHTML = ''; G.takeReward(run, id); week(); };
-    rw.append(el);
+function after() {
+  render();
+  if (!g.over) return;
+  if (g.winner) {
+    const p = M.person(g.winner);
+    const lines = M.ENDINGS[p.type](p.name);
+    modal(`<h2>真の探偵：${p.name}</h2><p>${lines.join('<br>')}</p><p>${M.DETECTIVE}「えっ」</p>
+      <p class="muted">${M.TYPE_NAME[p.type]}の探偵が生まれた。（${loop}周目でクリア）</p>`, [['もう一周（ほかの探偵を育てる）', () => { loop++; start(); }], ['答えを見る（仮版用）', answer]]);
+  } else {
+    modal(`<h2>⛴ 4:00　船が来た</h2><p>${M.SCAPEGOAT}は、手錠をかけられて船に乗せられた。<br>${M.DETECTIVE}は、満足そうに手をふっていた。</p><p>わたしは、何も言えなかった。</p>`,
+      [['もう一周（20時に戻る）', () => { loop++; start(); }], ['答えを見る（仮版用）', answer]]);
   }
 }
 
-// 開発用
-window.__dev = { week: (w = 0) => { modalEl.innerHTML = ''; run = G.newRun(1); run.week = w; s = G.startWeek(run); sel = null; picks = []; tv = []; render(); }, G };
-title();
+function answer() {
+  modal(`<h2>答え（仮版用）</h2>
+    <p>${M.PEOPLE.map((p) => `<b>${p.name}</b>（${p.job}）→ ${M.TYPE_NAME[p.type]}`).join('<br>')}</p>
+    <p>${['who', 'how', 'why'].map((t) => `<b>${M.TYPE_NAME[t]}</b>：${M.CLUES.filter((c) => c.type === t).map((c) => c.name).join('、')}`).join('<br>')}</p>`,
+    [['もう一周', () => { loop++; start(); }]]);
+}
+
+window.__dev = { M, get g() { return g; }, start: () => { modalEl.innerHTML = ''; start(); modalEl.innerHTML = ''; } };
+start(true);
 </script>
 </body>
 </html>
