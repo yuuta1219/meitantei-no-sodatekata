@@ -6,13 +6,13 @@
  */
 import { useEffect, useRef, useState } from 'react';
 
-export const GAME_TITLE = '本物の名探偵の育て方';
+export const GAME_TITLE = '名探偵の育て方';
 
-/** せまい画面では「本物の名探偵の／育て方」で折り返す */
+/** せまい画面では「名探偵の／育て方」で折り返す */
 export function TitleText() {
   return (
     <>
-      <span className="nobr">本物の名探偵の</span>
+      <span className="nobr">名探偵の</span>
       <span className="nobr">育て方</span>
     </>
   );
@@ -21,11 +21,10 @@ export function TitleText() {
 /** 出す順番と時刻（ms）。big = 1語ずつ大きく、full = 全部 */
 const CUTS: { at: number; kind: 'black' | 'word' | 'full'; text?: string }[] = [
   { at: 0, kind: 'black' },
-  { at: 1100, kind: 'word', text: '本物の' },
-  { at: 1750, kind: 'word', text: '名探偵の' },
-  { at: 2400, kind: 'word', text: '育て方' },
-  { at: 3300, kind: 'black' },
-  { at: 3700, kind: 'full' },
+  { at: 1100, kind: 'word', text: '名探偵の' },
+  { at: 1850, kind: 'word', text: '育て方' },
+  { at: 2750, kind: 'black' },
+  { at: 3150, kind: 'full' },
 ];
 const AUTO_NEXT_MS = 8000;
 
