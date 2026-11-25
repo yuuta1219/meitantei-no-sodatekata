@@ -8,8 +8,9 @@ import { Kamishibai } from '../story/Kamishibai';
 import { ENDINGS, HOWTO, NIGHT, PROLOGUE } from '../story';
 import { ENDING_CHAPTER, ending, newGame, type Ending, type GameState } from '../game/mystery';
 import { Investigate } from './Investigate';
+import { TitleDrop, TitleText } from './TitleDrop';
 
-type Screen = 'title' | 'prologue' | 'howto' | 'night' | 'turn' | 'ending';
+type Screen = 'title' | 'prologue' | 'titledrop' | 'howto' | 'night' | 'turn' | 'ending';
 const SAVE_KEY = 'smaho.progress';
 const ENDING_NAME: Record<Ending, string> = { hinata: '陽向の答え', makabe: '真壁の答え', shiraishi: '白石の答え', true: 'TRUE END　三人の答え', bad: 'BAD END' };
 
@@ -69,7 +70,8 @@ export function App() {
     };
   }, [game]);
 
-  if (screen === 'prologue') return <Kamishibai pages={PROLOGUE} onDone={() => setScreen('howto')} />;
+  if (screen === 'prologue') return <Kamishibai pages={PROLOGUE} onDone={() => setScreen('titledrop')} />;
+  if (screen === 'titledrop') return <TitleDrop onDone={() => setScreen('howto')} />;
   if (screen === 'howto') return <Kamishibai pages={HOWTO} onDone={() => setScreen('night')} />;
   if (screen === 'night') return <Kamishibai key={`n${hour}`} pages={NIGHT[hour]} onDone={() => setScreen('turn')} />;
   if (screen === 'turn')
@@ -93,7 +95,9 @@ export function App() {
       <div className="title-bg" />
       <div className="title-box">
         <div className="title-sub">犯人が、探偵を育てる</div>
-        <h1>スマホ断ちの島</h1>
+        <h1>
+          <TitleText />
+        </h1>
         <div className="title-btns">
           <button onClick={() => startNight(true)}>はじめから</button>
           {progress.loops > 0 && <button onClick={() => startNight(false)}>あの夜へ（プロローグをとばす）</button>}

@@ -18,7 +18,7 @@ button:disabled { cursor: not-allowed; opacity: 0.4; }
 .title { position: fixed; inset: 0; display: grid; place-items: center; overflow: hidden; }
 .title-bg { position: absolute; inset: 0; background: url('../story/ep1/12-living-tv.jpg') center / cover, radial-gradient(ellipse at 50% 40%, #241a30, #05040a 75%); filter: brightness(0.45) saturate(0.85); }
 .title-box { position: relative; text-align: center; padding: 24px; max-width: 680px; }
-.title h1 { font-family: 'Noto Serif JP', serif; font-size: clamp(2.2rem, 7vw, 4rem); letter-spacing: 0.2em; margin: 8px 0 24px; text-shadow: 0 0 24px rgba(192, 57, 79, 0.6); }
+.title h1 { font-family: 'Noto Serif JP', serif; font-size: clamp(1.8rem, 6vw, 3.4rem); letter-spacing: 0.12em; margin: 8px 0 24px; text-shadow: 0 0 24px rgba(192, 57, 79, 0.6); }
 .title-sub { color: var(--muted); letter-spacing: 0.3em; }
 .title-btns { display: flex; flex-direction: column; gap: 12px; align-items: center; }
 .title-btns button { min-width: 260px; padding: 12px 24px; background: rgba(139, 30, 45, 0.85); border-color: #c0394f; font-weight: 700; }
@@ -147,3 +147,11 @@ button:disabled { cursor: not-allowed; opacity: 0.4; }
 .ks-who { background: linear-gradient(90deg, #8b1e2d, #4a1220); box-shadow: 0 0 12px rgba(192, 57, 79, 0.5); }
 .ks-box { border-color: rgba(192, 57, 79, 0.45); box-shadow: 0 0 30px rgba(0, 0, 0, 0.6), inset 0 0 30px rgba(192, 57, 79, 0.1); }
 .ks-title .big { font-family: 'Noto Serif JP', serif; text-shadow: 0 0 24px rgba(192, 57, 79, 0.7); }
+
+/* ============ タイトル回収（黒地に白い明朝。フェードなしのカット） */
+.td { position: fixed; inset: 0; z-index: 70; background: #000; display: grid; place-items: center; cursor: pointer; user-select: none; }
+.td-word { font-family: 'Noto Serif JP', serif; font-weight: 900; color: #fff; font-size: clamp(3.4rem, 14vw, 9rem); letter-spacing: 0.08em; line-height: 1; }
+.td-full { text-align: center; padding: 0 16px; }
+.td-title { font-family: 'Noto Serif JP', serif; font-weight: 900; color: #fff; font-size: clamp(2rem, 7.2vw, 5rem); letter-spacing: 0.12em; }
+.td-hint { margin-top: 32px; color: rgba(255, 255, 255, 0.35); font-size: 0.8rem; letter-spacing: 0.3em; animation: ks-blink 1.6s ease-in-out infinite; }
+.nobr { display: inline-block; white-space: nowrap; }

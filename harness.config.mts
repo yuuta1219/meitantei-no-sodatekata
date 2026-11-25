@@ -6,11 +6,11 @@ import { robotKana } from './scripts/lib/story.mts';
 
 export const CONFIG = {
   /** ゲームの名前（OGP・シェア文・一覧ページの見出しに使う） */
-  title: 'スマホ断ちの島',
+  title: '本物の名探偵の育て方',
   /** 本番の URL（OGP の画像は絶対 URL でないと SNS で出ない） */
   siteUrl: 'https://example.vercel.app',
   /** シェアのハッシュタグ（# なし） */
-  hashtag: 'スマホ断ちの島',
+  hashtag: '本物の名探偵の育て方',
 
   /** 台本ファイル（上から順に第1話, 第2話…） */
   scripts: ['story/ep1.txt', 'story/night.txt', 'story/endings.txt'],
