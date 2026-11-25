@@ -1,0 +1,19 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- 話ごとのクリア画像（1200×630）。?bg=絵&badge=第N話 クリア！&ep=第N話「題」&logo=ゲーム名 -->
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@700;900&family=Cinzel:wght@700&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;width:1200px;height:630px;overflow:hidden;background:#120d2a}
+.bg{position:absolute;inset:0;background:center/cover}
+.shade{position:absolute;inset:0;background:linear-gradient(0deg,rgba(14,9,36,.95) 0%,rgba(14,9,36,.7) 34%,rgba(14,9,36,0) 62%)}
+.box{position:absolute;left:60px;right:60px;bottom:46px;color:#fff}
+.badge{display:inline-block;font:900 30px 'Noto Sans JP';letter-spacing:.12em;color:#1a1030;background:linear-gradient(90deg,#ffd166,#ffe9b0);padding:6px 18px;border-radius:6px;box-shadow:0 0 24px rgba(255,209,102,.6)}
+.ep{margin-top:14px;font:900 58px/1.15 'Noto Sans JP';text-shadow:0 3px 16px #000}
+.logo{position:absolute;right:56px;top:40px;font:700 40px Cinzel,'Noto Sans JP',serif;letter-spacing:.06em;color:#fff;text-shadow:0 0 18px rgba(160,130,255,.9),0 2px 8px #000}
+</style></head><body>
+<div class="bg" id="bg"></div><div class="shade"></div><div class="logo" id="logo"></div>
+<div class="box"><span class="badge" id="badge"></span><div class="ep" id="ep"></div></div>
+<script>
+const q=new URLSearchParams(location.search);
+document.getElementById('bg').style.backgroundImage=`url(${q.get('bg')})`;
+for(const k of ['badge','ep','logo'])document.getElementById(k).textContent=q.get(k)||'';
+</script></body></html>
