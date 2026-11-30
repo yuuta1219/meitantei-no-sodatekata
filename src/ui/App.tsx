@@ -12,7 +12,7 @@ import { TitleDrop, TitleText } from './TitleDrop';
 
 type Screen = 'title' | 'prologue' | 'titledrop' | 'howto' | 'night' | 'turn' | 'ending';
 const SAVE_KEY = 'smaho.progress';
-const ENDING_NAME: Record<Ending, string> = { hinata: '陽向の答え', makabe: '真壁の答え', shiraishi: '白石の答え', true: 'TRUE END　三人の答え', bad: 'BAD END' };
+const ENDING_NAME: Record<Ending, string> = { kamishiro: '神代の答え', kiryu: '霧生の答え', tsukishiro: '月城の答え', true: 'TRUE END　三人の答え', bad: 'BAD END' };
 
 interface Progress {
   loops: number;
@@ -107,7 +107,7 @@ export function App() {
             <div>{progress.loops}回、あの夜をくり返した</div>
             <div>
               見たエンディング:{' '}
-              {(['hinata', 'makabe', 'shiraishi', 'true', 'bad'] as Ending[]).map((e) => (
+              {(['kamishiro', 'kiryu', 'tsukishiro', 'true', 'bad'] as Ending[]).map((e) => (
                 <span key={e} className={progress.endings.includes(e) ? 'got' : 'not'}>
                   {progress.endings.includes(e) ? ENDING_NAME[e] : '？？？'}
                 </span>

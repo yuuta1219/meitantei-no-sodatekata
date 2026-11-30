@@ -12,7 +12,7 @@ export const NEED = 3;
 export const DRIFT_OUT = 2;
 export const HOURS = ['22:30', '23:30', '0:30', '1:30', '2:30', '3:30', '4:30', '5:30', '6:30'];
 
-export type Ending = 'hinata' | 'makabe' | 'shiraishi' | 'true' | 'bad';
+export type Ending = 'kamishiro' | 'kiryu' | 'tsukishiro' | 'true' | 'bad';
 
 export interface PersonState {
   correct: string[];
@@ -91,4 +91,4 @@ export function ending(g: GameState): Ending {
 }
 
 /** エンディングと endings.txt のチャプター番号 */
-export const ENDING_CHAPTER: Record<Ending, number> = { hinata: 1, makabe: 2, shiraishi: 3, true: 4, bad: 5 };
+export const ENDING_CHAPTER: Record<Ending, number> = { kamishiro: 1, kiryu: 2, tsukishiro: 3, true: 4, bad: 5 };

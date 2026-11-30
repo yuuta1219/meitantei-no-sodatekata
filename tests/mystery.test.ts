@@ -22,26 +22,26 @@ describe('調査パート', () => {
 
   it('1人だけそろったら、その人のエンド。先にそろった人が真の探偵', () => {
     const g = newGame();
-    for (let i = 0; i < 3; i++) guide(g, 'makabe', of('how')[i]);
-    for (let i = 0; i < 3; i++) guide(g, 'hinata', of('who')[i]);
+    for (let i = 0; i < 3; i++) guide(g, 'kiryu', of('how')[i]);
+    for (let i = 0; i < 3; i++) guide(g, 'kamishiro', of('who')[i]);
     while (!g.over) talk(g, CLUES.find((c) => !g.used[c.id])!.id);
-    expect(ending(g)).toBe('makabe');
+    expect(ending(g)).toBe('kiryu');
   });
 
   it(`得意じゃない手がかりで${DRIFT_OUT}回ズレると脱落する`, () => {
     const g = newGame();
-    guide(g, 'shiraishi', of('how')[0]);
-    expect(g.people.shiraishi.lost).toBe(false);
-    guide(g, 'shiraishi', of('who')[0]);
-    expect(g.people.shiraishi.lost).toBe(true);
-    expect(() => guide(g, 'shiraishi', of('why')[0])).toThrow();
+    guide(g, 'tsukishiro', of('how')[0]);
+    expect(g.people.tsukishiro.lost).toBe(false);
+    guide(g, 'tsukishiro', of('who')[0]);
+    expect(g.people.tsukishiro.lost).toBe(true);
+    expect(() => guide(g, 'tsukishiro', of('why')[0])).toThrow();
   });
 
   it('話題にした手がかりは、もう証拠に使えない', () => {
     const g = newGame();
     const r = talk(g, 'footage');
     expect(r).toHaveLength(3);
-    expect(() => guide(g, 'shiraishi', 'footage')).toThrow();
+    expect(() => guide(g, 'tsukishiro', 'footage')).toThrow();
   });
 
   it('誰もそろわなければバッド', () => {

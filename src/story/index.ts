@@ -7,7 +7,7 @@ import { parseScript, type StoryPage } from './script';
 export const PROLOGUE: StoryPage[] = parseScript(ep1).prologue;
 /** 1時間ごとの場面（9つ） */
 export const NIGHT: StoryPage[][] = parseScript(night).chapters.map((c) => c.before);
-/** エンディング（チャプター番号順: 陽向・真壁・白石・三人・船） */
+/** エンディング（チャプター番号順: 神代・霧生・月城・三人・船） */
 export const ENDINGS: StoryPage[][] = parseScript(endings).chapters.map((c) => c.before);
 
 /** 遊び方（声なし） */
@@ -16,7 +16,7 @@ export const HOWTO: StoryPage[] = [
     tone: 'guide',
     lines: [
       { who: '遊び方', text: 'あなたは犯人です。船が来る朝七時までに、本物の探偵を育ててください。' },
-      { who: '遊び方', text: '白石・陽向・真壁の三人は、「誰が」「どうやって」「なぜ」のどれか一つが得意です。誰が何を得意かは、わかりません。' },
+      { who: '遊び方', text: '月城・神代・霧生の三人は、「誰が」「どうやって」「なぜ」のどれか一つが得意です。誰が何を得意かは、わかりません。' },
       { who: '遊び方', text: '一時間に一回、どちらかを選びます。' },
       { who: '遊び方', text: '【連れていく】一人を、手がかりのある場所へ。得意な手がかりなら、推理が進みます。合わないと推理がズレて、二回ズレると脱落します。' },
       { who: '遊び方', text: '【話をふる】手がかりの話を三人にふって、反応を見ます。ただし、あなたが言い出した手がかりは、もう証拠になりません。' },

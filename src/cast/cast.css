@@ -1,0 +1,28 @@
+:root { --bg: #0b0a12; --panel: rgba(22, 20, 34, 0.92); --line: rgba(160, 150, 190, 0.25); --text: #ece8f4; --muted: #9a93ad; --accent: #c0394f; --gold: #d9b56a; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font-family: 'Noto Sans JP', sans-serif; }
+button { font: inherit; color: inherit; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.06); border-radius: 8px; padding: 4px 10px; cursor: pointer; }
+button:hover { border-color: var(--gold); }
+button.on { background: var(--accent); border-color: var(--accent); }
+.cast { max-width: 1200px; margin: 0 auto; padding: 24px 16px 64px; }
+.cast header h1 { font-family: 'Noto Serif JP', serif; font-size: 1.6rem; margin: 0 0 4px; }
+.cast header p { color: var(--muted); margin: 0 0 24px; font-size: 0.9rem; }
+.cast-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(520px, 1fr)); gap: 16px; }
+@media (max-width: 600px) { .cast-grid { grid-template-columns: 1fr; } }
+.cc { display: flex; gap: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+.cc-img { flex: 0 0 180px; aspect-ratio: 2 / 3; border-radius: 10px; overflow: hidden; background: #1a1826; }
+.cc-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cc-noimg { height: 100%; display: grid; place-items: center; color: var(--muted); font-size: 0.85rem; }
+.cc-body { flex: 1; min-width: 0; }
+.cc-role { font-size: 0.75rem; color: var(--gold); }
+.cc h2 { margin: 2px 0; font-family: 'Noto Serif JP', serif; font-size: 1.4rem; }
+.cc-kana { margin-left: 8px; font-size: 0.8rem; color: var(--muted); font-family: 'Noto Sans JP', sans-serif; font-weight: 400; }
+.cc-profile { font-size: 0.85rem; color: var(--muted); }
+.cc-look { font-size: 0.85rem; line-height: 1.6; margin: 8px 0; }
+.cc-lines { margin: 0 0 10px; padding-left: 1.4em; font-size: 0.85rem; line-height: 1.6; color: #d6d0e4; }
+.cc-voices { display: flex; flex-direction: column; gap: 6px; }
+.cc-voice { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; border-radius: 8px; border: 1px solid transparent; }
+.cc-voice.now { border-color: var(--gold); background: rgba(217, 181, 106, 0.08); }
+.cc-vname { font-size: 0.85rem; }
+.cc-vname b { white-space: nowrap; margin-left: 6px; font-size: 0.7rem; color: var(--bg); background: var(--gold); border-radius: 4px; padding: 1px 5px; }
+.cc-btns { display: flex; gap: 4px; flex-shrink: 0; }
+@media (max-width: 600px) { .cc { flex-direction: column; } .cc-img { flex-basis: auto; width: 60%; margin: 0 auto; } .cc-voice { flex-wrap: wrap; } }

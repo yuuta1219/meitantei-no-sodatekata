@@ -43,9 +43,9 @@ export const VOICE_CAST: Record<string, { speaker: number; name: string; speed?:
   やにかわ: { speaker: 116, name: 'あんこもん（けだるげ）', speed: 1.1 },
   ミナト: { speaker: 39, name: '玄野武宏（喜び）', speed: 1.1 },
   黒田: { speaker: 82, name: '青山龍星（不機嫌）', speed: 1.05 },
-  白石: { speaker: 16, name: '九州そら', speed: 1.05 },
-  陽向: { speaker: 12, name: '白上虎太郎', speed: 1.1 },
-  真壁: { speaker: 53, name: '麒ヶ島宗麟', speed: 1.0 },
+  月城: { speaker: 2, name: '四国めたん', speed: 1.05 },
+  神代: { speaker: 12, name: '白上虎太郎', speed: 1.1 },
+  霧生: { speaker: 109, name: '東北イタコ', speed: 1.0 },
   // 「コメント」は声なし
 };
 
@@ -62,6 +62,9 @@ const READINGS: [RegExp, string][] = [
   [/唱え/g, 'となえ'], // 「うたえ」と読まれる
   [/十分。/g, 'じゅっぷん。'], // 「じゅうぶん」と読まれる
   [/AI/g, 'エーアイ'],
+  [/月城/g, 'つきしろ'], // 名前の読み
+  [/神代/g, 'カミシロ'],
+  [/霧生/g, 'きりゅう'],
   [/[《》（）]/g, ''],
   [/[“”「」]/g, ''],
   [/――/g, '、'],
