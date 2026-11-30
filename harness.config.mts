@@ -38,14 +38,14 @@ export const CONFIG = {
  */
 export const VOICE_CAST: Record<string, { speaker: number; name: string; speed?: number; pitch?: number; intonation?: number }> = {
   // ナレーションは主人公・氷室の語りなので、氷室と同じ声
-  ナレーション: { speaker: 14, name: '冥鳴ひまり', speed: 1.05 },
-  氷室: { speaker: 14, name: '冥鳴ひまり', speed: 1.05 },
+  ナレーション: { speaker: 109, name: '東北イタコ', speed: 1.05 },
+  氷室: { speaker: 109, name: '東北イタコ', speed: 1.05 },
   やにかわ: { speaker: 116, name: 'あんこもん（けだるげ）', speed: 1.1 },
   ミナト: { speaker: 39, name: '玄野武宏（喜び）', speed: 1.1 },
   黒田: { speaker: 82, name: '青山龍星（不機嫌）', speed: 1.05 },
   月城: { speaker: 2, name: '四国めたん', speed: 1.05 },
   神代: { speaker: 12, name: '白上虎太郎', speed: 1.1 },
-  霧生: { speaker: 109, name: '東北イタコ', speed: 1.0 },
+  霧生: { speaker: 66, name: 'もち子さん（セクシー／あん子）', speed: 1.0 },
   // 「コメント」は声なし
 };
 
