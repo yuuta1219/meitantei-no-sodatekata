@@ -4,7 +4,7 @@
  * src/cast/cast.ts の lines を、いまの配役と tries の声で読む。作ってあるものは作らない。
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CONFIG, VOICE_CAST, speakable } from '../harness.config.mts';
 import { CAST, sampleFile } from '../src/cast/cast.ts';
@@ -45,6 +45,34 @@ for (const c of CAST) {
       execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', wav, '-ac', '1', '-ar', '24000', '-b:a', '48k', mp3]);
       unlinkSync(wav);
       made++;
+    }
+  }
+}
+// ElevenLabs の候補（cast.ts の eleven）。作ってあるものは作らない
+if (!process.env.ELEVENLABS_API_KEY && existsSync(join(ROOT, '.env'))) {
+  const m = readFileSync(join(ROOT, '.env'), 'utf8').match(/^ELEVENLABS_API_KEY=(.+)$/m);
+  if (m) process.env.ELEVENLABS_API_KEY = m[1].trim().replace(/^["']|["']$/g, '');
+}
+for (const c of CAST) {
+  for (const e of c.eleven ?? []) {
+    for (const line of c.lines) {
+      const f = sampleFile(c.id, `el-${e.voiceId}`, line);
+      want.add(f);
+      const mp3 = join(OUT, f);
+      if (existsSync(mp3)) continue;
+      if (!process.env.ELEVENLABS_API_KEY) { console.log(`とばした（API キーがない）: ${e.name}「${line}」`); continue; }
+      const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${e.voiceId}?output_format=mp3_44100_128`, {
+        method: 'POST',
+        headers: { 'xi-api-key': process.env.ELEVENLABS_API_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: speakable(line), model_id: 'eleven_v3', language_code: 'ja' }),
+      });
+      if (!r.ok) throw new Error(`ElevenLabs に失敗: ${e.name}「${line}」 ${r.status} ${(await r.text()).slice(0, 300)}`);
+      const src = mp3.replace('.mp3', '.src');
+      writeFileSync(src, Buffer.from(await r.arrayBuffer()));
+      execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', src, '-ac', '1', '-ar', '24000', '-b:a', '48k', mp3]);
+      unlinkSync(src);
+      made++;
+      console.log(`作った（ElevenLabs）: ${e.name}「${line}」`);
     }
   }
 }

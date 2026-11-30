@@ -14,6 +14,8 @@ export type CastMember = {
   lines: string[];
   /** 聞きくらべる候補の声（いまの配役以外） */
   tries: number[];
+  /** ElevenLabs の候補の声（scripts/cast-voice.mts が API で作る。.env に ELEVENLABS_API_KEY が要る） */
+  eleven?: { voiceId: string; name: string }[];
 };
 
 export const CAST: CastMember[] = [
@@ -22,6 +24,7 @@ export const CAST: CastMember[] = [
     look: 'あごまでの黒髪ボブ、黒いパンツスーツ、細い黒ネクタイ、白い手袋。首からスタッフ用のカメラ',
     lines: ['かしこまりました。みなさん、こちらへどうぞ', 'ここがリビングです。この大きな画面で、ミナトさんのメインの配信が見られます', '……私が、本物の名探偵を育てなきゃ'],
     tries: [66, 37, 46, 23, 29],
+    eleven: [{ voiceId: 'T7yYq3WpB94yAuOXraRi', name: 'ElevenLabs: Konoha' }],
   },
   {
     id: 'yanikawa', name: 'やにかわ', kana: 'やにかわ', profile: '年齢不明／謎の生き物／自称名探偵', role: '迷推理で黒田を犯人にする',
@@ -62,7 +65,7 @@ export const CAST: CastMember[] = [
 ];
 
 /** サンプル音声のファイル名（public/cast/voice/ の中） */
-export function sampleFile(id: string, speaker: number, line: string): string {
+export function sampleFile(id: string, speaker: number | string, line: string): string {
   let h = 0x811c9dc5;
   const s = `${id}\u0000${speaker}\u0000${line}`;
   for (let i = 0; i < s.length; i++) {

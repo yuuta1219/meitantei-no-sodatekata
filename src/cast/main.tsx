@@ -10,7 +10,8 @@ const NAMES = speakers as Record<string, string>;
 
 function Card({ c, play, playing }: { c: CastMember; play: (f: string) => void; playing: string }) {
   const cur = VOICE_CAST[c.name].speaker;
-  const voices = [cur, ...c.tries.filter((t) => t !== cur)];
+  const voices: (number | string)[] = [...(c.eleven ?? []).map((e) => `el-${e.voiceId}`), cur, ...c.tries.filter((t) => t !== cur)];
+  const elName = (v: number | string) => c.eleven?.find((e) => `el-${e.voiceId}` === v)?.name;
   const [noImg, setNoImg] = useState(false);
   return (
     <article className="cc">
@@ -34,14 +35,14 @@ function Card({ c, play, playing }: { c: CastMember; play: (f: string) => void; 
           {voices.map((v) => (
             <div key={v} className={`cc-voice${v === cur ? ' now' : ''}`}>
               <span className="cc-vname">
-                {NAMES[v] ?? `#${v}`}
+                {elName(v) ?? NAMES[v] ?? `#${v}`}
                 {v === cur && <b>いまの声</b>}
               </span>
               <span className="cc-btns">
                 {c.lines.map((l, i) => {
                   const f = sampleFile(c.id, v, l);
                   return (
-                    <button key={l} className={playing === f ? 'on' : ''} onClick={() => play(f)} aria-label={`${NAMES[v]} ${i + 1}`}>
+                    <button key={l} className={playing === f ? 'on' : ''} onClick={() => play(f)} aria-label={`${elName(v) ?? NAMES[v]} ${i + 1}`}>
                       ▶ {i + 1}
                     </button>
                   );
