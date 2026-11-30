@@ -8,6 +8,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFile
 import { join } from 'node:path';
 import { CONFIG, VOICE_CAST, elevenText, speakable } from '../harness.config.mts';
 import { CAST, sampleFile } from '../src/cast/cast.ts';
+import { SCENES, sceneFile, sceneVoice } from '../src/cast/scenes.ts';
 
 const ROOT = join(import.meta.dirname, '..');
 const OUT = join(ROOT, 'public/cast/voice');
@@ -76,6 +77,41 @@ for (const c of CAST) {
       made++;
       console.log(`作った（ElevenLabs）: ${e.name}「${line}」`);
     }
+  }
+}
+// やりとりの見本（scenes.ts）。セリフごとに1ファイル
+for (const s of SCENES) {
+  for (const l of s.lines) {
+    const f = sceneFile(l);
+    want.add(f);
+    const mp3 = join(OUT, f);
+    if (existsSync(mp3)) continue;
+    const v = sceneVoice(l.who);
+    const src = mp3.replace('.mp3', '.src');
+    if ('el' in v) {
+      if (!process.env.ELEVENLABS_API_KEY) { console.log(`とばした（API キーがない）: ${l.who}「${l.text}」`); continue; }
+      const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${v.el}?output_format=mp3_44100_128`, {
+        method: 'POST',
+        headers: { 'xi-api-key': process.env.ELEVENLABS_API_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: elevenText(l.text, l.acting, true), model_id: 'eleven_v4' }),
+      });
+      if (!r.ok) throw new Error(`ElevenLabs に失敗: ${l.who}「${l.text}」 ${r.status} ${(await r.text()).slice(0, 300)}`);
+      writeFileSync(src, Buffer.from(await r.arrayBuffer()));
+      console.log(`作った（ElevenLabs）: ${l.who}「${l.text}」`);
+    } else {
+      const q = await fetch(`${URL_BASE}/audio_query?speaker=${v.vv}&text=${encodeURIComponent(speakable(l.text))}`, { method: 'POST' });
+      if (!q.ok) throw new Error(`audio_query に失敗: ${l.who}（エンジンは起動している？）`);
+      const query = await q.json();
+      query.speedScale = v.speed;
+      query.prePhonemeLength = 0.05;
+      query.postPhonemeLength = 0.15;
+      const r = await fetch(`${URL_BASE}/synthesis?speaker=${v.vv}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(query) });
+      if (!r.ok) throw new Error(`synthesis に失敗: ${l.who}`);
+      writeFileSync(src, Buffer.from(await r.arrayBuffer()));
+    }
+    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', src, '-ac', '1', '-ar', '24000', '-b:a', '48k', mp3]);
+    unlinkSync(src);
+    made++;
   }
 }
 for (const f of readdirSync(OUT)) if (f.endsWith('.mp3') && !want.has(f)) unlinkSync(join(OUT, f));

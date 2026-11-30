@@ -2,6 +2,7 @@ import { StrictMode, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { VOICE_CAST } from '../../harness.config.mts';
 import { CAST, sampleFile, type CastMember } from './cast';
+import { SCENES, sceneFile, sceneVoice, type Scene } from './scenes';
 import speakers from './speakers.json';
 import './cast.css';
 
@@ -56,23 +57,62 @@ function Card({ c, play, playing }: { c: CastMember; play: (f: string) => void; 
   );
 }
 
+function SceneCard({ s, play, playAll, playing }: { s: Scene; play: (f: string) => void; playAll: (fs: string[]) => void; playing: string }) {
+  const files = s.lines.map(sceneFile);
+  return (
+    <section className="sc">
+      <div className="sc-head">
+        <div>
+          <h2>{s.title}</h2>
+          <p>{s.note}</p>
+        </div>
+        <button className="sc-all" onClick={() => playAll(files)}>
+          ▶ まとめて再生
+        </button>
+      </div>
+      <ol className="sc-lines">
+        {s.lines.map((l, i) => {
+          const v = sceneVoice(l.who);
+          return (
+            <li key={i} className={playing === files[i] ? 'on' : ''} onClick={() => play(files[i])}>
+              <span className="sc-who">{l.who}</span>
+              <span className="sc-text">
+                「{l.text}」
+                {l.acting && <small>{(l.acting.match(/\[[^\]]+\]/g) ?? []).join(' ')}</small>}
+              </span>
+              <span className="sc-voice">{'el' in v ? v.name : NAMES[v.vv] ?? `#${v.vv}`}</span>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
 function CastPage() {
   const audio = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState('');
-  const play = (f: string) => {
+  // つづけて再生する（1本だけなら配列に1つ）
+  const playAll = (fs: string[]) => {
     audio.current?.pause();
+    const [f, ...rest] = fs;
+    if (!f) return setPlaying('');
     const a = new Audio(`${BASE}cast/voice/${f}`);
     audio.current = a;
     setPlaying(f);
-    a.onended = () => setPlaying('');
+    a.onended = () => playAll(rest);
     void a.play();
   };
+  const play = (f: string) => playAll([f]);
   return (
     <main className="cast">
       <header>
         <h1>名探偵の育て方　キャラ紹介</h1>
         <p>見た目と声のサンプル。▶の数字は、上のセリフの番号。</p>
       </header>
+      {SCENES.map((s) => (
+        <SceneCard key={s.id} s={s} play={play} playAll={playAll} playing={playing} />
+      ))}
       <div className="cast-grid">
         {CAST.map((c) => (
           <Card key={c.id} c={c} play={play} playing={playing} />
