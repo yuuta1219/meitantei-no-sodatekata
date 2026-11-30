@@ -32,7 +32,7 @@ async function eleven(who: string, text: string): Promise<Buffer> {
     method: 'POST',
     headers: { 'xi-api-key': key, 'Content-Type': 'application/json' },
     // サイトのテキスト読み上げと同じ（設定は既定のまま）
-    body: JSON.stringify({ text, model_id: e.model ?? 'eleven_v3' }),
+    body: JSON.stringify({ text, model_id: e.model ?? 'eleven_v4' }),
   });
   if (!r.ok) throw new Error(`ElevenLabs に失敗: ${who}「${text}」 ${r.status} ${(await r.text()).slice(0, 300)}`);
   return Buffer.from(await r.arrayBuffer());
@@ -60,7 +60,7 @@ for (const [key, { who, text }] of want) {
   const el = ELEVEN[who];
   const elText = el ? elevenText(text, ACTING[text], who !== CONFIG.voice.narrator) : '';
   const how = el
-    ? JSON.stringify(['eleven', el.voiceId, el.model ?? 'eleven_v3', elText])
+    ? JSON.stringify(['eleven', el.voiceId, el.model ?? 'eleven_v4', elText])
     : JSON.stringify([speaker, c.speed ?? 1, c.pitch ?? 0, c.intonation ?? 1, speakable(text)]);
   if (existsSync(mp3) && (spoken[key] === undefined || spoken[key] === how)) {
     spoken[key] = how;
