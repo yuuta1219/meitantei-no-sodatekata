@@ -6,7 +6,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { CONFIG, VOICE_CAST, speakable } from '../harness.config.mts';
+import { CONFIG, VOICE_CAST, elevenText, speakable } from '../harness.config.mts';
 import { CAST, sampleFile } from '../src/cast/cast.ts';
 
 const ROOT = join(import.meta.dirname, '..');
@@ -66,7 +66,7 @@ for (const c of CAST) {
       const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${e.voiceId}?output_format=mp3_44100_128`, {
         method: 'POST',
         headers: { 'xi-api-key': process.env.ELEVENLABS_API_KEY, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: speakable(ACTING[line] ?? line), model_id: 'eleven_v3', language_code: 'ja', voice_settings: { stability: 0 } }),
+        body: JSON.stringify({ text: elevenText(line, ACTING[line], true), model_id: 'eleven_v3' }),
       });
       if (!r.ok) throw new Error(`ElevenLabs に失敗: ${e.name}「${line}」 ${r.status} ${(await r.text()).slice(0, 300)}`);
       const src = mp3.replace('.mp3', '.src');

@@ -86,6 +86,16 @@ export function speakable(text: string): string {
   return t;
 }
 
+/**
+ * ElevenLabs に送る文。サイトのテキスト読み上げに貼るのと同じ形にする:
+ * タグ（[calm] など）とカギかっこは残す（残したほうが、セリフとして演技がつく）。読みの直しだけかける。
+ * acting は story/acting.json の「タグつきの文」。無ければ、セリフはカギかっこで包むだけ。
+ */
+export function elevenText(text: string, acting: string | undefined, isLine: boolean): string {
+  const src = acting ?? (isLine ? `「${text}」` : text);
+  return src.split(/([「」])/).map((s) => (s === '「' || s === '」' ? s : speakable(s))).join('');
+}
+
 export function speakerFor(who: string, text: string): number {
   return text.startsWith('（') && WHISPER[who] ? WHISPER[who] : VOICE_CAST[who].speaker;
 }

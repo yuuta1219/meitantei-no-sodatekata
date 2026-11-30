@@ -8,7 +8,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { CONFIG, ELEVEN, VOICE_CAST, speakable, speakerFor } from '../harness.config.mts';
+import { CONFIG, ELEVEN, VOICE_CAST, elevenText, speakable, speakerFor } from '../harness.config.mts';
 import { allPages, parseScript, voiceKey } from './lib/story.mts';
 
 const ROOT = new URL('..', import.meta.url).pathname;
@@ -31,8 +31,8 @@ async function eleven(who: string, text: string): Promise<Buffer> {
   const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${e.voiceId}?output_format=mp3_44100_128`, {
     method: 'POST',
     headers: { 'xi-api-key': key, 'Content-Type': 'application/json' },
-    // stability 0 = いちばん演技が大きい（v3 は 0 / 0.5 / 1 の3段階）
-    body: JSON.stringify({ text, model_id: e.model ?? 'eleven_v3', language_code: 'ja', voice_settings: { stability: 0 } }),
+    // サイトのテキスト読み上げと同じ（設定は既定のまま）
+    body: JSON.stringify({ text, model_id: e.model ?? 'eleven_v3' }),
   });
   if (!r.ok) throw new Error(`ElevenLabs に失敗: ${who}「${text}」 ${r.status} ${(await r.text()).slice(0, 300)}`);
   return Buffer.from(await r.arrayBuffer());
@@ -58,7 +58,7 @@ for (const [key, { who, text }] of want) {
   const c = VOICE_CAST[who];
   const speaker = speakerFor(who, text);
   const el = ELEVEN[who];
-  const elText = el ? speakable(ACTING[text] ?? text) : '';
+  const elText = el ? elevenText(text, ACTING[text], who !== CONFIG.voice.narrator) : '';
   const how = el
     ? JSON.stringify(['eleven', el.voiceId, el.model ?? 'eleven_v3', elText])
     : JSON.stringify([speaker, c.speed ?? 1, c.pitch ?? 0, c.intonation ?? 1, speakable(text)]);
