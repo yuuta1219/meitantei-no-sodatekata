@@ -1,5 +1,5 @@
 /**
- * 台本のセリフを VOICEVOX で音声にする。
+ * 台本のセリフを VOICEVOX で音声にする（harness.config.mts の ELEVEN に書いた人だけ ElevenLabs）。
  *   1. VOICEVOX エンジンを起動しておく（harness.config.mts の voice.engineDir）
  *   2. node --experimental-strip-types scripts/voice.mts
  * すでにあるセリフは作り直さない。読みの直し（speakable）や配役を変えたセリフだけ作り直す。
@@ -8,12 +8,34 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { CONFIG, VOICE_CAST, speakable, speakerFor } from '../harness.config.mts';
+import { CONFIG, ELEVEN, VOICE_CAST, speakable, speakerFor } from '../harness.config.mts';
 import { allPages, parseScript, voiceKey } from './lib/story.mts';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const OUT = join(ROOT, CONFIG.voice.outDir);
 const URL_BASE = process.env.VOICEVOX_URL ?? CONFIG.voice.engineUrl;
+
+// ElevenLabs の API キー（.env から読む）と、演技のタグ
+if (!process.env.ELEVENLABS_API_KEY && existsSync(join(ROOT, '.env'))) {
+  const m = readFileSync(join(ROOT, '.env'), 'utf8').match(/^ELEVENLABS_API_KEY=(.+)$/m);
+  if (m) process.env.ELEVENLABS_API_KEY = m[1].trim().replace(/^["']|["']$/g, '');
+}
+const ACTING_FILE = join(ROOT, 'story/acting.json');
+const ACTING: Record<string, string> = existsSync(ACTING_FILE) ? JSON.parse(readFileSync(ACTING_FILE, 'utf8')) : {};
+
+/** ElevenLabs で1本作って mp3 のバイト列を返す */
+async function eleven(who: string, text: string): Promise<Buffer> {
+  const key = process.env.ELEVENLABS_API_KEY;
+  if (!key) throw new Error(`${who} は ElevenLabs の声だが、API キーがない（.env に ELEVENLABS_API_KEY=... と書く）`);
+  const e = ELEVEN[who];
+  const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${e.voiceId}?output_format=mp3_44100_128`, {
+    method: 'POST',
+    headers: { 'xi-api-key': key, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text, model_id: e.model ?? 'eleven_v3', language_code: 'ja' }),
+  });
+  if (!r.ok) throw new Error(`ElevenLabs に失敗: ${who}「${text}」 ${r.status} ${(await r.text()).slice(0, 300)}`);
+  return Buffer.from(await r.arrayBuffer());
+}
 
 mkdirSync(OUT, { recursive: true });
 const want = new Map<string, { who: string; text: string }>();
@@ -34,9 +56,24 @@ for (const [key, { who, text }] of want) {
   const mp3 = join(OUT, `${key}.mp3`);
   const c = VOICE_CAST[who];
   const speaker = speakerFor(who, text);
-  const how = JSON.stringify([speaker, c.speed ?? 1, c.pitch ?? 0, c.intonation ?? 1, speakable(text)]);
+  const el = ELEVEN[who];
+  const elText = el ? speakable(ACTING[text] ?? text) : '';
+  const how = el
+    ? JSON.stringify(['eleven', el.voiceId, el.model ?? 'eleven_v3', elText])
+    : JSON.stringify([speaker, c.speed ?? 1, c.pitch ?? 0, c.intonation ?? 1, speakable(text)]);
   if (existsSync(mp3) && (spoken[key] === undefined || spoken[key] === how)) {
     spoken[key] = how;
+    continue;
+  }
+  if (el) {
+    const src = join(OUT, `${key}.src.mp3`);
+    writeFileSync(src, await eleven(who, elText));
+    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', src, '-ac', '1', '-ar', '24000', '-b:a', '48k', mp3]);
+    unlinkSync(src);
+    spoken[key] = how;
+    made++;
+    writeFileSync(SPOKEN, JSON.stringify(spoken, null, 1) + '\n'); // 途中で止まっても、作ったぶんは作り直さない
+    console.log(`作った（ElevenLabs）: ${who}「${text}」`);
     continue;
   }
   const q = await fetch(`${URL_BASE}/audio_query?speaker=${speaker}&text=${encodeURIComponent(speakable(text))}`, { method: 'POST' });
@@ -58,7 +95,7 @@ for (const [key, { who, text }] of want) {
   console.log(`作った: ${who}「${text}」`);
 }
 
-for (const f of readdirSync(OUT)) if (f.endsWith('.mp3') && !want.has(f.replace('.mp3', ''))) unlinkSync(join(OUT, f));
+for (const f of readdirSync(OUT)) if (f.endsWith('.mp3') && !f.endsWith('.src.mp3') && !want.has(f.replace('.mp3', ''))) unlinkSync(join(OUT, f));
 for (const k of Object.keys(spoken)) if (!want.has(k)) delete spoken[k];
 writeFileSync(SPOKEN, JSON.stringify(spoken, null, 1) + '\n');
 const list = join(ROOT, CONFIG.voice.listFile);

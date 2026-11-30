@@ -49,6 +49,16 @@ export const VOICE_CAST: Record<string, { speaker: number; name: string; speed?:
   // 「コメント」は声なし
 };
 
+/**
+ * ElevenLabs で作る人（ここに書いた人だけ。ほかは VOICEVOX）。
+ * voiceId は ElevenLabs の声の ID。API キーは .env に ELEVENLABS_API_KEY=... と書く（.env は git に入らない）。
+ * 演技のタグ（[angry] など）をつけたいセリフは story/acting.json に「もとのセリフ: タグつきのセリフ」で書く。
+ */
+export const ELEVEN: Record<string, { voiceId: string; model?: string }> = {
+  // 氷室: { voiceId: 'ここに声の ID' },
+  // ナレーション: { voiceId: 'ここに声の ID' },
+};
+
 /** 心の声（「（……）」で始まるセリフ）だけ別の声にする人 */
 export const WHISPER: Record<string, number> = {
   やにかわ: 117, // 心の声はあんこもん（ささやき）
