@@ -26,6 +26,17 @@ export const SCENES: Scene[] = [
       { who: 'やにかわ', text: '……雨、来るね' },
     ],
   },
+  {
+    id: 'final-line',
+    title: '予告の最後のセリフくらべ（案1〜4）',
+    note: '行をクリックすると1つずつ聞ける。演技の指示は4つとも同じ（絶望したささやき → うつろな決意）',
+    lines: [
+      { who: '氷室', text: '私が……殺したのに。……あの人じゃ、一生たどりつけない。私が、本物の名探偵を育てなきゃ', acting: '[whispers, despairing, voice trembling] 「私が……殺したのに。……あの人じゃ、一生たどりつけない。[hollow, exhausted, quiet grim resolve] 私が、本物の名探偵を育てなきゃ」' },
+      { who: '氷室', text: '私が……殺したのに。このままじゃ、だれも私にたどりつかない……。私が、本物の名探偵を育てなきゃ', acting: '[whispers, despairing, voice trembling] 「私が……殺したのに。このままじゃ、だれも私にたどりつかない……。[hollow, exhausted, quiet grim resolve] 私が、本物の名探偵を育てなきゃ」' },
+      { who: '氷室', text: '私が……殺したのに。……このままじゃ、迷宮入りだ。私が、本物の名探偵を育てなきゃ', acting: '[whispers, despairing, voice trembling] 「私が……殺したのに。……このままじゃ、迷宮入りだ。[hollow, exhausted, quiet grim resolve] 私が、本物の名探偵を育てなきゃ」' },
+      { who: '氷室', text: '私が……殺したのに。どうして、だれも気づかないの……。私が、本物の名探偵を育てなきゃ', acting: '[whispers, despairing, voice trembling] 「私が……殺したのに。どうして、だれも気づかないの……。[hollow, exhausted, quiet grim resolve] 私が、本物の名探偵を育てなきゃ」' },
+    ],
+  },
 ];
 
 /** その人のやりとり用の声。ElevenLabs なら { el: 声のID }、VOICEVOX なら { vv: speaker, speed } */
