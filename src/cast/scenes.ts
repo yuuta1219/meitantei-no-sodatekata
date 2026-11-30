@@ -22,20 +22,9 @@ export const SCENES: Scene[] = [
       { who: '氷室', text: '……カメラが回っていても、止まっていても、ミナトさんはミナトさんですよ', acting: '[guarded] 「……カメラが回っていても、止まっていても、[flatly] ミナトさんはミナトさんですよ」' },
       { who: 'やにかわ', text: 'ふ〜ん' },
       { who: 'やにかわ', text: 'ぼくね、ミナトくんの動画、ぜんぶ見てるんだよ。悪口言うために' },
-      { who: '氷室', text: '熱心ですね', acting: '[sighs] [deadpan] 「……熱心ですね」' },
+      { who: '氷室', text: '熱心ですね', acting: '[weary exhale] [dismissive, under her breath] 「熱心ですね」' },
       { who: 'やにかわ', text: '悪口って、ちゃんと見ないと言えないからね' },
       { who: 'やにかわ', text: '……雨、来るね' },
-    ],
-  },
-  {
-    id: 'akire',
-    title: '「熱心ですね」の呆れ声くらべ',
-    note: 'タグだけ変えた4つ。よいものを上のやりとりに入れる',
-    lines: [
-      { who: '氷室', text: '熱心ですね', acting: '[sighs] [deadpan] 「……熱心ですね」' },
-      { who: '氷室', text: '熱心ですね', acting: '[unimpressed, flat tone] 「熱心ですね……」' },
-      { who: '氷室', text: '熱心ですね', acting: '[weary exhale] [dismissive, under her breath] 「熱心ですね」' },
-      { who: '氷室', text: '熱心ですね', acting: '[呆れて、ため息まじりに] 「熱心ですね」' },
     ],
   },
 ];
