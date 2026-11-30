@@ -43,7 +43,7 @@ export const VOICE_CAST: Record<string, { speaker: number; name: string; speed?:
   やにかわ: { speaker: 116, name: 'あんこもん（けだるげ）', speed: 1.1 },
   ミナト: { speaker: 39, name: '玄野武宏（喜び）', speed: 1.1 },
   黒田: { speaker: 82, name: '青山龍星（不機嫌）', speed: 1.05 },
-  月城: { speaker: 2, name: '四国めたん', speed: 1.05 },
+  月城: { speaker: 37, name: '四国めたん（ヒソヒソ）', speed: 1.05 },
   神代: { speaker: 12, name: '白上虎太郎', speed: 1.1 },
   霧生: { speaker: 66, name: 'もち子さん（セクシー／あん子）', speed: 1.0 },
   // 「コメント」は声なし
