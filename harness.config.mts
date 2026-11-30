@@ -45,7 +45,7 @@ export const VOICE_CAST: Record<string, { speaker: number; name: string; speed?:
   黒田: { speaker: 99, name: '離途', speed: 1.05 },
   月城: { speaker: 60, name: '猫使ビィ（人見知り）', speed: 1.05 },
   神代: { speaker: 100, name: '黒沢冴白', speed: 1.1 },
-  霧生: { speaker: 94, name: '中部つるぎ', speed: 1.0 },
+  霧生: { speaker: 66, name: 'もち子さん（セクシー／あん子）', speed: 1.0 },
   // 「コメント」は声なし
 };
 
