@@ -20,7 +20,7 @@ export const SCENES: Scene[] = [
       { who: '氷室', text: '慣れていますから', acting: '[calm] 「慣れていますから」' },
       { who: 'やにかわ', text: 'ミナトくんって、カメラ止まると、どんな人？' },
       { who: '氷室', text: '……カメラが回っていても、止まっていても、ミナトさんはミナトさんですよ', acting: '[guarded] 「……カメラが回っていても、止まっていても、[flatly] ミナトさんはミナトさんですよ」' },
-      { who: 'やにかわ', text: 'ふ〜ん' },
+      { who: 'やにかわ', text: 'ふーーん' },
       { who: 'やにかわ', text: 'ぼくね、ミナトくんの動画、ぜんぶ見てるんだよ。悪口言うために' },
       { who: '氷室', text: '熱心ですね', acting: '[weary exhale] [dismissive, under her breath] 「熱心ですね」' },
       { who: 'やにかわ', text: '悪口って、ちゃんと見ないと言えないからね' },
