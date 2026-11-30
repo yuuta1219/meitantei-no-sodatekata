@@ -31,7 +31,8 @@ async function eleven(who: string, text: string): Promise<Buffer> {
   const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${e.voiceId}?output_format=mp3_44100_128`, {
     method: 'POST',
     headers: { 'xi-api-key': key, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text, model_id: e.model ?? 'eleven_v3', language_code: 'ja' }),
+    // stability 0 = いちばん演技が大きい（v3 は 0 / 0.5 / 1 の3段階）
+    body: JSON.stringify({ text, model_id: e.model ?? 'eleven_v3', language_code: 'ja', voice_settings: { stability: 0 } }),
   });
   if (!r.ok) throw new Error(`ElevenLabs に失敗: ${who}「${text}」 ${r.status} ${(await r.text()).slice(0, 300)}`);
   return Buffer.from(await r.arrayBuffer());

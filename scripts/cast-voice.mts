@@ -53,6 +53,8 @@ if (!process.env.ELEVENLABS_API_KEY && existsSync(join(ROOT, '.env'))) {
   const m = readFileSync(join(ROOT, '.env'), 'utf8').match(/^ELEVENLABS_API_KEY=(.+)$/m);
   if (m) process.env.ELEVENLABS_API_KEY = m[1].trim().replace(/^["']|["']$/g, '');
 }
+const ACTING_FILE = join(ROOT, 'story/acting.json');
+const ACTING: Record<string, string> = existsSync(ACTING_FILE) ? JSON.parse(readFileSync(ACTING_FILE, 'utf8')) : {};
 for (const c of CAST) {
   for (const e of c.eleven ?? []) {
     for (const line of c.lines) {
@@ -64,7 +66,7 @@ for (const c of CAST) {
       const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${e.voiceId}?output_format=mp3_44100_128`, {
         method: 'POST',
         headers: { 'xi-api-key': process.env.ELEVENLABS_API_KEY, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: speakable(line), model_id: 'eleven_v3', language_code: 'ja' }),
+        body: JSON.stringify({ text: speakable(ACTING[line] ?? line), model_id: 'eleven_v3', language_code: 'ja', voice_settings: { stability: 0 } }),
       });
       if (!r.ok) throw new Error(`ElevenLabs に失敗: ${e.name}「${line}」 ${r.status} ${(await r.text()).slice(0, 300)}`);
       const src = mp3.replace('.mp3', '.src');
