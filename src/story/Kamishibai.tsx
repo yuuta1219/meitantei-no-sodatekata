@@ -177,7 +177,8 @@ export function Kamishibai({ pages, onDone }: { pages: StoryPage[]; onDone: () =
   const onStream = !img && !!page.stream && speaker === ON_STREAM;
   const bgName = onStream ? page.stream : page.bg;
   const bg = !img && bgName && !brokenImg[bgName] ? `${IMG_BASE}${bgName}.jpg` : null;
-  const spriteId = !img && !onStream && page.bg && speaker ? SPRITE_ID[speaker] : null;
+  // 【中央】の行（時刻など）のあいだは、立ち絵を出さない
+  const spriteId = !img && !onStream && page.bg && speaker && line.who !== undefined ? SPRITE_ID[speaker] : null;
   const sprite = spriteId && !brokenImg[`sprite/${spriteId}`] ? `${SPRITE_BASE}${spriteId}.webp` : null;
   // コメントの行のあいだは、直前のセリフを出したままにする
   const shown = isComment ? [...page.lines.slice(0, lineIdx)].reverse().find((l) => l.who !== COMMENT_WHO) : line;
