@@ -107,7 +107,7 @@ function CastPage() {
   return (
     <main className="cast">
       <header>
-        <h1>名探偵の育て方　キャラ紹介</h1>
+        <h1>名探偵の育てかた　キャラ紹介</h1>
         <p>見た目と声のサンプル。▶の数字は、上のセリフの番号。</p>
       </header>
       {SCENES.map((s) => (

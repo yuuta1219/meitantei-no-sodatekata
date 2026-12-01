@@ -6,14 +6,14 @@
  */
 import { useEffect, useRef, useState } from 'react';
 
-export const GAME_TITLE = '名探偵の育て方';
+export const GAME_TITLE = '名探偵の育てかた';
 
-/** せまい画面では「名探偵の／育て方」で折り返す */
+/** せまい画面では「名探偵の／育てかた」で折り返す */
 export function TitleText() {
   return (
     <>
       <span className="nobr">名探偵の</span>
-      <span className="nobr">育て方</span>
+      <span className="nobr">育てかた</span>
     </>
   );
 }
@@ -22,7 +22,7 @@ export function TitleText() {
 const CUTS: { at: number; kind: 'black' | 'word' | 'full'; text?: string }[] = [
   { at: 0, kind: 'black' },
   { at: 1100, kind: 'word', text: '名探偵の' },
-  { at: 1850, kind: 'word', text: '育て方' },
+  { at: 1850, kind: 'word', text: '育てかた' },
   { at: 2750, kind: 'black' },
   { at: 3150, kind: 'full' },
 ];

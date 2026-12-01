@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "名探偵の育て方 - 犯人が探偵を育てるミステリーADV（ブラウザだけで動く）",
+  "description": "名探偵の育てかた - 犯人が探偵を育てるミステリーADV（ブラウザだけで動く）",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit -p tsconfig.json && vite build",
