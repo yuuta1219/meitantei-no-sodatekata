@@ -11,7 +11,7 @@ export type Sfx = 'lighter' | 'splash' | 'rumble' | 'clank' | 'impact' | 'chime'
 export function sfxFor(text: string): Sfx | undefined {
   if (/カチャ|ピピッ/.test(text)) return 'chime';
   if (/ガチャン|ガコン/.test(text)) return 'clank';
-  if (/ガンッ|バキッ/.test(text)) return 'impact';
+  if (/ガンッ|バキッ|ゴッ/.test(text)) return 'impact';
   if (/ザザァ|ザバ/.test(text)) return 'splash';
   if (/ブツッ/.test(text)) return 'rumble';
   return undefined;

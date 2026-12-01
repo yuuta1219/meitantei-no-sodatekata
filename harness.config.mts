@@ -54,8 +54,16 @@ export const VOICE_CAST: Record<string, { speaker: number; name: string; speed?:
  * voiceId は ElevenLabs の声の ID。API キーは .env に ELEVENLABS_API_KEY=... と書く（.env は git に入らない）。
  * 演技のタグ（[angry] など）をつけたいセリフは story/acting.json に「もとのセリフ: タグつきのセリフ」で書く。
  */
-export const ELEVEN: Record<string, { voiceId: string; model?: string }> = {
-  // 氷室: { voiceId: 'ここに声の ID' },
+/**
+ * scripts: この台本のセリフだけ ElevenLabs で作る（書かなければ全部の台本）。ほかの台本のぶんは VOICEVOX のまま。
+ * tag: 演技の指示（acting.json）が無いときに、文の頭につけるタグ。
+ */
+export const ELEVEN: Record<string, { voiceId: string; model?: string; scripts?: string[]; tag?: string }> = {
+  // 氷室は ElevenLabs の Konoha（本人の指定。モデルは既定の eleven_v4）。演技の指示は story/acting.json
+  氷室: { voiceId: 'T7yYq3WpB94yAuOXraRi' },
+  // ナレーションも氷室と同じ Konoha（本人の指定）。ふだんは感情をつけない。内心の描写だけ、acting.json で感情をつける。
+  // 前の形のままの台本（night・endings）は、書きなおすまで VOICEVOX のままにする
+  ナレーション: { voiceId: 'T7yYq3WpB94yAuOXraRi', scripts: ['story/ep1.txt'], tag: '[neutral]' },
   // ナレーション: { voiceId: 'ここに声の ID' },
 };
 
@@ -76,6 +84,13 @@ const READINGS: [RegExp, string][] = [
   [/神代/g, 'カミシロ'],
   [/霧生/g, 'きりゅう'],
   [/スマホ断ち/g, 'スマホだち'], // 「スマホたち」と読まれる
+  [/(\d{1,2}):00/g, '$1時'], // 【中央】の時刻。「21:00」が「にじゅういち、ぜろぜろ」になる
+  [/(\d{1,2}):(\d{2})/g, '$1時$2分'],
+  [/館/g, 'やかた'], // 「かん」と読まれる
+  [/管/g, 'くだ'], // 「かん」と読まれる
+  [/通っていた/g, 'とおっていた'], // 「かよっていた」と読まれる
+  [/入れません/g, 'はいれません'], // 「いれません」と読まれる
+  [/1部屋/g, 'ひとへや'], // 「いちへや」と読まれる
   [/〜/g, 'ー'], // VOICEVOX は「〜」を読まずに切る（ふ〜ん →「ふ、ん」）。のばす音にする
   [/[《》（）]/g, ''],
   [/[“”「」]/g, ''],
@@ -83,9 +98,10 @@ const READINGS: [RegExp, string][] = [
 ];
 
 export function speakable(text: string): string {
-  let t = robotKana(text);
+  // 読みの直しを先にかける。robotKana が先だと「無人島スマホ断ち」のカタカナがひらがなになって、直しが当たらない
+  let t = text;
   for (const [re, to] of READINGS) t = t.replace(re, to);
-  return t;
+  return robotKana(t);
 }
 
 /**
@@ -93,8 +109,8 @@ export function speakable(text: string): string {
  * タグ（[calm] など）とカギかっこは残す（残したほうが、セリフとして演技がつく）。読みの直しだけかける。
  * acting は story/acting.json の「タグつきの文」。無ければ、セリフはカギかっこで包むだけ。
  */
-export function elevenText(text: string, acting: string | undefined, isLine: boolean): string {
-  const src = acting ?? (isLine ? `「${text}」` : text);
+export function elevenText(text: string, acting: string | undefined, isLine: boolean, tag?: string): string {
+  const src = acting ?? (isLine ? `「${text}」` : tag ? `${tag} ${text}` : text);
   return src.split(/([「」])/).map((s) => (s === '「' || s === '」' ? s : speakable(s))).join('');
 }
 

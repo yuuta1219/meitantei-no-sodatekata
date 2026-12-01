@@ -24,10 +24,9 @@ const ACTING_FILE = join(ROOT, 'story/acting.json');
 const ACTING: Record<string, string> = existsSync(ACTING_FILE) ? JSON.parse(readFileSync(ACTING_FILE, 'utf8')) : {};
 
 /** ElevenLabs で1本作って mp3 のバイト列を返す */
-async function eleven(who: string, text: string): Promise<Buffer> {
+async function eleven(e: { voiceId: string; model?: string }, who: string, text: string): Promise<Buffer> {
   const key = process.env.ELEVENLABS_API_KEY;
   if (!key) throw new Error(`${who} は ElevenLabs の声だが、API キーがない（.env に ELEVENLABS_API_KEY=... と書く）`);
-  const e = ELEVEN[who];
   const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${e.voiceId}?output_format=mp3_44100_128`, {
     method: 'POST',
     headers: { 'xi-api-key': key, 'Content-Type': 'application/json' },
@@ -39,13 +38,13 @@ async function eleven(who: string, text: string): Promise<Buffer> {
 }
 
 mkdirSync(OUT, { recursive: true });
-const want = new Map<string, { who: string; text: string }>();
+const want = new Map<string, { who: string; text: string; file: string }>();
 for (const f of CONFIG.scripts) {
   for (const p of allPages(parseScript(readFileSync(join(ROOT, f), 'utf8'))))
     for (const l of p.lines) {
       const who = l.who === undefined ? CONFIG.voice.narrator : l.who;
       if (!VOICE_CAST[who]) continue;
-      want.set(voiceKey(who, l.text), { who, text: l.text });
+      want.set(voiceKey(who, l.text), { who, text: l.text, file: f });
     }
 }
 
@@ -53,12 +52,13 @@ for (const f of CONFIG.scripts) {
 const SPOKEN = join(OUT, 'spoken.json');
 const spoken: Record<string, string> = existsSync(SPOKEN) ? JSON.parse(readFileSync(SPOKEN, 'utf8')) : {};
 let made = 0;
-for (const [key, { who, text }] of want) {
+for (const [key, { who, text, file }] of want) {
   const mp3 = join(OUT, `${key}.mp3`);
   const c = VOICE_CAST[who];
   const speaker = speakerFor(who, text);
-  const el = ELEVEN[who];
-  const elText = el ? elevenText(text, ACTING[text], who !== CONFIG.voice.narrator) : '';
+  // ELEVEN に scripts があれば、その台本のセリフだけ ElevenLabs で作る
+  const el = ELEVEN[who] && (!ELEVEN[who].scripts || ELEVEN[who].scripts.includes(file)) ? ELEVEN[who] : undefined;
+  const elText = el ? elevenText(text, ACTING[text], who !== CONFIG.voice.narrator, el.tag) : '';
   const how = el
     ? JSON.stringify(['eleven', el.voiceId, el.model ?? 'eleven_v4', elText])
     : JSON.stringify([speaker, c.speed ?? 1, c.pitch ?? 0, c.intonation ?? 1, speakable(text)]);
@@ -68,7 +68,7 @@ for (const [key, { who, text }] of want) {
   }
   if (el) {
     const src = join(OUT, `${key}.src.mp3`);
-    writeFileSync(src, await eleven(who, elText));
+    writeFileSync(src, await eleven(el, who, elText));
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', src, '-ac', '1', '-ar', '24000', '-b:a', '48k', mp3]);
     unlinkSync(src);
     spoken[key] = how;

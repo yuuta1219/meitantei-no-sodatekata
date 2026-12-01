@@ -16,7 +16,9 @@ const VOICES = new Set<string>(voiceList as string[]);
 const SOUND_KEY = 'smaho.sound';
 /** ゲームは /play/ にあるので、public/ はひとつ上 */
 const IMG_BASE = '../story/';
-/** 立ち絵（背景を切りぬいた PNG）。public/sprite/<id>.png */
+/** 立ち絵（背景を切りぬいた絵）。public/sprite/<id>.webp */
+/** 配信の画面の中にいる人。「配信:」のあるページでは、この人の行で配信の絵に切りかえる */
+const ON_STREAM = 'ミナト';
 const SPRITE_BASE = '../sprite/';
 const SPRITE_ID: Record<string, string> = { 氷室: 'himuro', やにかわ: 'yanikawa', ミナト: 'minato', 黒田: 'kuroda', 月城: 'tsukishiro', 神代: 'kamishiro', 霧生: 'kiryu' };
 const VOICE_BASE = '../voice/';
@@ -121,6 +123,16 @@ export function Kamishibai({ pages, onDone }: { pages: StoryPage[]; onDone: () =
     }
     onDone();
   };
+  // 開発用: 好きなページ・行へ飛ぶ（例: __ks.go(12, 2)。ページは1から）
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    (window as unknown as { __ks: object }).__ks = {
+      go: (p: number, l = 0) => {
+        setPageIdx(Math.max(0, Math.min(pages.length - 1, p - 1)));
+        setLineIdx(l);
+      },
+    };
+  }, [pages]);
   const nextRef = useRef(next);
   nextRef.current = next;
   const doneRef = useRef(onDone);
@@ -158,11 +170,15 @@ export function Kamishibai({ pages, onDone }: { pages: StoryPage[]; onDone: () =
 
   // 一枚絵があれば、それを画面いっぱいに出す。無ければ、背景の上に立ち絵を重ねる
   const img = page.img && !brokenImg[page.img] ? `${IMG_BASE}${page.img}.jpg` : null;
-  const bg = !img && page.bg && !brokenImg[page.bg] ? `${IMG_BASE}${page.bg}.jpg` : null;
-  // 立ち絵は、このページでいちばん最近しゃべった人（ナレーションのあいだも出したままにする）
-  const speaker = [...page.lines.slice(0, lineIdx + 1)].reverse().find((l) => l.who && SPRITE_ID[l.who])?.who;
-  const spriteId = !img && page.bg && speaker ? SPRITE_ID[speaker] : null;
-  const sprite = spriteId && !brokenImg[`sprite/${spriteId}`] ? `${SPRITE_BASE}${spriteId}.png` : null;
+  // いま画面にいる人: いちばん最近しゃべった人。まだだれもしゃべっていなければ、次にしゃべる人
+  const isPerson = (l: { who?: string }) => !!l.who && !!SPRITE_ID[l.who];
+  const speaker = ([...page.lines.slice(0, lineIdx + 1)].reverse().find(isPerson) ?? page.lines.slice(lineIdx + 1).find(isPerson))?.who;
+  // 配信を見ている場面で、画面の中の人がしゃべる行は、配信の絵に切りかえる（立ち絵は出さない）
+  const onStream = !img && !!page.stream && speaker === ON_STREAM;
+  const bgName = onStream ? page.stream : page.bg;
+  const bg = !img && bgName && !brokenImg[bgName] ? `${IMG_BASE}${bgName}.jpg` : null;
+  const spriteId = !img && !onStream && page.bg && speaker ? SPRITE_ID[speaker] : null;
+  const sprite = spriteId && !brokenImg[`sprite/${spriteId}`] ? `${SPRITE_BASE}${spriteId}.webp` : null;
   // コメントの行のあいだは、直前のセリフを出したままにする
   const shown = isComment ? [...page.lines.slice(0, lineIdx)].reverse().find((l) => l.who !== COMMENT_WHO) : line;
 
@@ -177,11 +193,11 @@ export function Kamishibai({ pages, onDone }: { pages: StoryPage[]; onDone: () =
           onError={() => setBrokenImg((b) => ({ ...b, [page.img!]: true }))}
         />
       )}
-      {bg && <img key={page.bg} className="ks-img ks-bg" src={bg} alt="" onError={() => setBrokenImg((b) => ({ ...b, [page.bg!]: true }))} />}
+      {bg && <img key={bgName} className="ks-img ks-bg" src={bg} alt="" onError={() => setBrokenImg((b) => ({ ...b, [bgName!]: true }))} />}
       {sprite && (
         <img
           key={spriteId}
-          className="ks-sprite"
+          className={`ks-sprite ks-sprite-${spriteId}`}
           src={sprite}
           alt=""
           onError={() => setBrokenImg((b) => ({ ...b, [`sprite/${spriteId}`]: true }))}

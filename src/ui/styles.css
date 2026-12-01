@@ -71,6 +71,8 @@ button:disabled { cursor: not-allowed; opacity: 0.4; }
 /* 背景は動かさない。立ち絵は、下にそろえてまん中に置く */
 .ks-bg { animation: ks-in 0.6s ease-out; }
 .ks-sprite { position: absolute; left: 50%; bottom: 0; height: 92%; max-width: 96%; object-fit: contain; object-position: bottom; transform: translateX(-50%); filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.55)); animation: ks-sprite-in 0.25s ease-out; pointer-events: none; }
+/* やにかわは小さい生き物なので、人より小さく出す */
+.ks-sprite-yanikawa { height: 62%; }
 @keyframes ks-sprite-in { from { opacity: 0; transform: translateX(-50%) translateY(8px); } to { opacity: 1; transform: translateX(-50%); } }
 .ks-tint { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to top, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.25) 35%, transparent 60%); }
 /* 絵が無いページや、色合いの指定 */
