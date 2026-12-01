@@ -9,6 +9,8 @@
  *   ## チャプター1「タイトル」（敵: 敵の名前）
  *   ### 戦闘の前 / ### 勝ったあと（負けイベントは ### 負けたあと）
  *   --- ページ1（絵:ep1/01-pod / 色:alarm / 演出:shake）   ← 絵・色・演出は省略できる
+ *   --- ページ2（背景:bg/living / 色:night）              ← 背景だけのページは、話している人の立ち絵を重ねる
+ *                                                          絵（一枚絵）があるページは、絵を画面いっぱいに出す
  *   名前「セリフ」          ← 行の最後の 」 までがセリフ
  *   名前「（ささやき）」    ← （ ）で始まると心の声
  *   【中央】文字            ← 画面の真ん中に出る（全部が【中央】のページは話タイトルの扱い）
@@ -22,7 +24,10 @@ export interface StoryLine {
   text: string;
 }
 export interface StoryPage {
+  /** 一枚絵（画面いっぱいに出す。印象的な場面だけ） */
   img?: string;
+  /** 背景（この上に、話している人の立ち絵を重ねる） */
+  bg?: string;
   tone?: string;
   fx?: string;
   title?: boolean;
@@ -53,6 +58,7 @@ function parseMeta(meta: string): Omit<StoryPage, 'lines'> {
     const k = part.slice(0, i).trim();
     const v = part.slice(i + 1).trim();
     if (k === '絵' && v && v !== 'なし') page.img = v;
+    if (k === '背景' && v && v !== 'なし') page.bg = v;
     if (k === '色' && v) page.tone = v;
     if (k === '演出' && v) page.fx = v;
   }

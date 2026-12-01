@@ -16,6 +16,9 @@ const VOICES = new Set<string>(voiceList as string[]);
 const SOUND_KEY = 'smaho.sound';
 /** ゲームは /play/ にあるので、public/ はひとつ上 */
 const IMG_BASE = '../story/';
+/** 立ち絵（背景を切りぬいた PNG）。public/sprite/<id>.png */
+const SPRITE_BASE = '../sprite/';
+const SPRITE_ID: Record<string, string> = { 氷室: 'himuro', やにかわ: 'yanikawa', ミナト: 'minato', 黒田: 'kuroda', 月城: 'tsukishiro', 神代: 'kamishiro', 霧生: 'kiryu' };
 const VOICE_BASE = '../voice/';
 const SFX_BASE = '../sfx/';
 const VOICE_DELAY_MS = 200;
@@ -153,7 +156,13 @@ export function Kamishibai({ pages, onDone }: { pages: StoryPage[]; onDone: () =
     return () => window.removeEventListener('keydown', onKey, true);
   }, []);
 
+  // 一枚絵があれば、それを画面いっぱいに出す。無ければ、背景の上に立ち絵を重ねる
   const img = page.img && !brokenImg[page.img] ? `${IMG_BASE}${page.img}.jpg` : null;
+  const bg = !img && page.bg && !brokenImg[page.bg] ? `${IMG_BASE}${page.bg}.jpg` : null;
+  // 立ち絵は、このページでいちばん最近しゃべった人（ナレーションのあいだも出したままにする）
+  const speaker = [...page.lines.slice(0, lineIdx + 1)].reverse().find((l) => l.who && SPRITE_ID[l.who])?.who;
+  const spriteId = !img && page.bg && speaker ? SPRITE_ID[speaker] : null;
+  const sprite = spriteId && !brokenImg[`sprite/${spriteId}`] ? `${SPRITE_BASE}${spriteId}.png` : null;
   // コメントの行のあいだは、直前のセリフを出したままにする
   const shown = isComment ? [...page.lines.slice(0, lineIdx)].reverse().find((l) => l.who !== COMMENT_WHO) : line;
 
@@ -166,6 +175,16 @@ export function Kamishibai({ pages, onDone }: { pages: StoryPage[]; onDone: () =
           src={img}
           alt=""
           onError={() => setBrokenImg((b) => ({ ...b, [page.img!]: true }))}
+        />
+      )}
+      {bg && <img key={page.bg} className="ks-img ks-bg" src={bg} alt="" onError={() => setBrokenImg((b) => ({ ...b, [page.bg!]: true }))} />}
+      {sprite && (
+        <img
+          key={spriteId}
+          className="ks-sprite"
+          src={sprite}
+          alt=""
+          onError={() => setBrokenImg((b) => ({ ...b, [`sprite/${spriteId}`]: true }))}
         />
       )}
       <div className="ks-tint" />
