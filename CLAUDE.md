@@ -44,3 +44,28 @@ PROMPT MAGIC（声で唱える魔法バトル）を作ったときのやり方�
 - 画面: ワールドマップ（話を選ぶ）→ すごろくマップ（チャプターを選ぶ）→ 紙芝居 → 戦闘 → 紙芝居。最後の話の最後のマスはエンドロール
 - 進み具合は localStorage。Safari は7日開かないと消えることがある（引き継ぎコードを用意するとよい）
 - LP（紹介ページ）を `/`、ゲームを `/play/` に分ける
+
+## midplot（プロット・本文・伏線の管理）
+
+この小説のプロット・本文・伏線・人物は Web アプリ midplot にある（https://midplot-iota.vercel.app）。
+MCP サーバー `midplot` のツールで読み書きする。直した内容は Web の画面にすぐ出る。
+
+- このプロジェクトのプロット: 「名探偵の育てかた」 plot_id=e341bf8d-818d-4407-b7de-ed964032d7ea
+- 作業の始めに read_plot で全体（15ビート・章・伏線・人物）を見てから動く
+
+### 構成
+- 15ビート（Save the Cat）: update_beat。ビートに出る人物は set_beat_characters
+- 本文: 幕（第一幕〜第三幕＋メモ）→ 章 → 話。list_chapters で目次 → read_episode で読む
+- 場面カード: add_scene / update_scene / move_scene。作中の日時（day/time）を入れると list_scenes order="time" で時系列になる
+- 伏線: add_foreshadow で登録（張る場所・回収する場所を、ビート・カード・章で指定）。回収したら update_foreshadow で status="resolved"
+- 人物: add_character / update_character。相関図は create_map / set_relation
+
+### 本文のルール
+- 本文は、私がはっきり頼んだときだけ直す。感想や短いひとことを「書きかえて」の意味に取らない
+- 直す前に read_episode で今の本文を読んで、控えをとっておく
+- 一部を直すときは edit_episode（old_text → new_text）、書き足すときは append_episode。話をまるごと置きかえない
+- 書いたら、張った伏線・回収した伏線を list_foreshadows で確かめて、必要なら登録・更新する
+
+### 消すとき
+- delete_* は元に戻せない。消す前に何が消えるかを私に伝えて、確かめてから消す
+- プロットを消すのは、私が言ったときだけ（confirm_title にプロットの名前が要る）
