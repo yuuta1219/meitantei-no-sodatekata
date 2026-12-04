@@ -121,7 +121,9 @@ C_CG = [('黒田「……なんだ。早く歩け、スタッフ」', 'c1/cg-kur
         ('雨宮が、窓をのぞく。', 'c1/cg-window-minato', None), ('氷室は、みんなのうしろから、窓を見た', 'c1/cg-window-minato', None), ('やにかわ「……死んでるね」', 'c1/cg-window-minato', None),
         ('早送りのミナトが', 'bg/stream', None), ('すぐに、ドアが2つ開いた', 'c1/cg-cctv', None), ('霧生の手が、黒田の上着の内がわに入った', 'c1/cg-phone', None),
         ('離れのドアに、鍵はかかっていなかった', 'c1/cg-minato-back', None), ('壁の盾を、1つ取った', 'c1/cg-minato-back', None),
-        ('氷室「このままだと……違う人が捕まってしまう」', 'c1/cg-himuro-resolve', None)]
+        # 最後の場面: 頭を抱える氷室と、奥のソファでドヤ顔のやにかわ（本人の指定。前の台本と同じ見せ方）
+        ('あの人を殴ったのは、わたしだ', 'c1/cg-himuro-head', None), ('いま名乗り出ても、だれも信じない', 'c1/cg-himuro-head', None),
+        ('3人とも、さっき、何かを言いかけた', 'c1/cg-himuro-head', None), ('氷室「このままだと……違う人が捕まってしまう」', 'c1/cg-himuro-head', None)]
 C_SP = {'【中央】1章': ['色:black'], 'ミナトさんは、声も出さずに、その場に倒れた': ['色:black']}
 
 pro, c1 = load('プロローグ'), load('1章')
