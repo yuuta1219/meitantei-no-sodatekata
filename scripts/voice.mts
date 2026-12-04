@@ -2,6 +2,7 @@
  * 台本のセリフを VOICEVOX で音声にする（harness.config.mts の ELEVEN に書いた人だけ ElevenLabs）。
  *   1. VOICEVOX エンジンを起動しておく（harness.config.mts の voice.engineDir）
  *   2. node --experimental-strip-types scripts/voice.mts
+ *   （SKIP_ELEVEN=1 をつけると、ElevenLabs のセリフは作らない。VOICEVOX のぶんだけ作る）
  * すでにあるセリフは作り直さない。読みの直し（speakable）や配役を変えたセリフだけ作り直す。
  * 台本から消えたセリフの音声は消す。
  */
@@ -66,6 +67,8 @@ for (const [key, { who, text, file }] of want) {
     spoken[key] = how;
     continue;
   }
+  // SKIP_ELEVEN=1 のときは、ElevenLabs のセリフを作らずに先へ進む（VOICEVOX のぶんだけ先に作りたいとき）
+  if (el && process.env.SKIP_ELEVEN) continue;
   if (el) {
     const src = join(OUT, `${key}.src.mp3`);
     writeFileSync(src, await eleven(el, who, elText));

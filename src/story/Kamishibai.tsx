@@ -20,7 +20,7 @@ const IMG_BASE = '../story/';
 /** 配信の画面の中にいる人。「配信:」のあるページでは、この人の行で配信の絵に切りかえる */
 const ON_STREAM = 'ミナト';
 const SPRITE_BASE = '../sprite/';
-const SPRITE_ID: Record<string, string> = { 氷室: 'himuro', やにかわ: 'yanikawa', ミナト: 'minato', 黒田: 'kuroda', 月城: 'tsukishiro', 神代: 'kamishiro', 霧生: 'kiryu' };
+const SPRITE_ID: Record<string, string> = { 氷室: 'himuro', やにかわ: 'yanikawa', ミナト: 'minato', 黒田: 'kuroda', 月城: 'tsukishiro', 雨宮: 'kamishiro', 霧生: 'kiryu' };
 const VOICE_BASE = '../voice/';
 const SFX_BASE = '../sfx/';
 const VOICE_DELAY_MS = 200;

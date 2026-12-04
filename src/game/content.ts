@@ -26,7 +26,7 @@ export const PEOPLE: Person[] = [
     drift: (c) => `「${c}」……。黒田さんにも、ミナトさんを恨む理由があったのかも。昔、ミナトさんに干されたって噂もあったし。`,
   },
   {
-    id: 'kamishiro', name: '神代', job: '実験系YouTuber', kind: 'who',
+    id: 'kamishiro', name: '雨宮', job: '実験系YouTuber', kind: 'who',
     drift: (c) => `「${c}」を見ても、ぼくにはよくわかんないです。……でも黒田さん、事件のあとずっと目が泳いでましたよね。`,
   },
   {
@@ -92,7 +92,7 @@ export const CLUES: Clue[] = [
   },
   // ---- フー（誰が）
   {
-    id: 'tea', place: '神代の個別配信のアーカイブ', name: '冷めた紅茶', kind: 'who',
+    id: 'tea', place: '雨宮の個別配信のアーカイブ', name: '冷めた紅茶', kind: 'who',
     desc: '二十時三十分から二十分ほど、わたしの紅茶だけ減っていないのが映っている。',
     memo: '二十時半から二十分くらい、氷室さんの紅茶だけ減ってない。湯気も消えてる。その二十分、氷室さんはどこにいたんだろう。',
     react: {

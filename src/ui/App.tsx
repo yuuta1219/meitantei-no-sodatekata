@@ -1,18 +1,18 @@
 /**
  * 画面の流れ:
- *   タイトル → プロローグ（紙芝居）→ 遊び方 → [1時間ごとの場面（紙芝居）→ 調査] ×9 → エンディング（紙芝居）→ タイトル
+ *   タイトル → プロローグ（紙芝居）→ 1章（紙芝居）→ タイトルが出る → 遊び方 → [1時間ごとの場面（紙芝居）→ 調査] ×9 → エンディング（紙芝居）→ タイトル
  * 進み具合（周回数・見たエンディング）は localStorage に残す。
  */
 import { useEffect, useState } from 'react';
 import { Kamishibai } from '../story/Kamishibai';
-import { ENDINGS, HOWTO, NIGHT, PROLOGUE } from '../story';
+import { CHAPTER1, ENDINGS, HOWTO, NIGHT, PROLOGUE } from '../story';
 import { ENDING_CHAPTER, ending, newGame, type Ending, type GameState } from '../game/mystery';
 import { Investigate } from './Investigate';
 import { TitleDrop, TitleText } from './TitleDrop';
 
-type Screen = 'title' | 'prologue' | 'titledrop' | 'howto' | 'night' | 'turn' | 'ending';
+type Screen = 'title' | 'prologue' | 'chapter1' | 'titledrop' | 'howto' | 'night' | 'turn' | 'ending';
 const SAVE_KEY = 'smaho.progress';
-const ENDING_NAME: Record<Ending, string> = { kamishiro: '神代の答え', kiryu: '霧生の答え', tsukishiro: '月城の答え', true: 'TRUE END　三人の答え', bad: 'BAD END' };
+const ENDING_NAME: Record<Ending, string> = { kamishiro: '雨宮の答え', kiryu: '霧生の答え', tsukishiro: '月城の答え', true: 'TRUE END　三人の答え', bad: 'BAD END' };
 
 interface Progress {
   loops: number;
@@ -70,7 +70,8 @@ export function App() {
     };
   }, [game]);
 
-  if (screen === 'prologue') return <Kamishibai pages={PROLOGUE} onDone={() => setScreen('titledrop')} />;
+  if (screen === 'prologue') return <Kamishibai key="prologue" pages={PROLOGUE} onDone={() => setScreen(CHAPTER1.length ? 'chapter1' : 'titledrop')} />;
+  if (screen === 'chapter1') return <Kamishibai key="chapter1" pages={CHAPTER1} onDone={() => setScreen('titledrop')} />;
   if (screen === 'titledrop') return <TitleDrop onDone={() => setScreen('howto')} />;
   if (screen === 'howto') return <Kamishibai pages={HOWTO} onDone={() => setScreen('night')} />;
   if (screen === 'night') return <Kamishibai key={`n${hour}`} pages={NIGHT[hour]} onDone={() => setScreen('turn')} />;
