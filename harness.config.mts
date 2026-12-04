@@ -52,7 +52,7 @@ export const VOICE_CAST: Record<string, { speaker: number; name: string; speed?:
 /**
  * ElevenLabs で作る人（ここに書いた人だけ。ほかは VOICEVOX）。
  * voiceId は ElevenLabs の声の ID。API キーは .env に ELEVENLABS_API_KEY=... と書く（.env は git に入らない）。
- * 演技のタグ（[angry] など）をつけたいセリフは story/acting.json に「もとのセリフ: タグつきのセリフ」で書く。
+ * 演技のタグ（[angry] など）をつけたいセリフは story/acting.json に「もとのセリフ: タグつきのセリフ」で書く（セリフだけ。地の文には、つけない）。
  */
 /**
  * scripts: この台本のセリフだけ ElevenLabs で作る（書かなければ全部の台本）。ほかの台本のぶんは VOICEVOX のまま。
@@ -61,7 +61,8 @@ export const VOICE_CAST: Record<string, { speaker: number; name: string; speed?:
 export const ELEVEN: Record<string, { voiceId: string; model?: string; scripts?: string[]; tag?: string }> = {
   // 氷室は ElevenLabs の Konoha（本人の指定。モデルは既定の eleven_v4）。演技の指示は story/acting.json
   氷室: { voiceId: 'T7yYq3WpB94yAuOXraRi' },
-  // ナレーションも氷室と同じ Konoha（本人の指定）。ふだんは感情をつけない。内心の描写だけ、acting.json で感情をつける。
+  // ナレーション（地の文）も氷室と同じ Konoha（本人の指定）。地の文は、いつも感情なし（12/5 本人: 今後もそう）。
+  // 内心の描写でも、acting.json に地の文を書かない（書いても scripts/voice.mts は使わない）。
   // 前の形のままの台本（night・endings）は、書きなおすまで VOICEVOX のままにする
   ナレーション: { voiceId: 'T7yYq3WpB94yAuOXraRi', scripts: ['story/ep1.txt'], tag: '[neutral]' },
   // ナレーション: { voiceId: 'ここに声の ID' },

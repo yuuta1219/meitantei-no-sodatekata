@@ -24,6 +24,11 @@ describe('台本 ep1.txt', () => {
     for (const p of allPages(sc)) for (const n of [p.img, p.bg, p.stream]) if (n && !existsSync(join(ROOT, 'public/story', `${n}.jpg`))) missing.add(n);
     expect([...missing]).toEqual([]);
   });
+  it('演技の指示（story/acting.json）は、セリフだけ。地の文には感情をつけない', () => {
+    const acting = JSON.parse(readFileSync(join(ROOT, 'story/acting.json'), 'utf8')) as Record<string, string>;
+    const narration = Object.entries(acting).filter(([text, tagged]) => !tagged.includes(`「${text}」`) && !tagged.includes('「')).map(([text]) => text);
+    expect(narration).toEqual([]);
+  });
   it('知らない名前の人がしゃべっていない（地の文がセリフと読まれていない）', () => {
     const unknown = new Set<string>();
     for (const p of allPages(sc)) for (const l of p.lines) if (l.who !== undefined && !KNOWN.has(l.who)) unknown.add(l.who);

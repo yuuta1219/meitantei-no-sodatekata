@@ -59,7 +59,9 @@ for (const [key, { who, text, file }] of want) {
   const speaker = speakerFor(who, text);
   // ELEVEN に scripts があれば、その台本のセリフだけ ElevenLabs で作る
   const el = ELEVEN[who] && (!ELEVEN[who].scripts || ELEVEN[who].scripts.includes(file)) ? ELEVEN[who] : undefined;
-  const elText = el ? elevenText(text, ACTING[text], who !== CONFIG.voice.narrator, el.tag) : '';
+  // 地の文（ナレーション）には、演技の指示をつけない。いつも感情なし（本人の指定）
+  const isNarr = who === CONFIG.voice.narrator;
+  const elText = el ? elevenText(text, isNarr ? undefined : ACTING[text], !isNarr, el.tag) : '';
   const how = el
     ? JSON.stringify(['eleven', el.voiceId, el.model ?? 'eleven_v4', elText])
     : JSON.stringify([speaker, c.speed ?? 1, c.pitch ?? 0, c.intonation ?? 1, speakable(text)]);
