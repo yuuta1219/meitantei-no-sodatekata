@@ -611,7 +611,6 @@
  "485ef670": "[99,1.1,0,1,\"あそこ。床に、何かあります\"]",
  "99ab4bc5": "[60,1.05,0,1,\"……血ですね。さっきの水とは、色がちがいます\"]",
  "67d7cf78": "[82,1.05,0,1,\"血のりだろ。そうに決まってる\"]",
- "7cc270a7": "[60,1.05,0,1,\"この部屋に、窓はありますか\"]",
  "d78ffbd3": "[60,1.05,0,1,\"鍵のかかった部屋から、人が1人、いなくなった\"]",
  "a638fad5": "[116,1.1,0,1,\"密室だね。ぼく、はじめて見たよ\"]",
  "e49b2949": "[66,1,0,1,\"ほかを、さがしましょう。氷室さん、まだ見ていない場所は、ありますか\"]",
@@ -793,7 +792,6 @@
  "6cecf20c": "[\"eleven\",\"T7yYq3WpB94yAuOXraRi\",\"eleven_v4\",\"[hushed, stunned] そこには、だれもいなかった。\"]",
  "66c4d4c9": "[\"eleven\",\"T7yYq3WpB94yAuOXraRi\",\"eleven_v4\",\"[hushed, tense] ポケットに入れた右手が、止まっていた。\"]",
  "c4fb7e5a": "[\"eleven\",\"T7yYq3WpB94yAuOXraRi\",\"eleven_v4\",\"[neutral] 黒田の声は、さっきより小さかった。\"]",
- "02f31062": "[\"eleven\",\"T7yYq3WpB94yAuOXraRi\",\"eleven_v4\",\"[calm] 「ありません。出入り口は、いまのドアだけです」\"]",
  "299a17ac": "[\"eleven\",\"T7yYq3WpB94yAuOXraRi\",\"eleven_v4\",\"[calm, hesitant] 「……昼にご案内したところで、全部です」\"]",
  "72bd0de5": "[\"eleven\",\"T7yYq3WpB94yAuOXraRi\",\"eleven_v4\",\"[neutral] 全員が、やにかわを見た。\"]",
  "42e554be": "[\"eleven\",\"T7yYq3WpB94yAuOXraRi\",\"eleven_v4\",\"[neutral] 厨房のすみの床に、四角いふたがあった。\"]",
@@ -902,5 +900,7 @@
  "d34eb8a7": "[\"eleven\",\"T7yYq3WpB94yAuOXraRi\",\"eleven_v4\",\"[neutral] そして、やめた。\"]",
  "4163b671": "[\"eleven\",\"T7yYq3WpB94yAuOXraRi\",\"eleven_v4\",\"[troubled, to herself] 「このままだと……違う人が捕まってしまう」\"]",
  "308f0328": "[\"eleven\",\"T7yYq3WpB94yAuOXraRi\",\"eleven_v4\",\"[neutral] わたしは、顔をあげた。\"]",
- "3c4f072d": "[\"eleven\",\"T7yYq3WpB94yAuOXraRi\",\"eleven_v4\",\"[determined] 「……私が、本物の名探偵を育てなきゃ」\"]"
+ "3c4f072d": "[\"eleven\",\"T7yYq3WpB94yAuOXraRi\",\"eleven_v4\",\"[determined] 「……私が、本物の名探偵を育てなきゃ」\"]",
+ "f8e4619b": "[66,1,0,1,\"窓は、はめ殺しですね。割られたあとも、ありません\"]",
+ "b4b02439": "[\"eleven\",\"T7yYq3WpB94yAuOXraRi\",\"eleven_v4\",\"[calm] 「はい。出入り口は、いまのドアだけです」\"]"
 }
