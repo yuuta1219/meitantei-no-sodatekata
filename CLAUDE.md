@@ -36,6 +36,7 @@ PROMPT MAGIC（声で唱える魔法バトル）を作ったときのやり方�
 | `scripts/og.mts` | OGP・話ごとのクリア画像・シェア用ページ |
 | `scripts/codex-images.sh` | Codex で絵を並列に描く |
 | `scripts/to-jpg.sh` | PNG を紙芝居用 JPEG（長辺1440）に |
+| 開発サーバーの `/check/`（`src/check/`） | 絵と声の確認ページ。台本（ep1.txt）の全ページを並べて、行をクリックで声を聞く・続けて再生・スマホのたて画面・気になる行にしるしをつけてコピー。本番には出ない |
 | `scripts/chrome.sh` / `scripts/shot.mjs` | ヘッドレス Chrome とスクショ |
 | `scripts/deploy.sh` | ビルド → Vercel 本番 → 反映を待って確認（本人の指示があるときだけ） |
 

@@ -6,6 +6,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { allPages, parseScript } from '../scripts/lib/story.mts';
+import { stageAt } from '../src/story/script';
 
 const ROOT = join(import.meta.dirname, '..');
 const sc = parseScript(readFileSync(join(ROOT, 'story/ep1.txt'), 'utf8'));
@@ -33,5 +34,24 @@ describe('台本 ep1.txt', () => {
     const unknown = new Set<string>();
     for (const p of allPages(sc)) for (const l of p.lines) if (l.who !== undefined && !KNOWN.has(l.who)) unknown.add(l.who);
     expect([...unknown]).toEqual([]);
+  });
+});
+
+describe('どの行でどの絵を出すか（紙芝居と確認ページ /check/ が同じ決め方をする）', () => {
+  const [live, cg] = parseScript(
+    ['# t「t」', '## プロローグ', '--- ページ1（背景:bg/a / 配信:bg/stream / 色:live）', '【中央】21:00', '氷室「a」', 'ミナト「b」', '地の文', '--- ページ2（背景:bg/a / 絵:c1/x）', '氷室「c」'].join('\n'),
+  ).prologue;
+  it('背景だけのページは、話している人の立ち絵を重ねる。【中央】の行は立ち絵なし', () => {
+    expect(stageAt(live, 0)).toEqual({ img: undefined, bg: 'bg/a', spriteId: undefined });
+    expect(stageAt(live, 1)).toEqual({ img: undefined, bg: 'bg/a', spriteId: 'himuro' });
+  });
+  it('配信のあるページで、画面の中の人（ミナト）の行は、配信の絵にして立ち絵を出さない', () => {
+    expect(stageAt(live, 2)).toEqual({ img: undefined, bg: 'bg/stream', spriteId: undefined });
+    // 次の地の文も、最後に話したのがミナトなので、配信の絵のまま
+    expect(stageAt(live, 3)).toEqual({ img: undefined, bg: 'bg/stream', spriteId: undefined });
+  });
+  it('一枚絵があるページは、一枚絵だけ。読みこめなかったら、背景と立ち絵にもどす', () => {
+    expect(stageAt(cg, 0)).toEqual({ img: 'c1/x', bg: undefined, spriteId: undefined });
+    expect(stageAt(cg, 0, { 'c1/x': true })).toEqual({ img: undefined, bg: 'bg/a', spriteId: 'himuro' });
   });
 });

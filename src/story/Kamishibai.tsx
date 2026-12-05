@@ -6,7 +6,7 @@
  *   - 「コメント」の行は、画面の上を右から左へ流れて、待たずに次の行へ進む
  */
 import { useEffect, useRef, useState } from 'react';
-import { sfxFor, splitComments, type StoryPage } from './script';
+import { pageSfx, sfxFor, splitComments, stageAt, type StoryPage } from './script';
 import { voiceKey } from './voiceKey';
 import voiceList from './voices.json';
 import { VOICE_CREDIT } from './credit';
@@ -16,11 +16,8 @@ const VOICES = new Set<string>(voiceList as string[]);
 const SOUND_KEY = 'smaho.sound';
 /** ゲームは /play/ にあるので、public/ はひとつ上 */
 const IMG_BASE = '../story/';
-/** 立ち絵（背景を切りぬいた絵）。public/sprite/<id>.webp */
-/** 配信の画面の中にいる人。「配信:」のあるページでは、この人の行で配信の絵に切りかえる */
-const ON_STREAM = 'ミナト';
+/** 立ち絵（背景を切りぬいた絵）。public/sprite/<id>.webp。だれがどの絵かは script.ts の SPRITE_ID */
 const SPRITE_BASE = '../sprite/';
-const SPRITE_ID: Record<string, string> = { 氷室: 'himuro', やにかわ: 'yanikawa', ミナト: 'minato', 黒田: 'kuroda', 月城: 'tsukishiro', 雨宮: 'kamishiro', 霧生: 'kiryu' };
 const VOICE_BASE = '../voice/';
 const SFX_BASE = '../sfx/';
 const VOICE_DELAY_MS = 200;
@@ -28,13 +25,6 @@ const TYPE_MS = 28;
 const COMMENT_WHO = 'コメント';
 /** コメントの行は、流してからこの時間で次へ */
 const COMMENT_NEXT_MS = 900;
-
-function pageSfx(p: StoryPage): string[] {
-  const out: string[] = [];
-  if (p.tone === 'alarm') out.push('alarm');
-  if (p.fx === 'shake') out.push('impact');
-  return out;
-}
 
 function loadSoundOn(): boolean {
   try {
@@ -168,18 +158,13 @@ export function Kamishibai({ pages, onDone }: { pages: StoryPage[]; onDone: () =
     return () => window.removeEventListener('keydown', onKey, true);
   }, []);
 
-  // 一枚絵があれば、それを画面いっぱいに出す。無ければ、背景の上に立ち絵を重ねる
-  const img = page.img && !brokenImg[page.img] ? `${IMG_BASE}${page.img}.jpg` : null;
-  // いま画面にいる人: いちばん最近しゃべった人。まだだれもしゃべっていなければ、次にしゃべる人
-  const isPerson = (l: { who?: string }) => !!l.who && !!SPRITE_ID[l.who];
-  const speaker = ([...page.lines.slice(0, lineIdx + 1)].reverse().find(isPerson) ?? page.lines.slice(lineIdx + 1).find(isPerson))?.who;
-  // 配信を見ている場面で、画面の中の人がしゃべる行は、配信の絵に切りかえる（立ち絵は出さない）
-  const onStream = !img && !!page.stream && speaker === ON_STREAM;
-  const bgName = onStream ? page.stream : page.bg;
-  const bg = !img && bgName && !brokenImg[bgName] ? `${IMG_BASE}${bgName}.jpg` : null;
-  // 【中央】の行（時刻など）のあいだは、立ち絵を出さない
-  const spriteId = !img && !onStream && page.bg && speaker && line.who !== undefined ? SPRITE_ID[speaker] : null;
-  const sprite = spriteId && !brokenImg[`sprite/${spriteId}`] ? `${SPRITE_BASE}${spriteId}.webp` : null;
+  // どの絵を出すかは script.ts の stageAt が決める（一枚絵 → 背景＋立ち絵 → 配信の絵）
+  const stage = stageAt(page, lineIdx, brokenImg);
+  const img = stage.img ? `${IMG_BASE}${stage.img}.jpg` : null;
+  const bgName = stage.bg;
+  const bg = bgName ? `${IMG_BASE}${bgName}.jpg` : null;
+  const spriteId = stage.spriteId ?? null;
+  const sprite = spriteId ? `${SPRITE_BASE}${spriteId}.webp` : null;
   // コメントの行のあいだは、直前のセリフを出したままにする
   const shown = isComment ? [...page.lines.slice(0, lineIdx)].reverse().find((l) => l.who !== COMMENT_WHO) : line;
 

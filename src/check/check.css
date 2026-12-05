@@ -1,0 +1,74 @@
+/* 絵と声の確認ページ（/check/）。ゲームの CSS（src/ui/styles.css）を読んだあとに、このページのぶんを足す */
+.ck { --gap: 16px; max-width: 1560px; margin: 0 auto; padding: 0 var(--gap) 96px; font-size: 14px; }
+.ck button { padding: 6px 10px; border-radius: 8px; font-size: 13px; }
+.ck button:hover { border-color: var(--gold); }
+.ck button.on { background: var(--accent); border-color: var(--accent); }
+
+/* ---- 上の帯: 見出しと、プロローグ／章の切りかえ */
+.ck-top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding: 10px 0; background: var(--bg); border-bottom: 1px solid var(--line); }
+.ck-top h1 { margin: 0; font-family: 'Noto Serif JP', serif; font-size: 18px; }
+.ck-top nav { display: flex; gap: 6px; }
+.ck-top small { margin-left: 6px; font-size: 11px; opacity: 0.7; }
+.ck .ck-todo { margin-left: auto; border-color: #a44; color: #ff9a9a; }
+
+/* ---- 左: 画面と操作（スクロールしても残る）／右: ページの一覧 */
+.ck-main { display: grid; grid-template-columns: minmax(380px, 46%) 1fr; gap: 20px; align-items: start; padding-top: 14px; }
+.ck-stage { position: sticky; top: 62px; min-width: 0; }
+
+/* ゲームの画面を、決まった大きさで作って縮める。.ks は本来、画面いっぱい（position: fixed） */
+.ck-screen { position: relative; width: 100%; overflow: hidden; border-radius: 10px; border: 1px solid var(--line); background: #000; }
+.ck-screen.tall { width: auto; height: min(62vh, 700px); margin: 0 auto; }
+.ck-screen .ks { position: absolute; inset: auto; left: 0; top: 0; z-index: 0; transform-origin: 0 0; cursor: default; animation: none; }
+.ck-screen .ks *, .ck-thumb * { animation: none !important; }
+/* 一枚絵は、ゲームではゆっくり寄っていく（1.02倍 → 1.12倍）。ここでは、出たときの大きさで止める */
+.ck-screen .ks-img:not(.ks-bg) { transform: scale(1.02); }
+.ck-screen .ks-box { bottom: var(--ck-box-bottom); }
+.ck-screen .ks-text { font-size: var(--ck-text); }
+.ck-screen .ks-title .big { font-size: var(--ck-big); }
+.ck-flows { position: absolute; inset: 0; pointer-events: none; }
+.ck-flow { position: absolute; white-space: nowrap; font-weight: 700; font-size: var(--ck-flow); color: #fff; text-shadow: 0 0 4px #000, 0 0 2px #000; }
+.ck-miss { position: absolute; left: 8px; top: 8px; padding: 4px 10px; border-radius: 6px; background: #7a1420; color: #fff; font-size: 12px; }
+
+.ck-ctl { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.ck .ck-play { min-width: 150px; font-weight: 700; border-color: var(--gold); }
+.ck-info { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 12px 0 0; font-size: 12.5px; line-height: 1.6; }
+.ck-info dt { color: var(--muted); }
+.ck-info dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.ck-info dd.miss { color: #ff9a9a; }
+.ck-hint { margin: 10px 0 0; font-size: 12px; color: var(--muted); }
+
+/* ---- 一覧 */
+.ck-list { min-width: 0; }
+.ck-page { display: grid; grid-template-columns: 136px 1fr; gap: 12px; padding: 8px 6px; border-bottom: 1px solid rgba(160, 150, 190, 0.12); border-left: 3px solid transparent; }
+.ck-page.cur { border-left-color: var(--gold); background: rgba(217, 181, 106, 0.05); }
+/* 小さい絵にも、ゲームの色（.ks-night など）をそのままかける */
+.ck .ck-thumb { position: relative; inset: auto; z-index: 0; width: 136px; aspect-ratio: 16 / 9; border-radius: 6px; cursor: default; animation: none; }
+.ck-thumb.same { opacity: 0.45; }
+.ck-thumb-note { position: absolute; inset: 0; display: grid; place-items: center; font-size: 11px; color: var(--muted); }
+.ck-thumb-note.miss { color: #ff9a9a; box-shadow: inset 0 0 0 1px #a44; border-radius: 6px; }
+.ck-body { min-width: 0; }
+.ck-pid { font-size: 12px; color: var(--gold); margin-bottom: 2px; }
+.ck-pid span { margin-left: 10px; color: var(--muted); font-family: ui-monospace, monospace; font-size: 11px; }
+.ck .ck-line { display: flex; align-items: baseline; gap: 8px; width: 100%; padding: 3px 8px; border: 0; border-radius: 6px; background: none; text-align: left; font-size: 14px; line-height: 1.65; scroll-margin: 90px 0 110px; }
+.ck .ck-line:hover { background: rgba(255, 255, 255, 0.07); }
+.ck .ck-line.cur { background: rgba(192, 57, 79, 0.32); }
+.ck-line .who { flex: none; color: var(--gold); font-weight: 700; }
+.ck-line .tag { flex: none; padding: 0 6px; border: 1px solid var(--line); border-radius: 4px; font-size: 11px; color: var(--muted); }
+.ck-line .tx { min-width: 0; }
+.ck-line.narr .tx { color: #cfc8e0; }
+.ck-line.comment .tx, .ck-line.comment .who { color: var(--muted); font-weight: 400; }
+.ck-line .badge { flex: none; margin-left: auto; padding: 0 6px; border-radius: 4px; background: #7a1420; color: #fff; font-size: 11px; }
+.ck-line .flag { flex: none; margin-left: auto; color: var(--gold); }
+.ck-line .badge + .flag { margin-left: 0; }
+
+/* ---- しるしをつけた行があるときだけ出る帯 */
+.ck-flags { position: fixed; right: 16px; bottom: 16px; z-index: 6; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--gold); background: var(--panel); backdrop-filter: blur(6px); font-size: 13px; }
+
+/* ---- せまい画面: 画面を上、一覧を下に */
+@media (max-width: 900px) {
+  .ck-main { grid-template-columns: 1fr; }
+  .ck-stage { position: static; }
+  .ck-page { grid-template-columns: 96px 1fr; }
+  .ck .ck-thumb { width: 96px; }
+  .ck .ck-play { min-width: 0; }
+}
