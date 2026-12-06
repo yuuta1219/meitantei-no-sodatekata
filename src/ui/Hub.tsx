@@ -1,7 +1,7 @@
 /**
  * リビングの画面（「育てなきゃ」のあと。育てるパートの土台）。
  * - リビングに、やにかわ・月城・霧生・雨宮の4人がいる。人を押すと、短い雑談をする
- * - 上の帯: 手持ちの手がかり（押すと、絵つきの説明）、地図、これまでの会話のログ
+ * - 上の帯: 場所の名前。下の帯: 手持ちの手がかり（押すと、絵つきの説明）、地図、これまでの会話のログ
  * 手がかりを渡す・ターンが進む、などの仕組みは、まだ無い（12/6 は、画面だけ）。
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -22,7 +22,7 @@ type Modal = { kind: 'map' } | { kind: 'log' } | { kind: 'item'; item: HubItem }
 
 function IconMap() {
   return (
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true">
       <path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z" />
       <path d="M9 4v13.5M15 6.5V20" />
     </svg>
@@ -30,7 +30,7 @@ function IconMap() {
 }
 function IconLog() {
   return (
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M6 3.5h10.5a2 2 0 0 1 2 2V20l-3-1.8-3 1.8-3-1.8-3 1.8V5.5a2 2 0 0 0-2-2z" />
       <path d="M9.5 8.5h5.5M9.5 12h5.5" />
     </svg>
@@ -169,26 +169,42 @@ export function Hub({ log }: { log: LogSection[] }) {
         <div className="hub-place">
           <i />
           <span>リビング</span>
-        </div>
-        <div className="hub-items" aria-label="手持ちの手がかり">
-          <small>手持ち</small>
-          {HUB_ITEMS.map((it) => (
-            <button key={it.id} className="hub-item" onClick={() => setModal({ kind: 'item', item: it })} title={it.name} aria-label={it.name}>
-              <img src={`${PUB}${it.img}`} alt="" />
-            </button>
-          ))}
-        </div>
-        <div className="hub-tools">
-          <button onClick={() => setModal({ kind: 'map' })}>
-            <IconMap />
-            <span>地図</span>
-          </button>
-          <button onClick={() => setModal({ kind: 'log' })}>
-            <IconLog />
-            <span>ログ</span>
-          </button>
+          <i />
         </div>
       </header>
+
+      {/* 下の帯: まん中に手持ちの手がかり、左右に地図とログ（12/6 本人: 手持ち・地図・ログは下に置く）。話しているあいだは、かくす */}
+      <footer className="hub-foot">
+        <button className="hub-dock" onClick={() => setModal({ kind: 'map' })} aria-label="地図を開く">
+          <span className="hub-dock-icon">
+            <IconMap />
+          </span>
+          <span className="hub-dock-label">地図</span>
+        </button>
+        <div className="hub-tray" aria-label="手持ちの手がかり">
+          <i className="hub-corner tl" />
+          <i className="hub-corner tr" />
+          <i className="hub-corner bl" />
+          <i className="hub-corner br" />
+          <div className="hub-tray-cap">手持ち</div>
+          <div className="hub-tray-items">
+            {HUB_ITEMS.map((it) => (
+              <button key={it.id} className="hub-item" onClick={() => setModal({ kind: 'item', item: it })} aria-label={it.name}>
+                <span className="hub-item-pic">
+                  <img src={`${PUB}${it.img}`} alt="" />
+                </span>
+                <span className="hub-item-name">{it.name}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+        <button className="hub-dock" onClick={() => setModal({ kind: 'log' })} aria-label="これまでの会話を見る">
+          <span className="hub-dock-icon">
+            <IconLog />
+          </span>
+          <span className="hub-dock-label">ログ</span>
+        </button>
+      </footer>
 
       {!talk && <div className="hub-tip">{wide ? '◀　横に動かして、話したい人をえらぶ　▶' : '話したい人を、えらぶ'}</div>}
 

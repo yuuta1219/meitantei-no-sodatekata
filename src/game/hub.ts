@@ -38,7 +38,7 @@ export const HUB_PEOPLE: HubPerson[] = [
   {
     id: 'yanikawa',
     name: 'やにかわ',
-    box: [31, 41, 12, 24],
+    box: [29, 43, 15.5, 24],
     talks: [
       [
         { who: 'やにかわ', text: '氷室さん。このソファ、いくらするのかな' },
