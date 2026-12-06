@@ -45,9 +45,11 @@ interface Flow {
   delay: number;
 }
 let flowId = 0;
-/** コメントを流す段（重ならないように順番に使う） */
+/** コメントを流す段（重ならないように順番に使う）。コメントが多い行が続いても重ならないように、段ごとに、次に流してよい時刻をおぼえる */
 let lane = 0;
-const LANES = 7;
+const LANES = 8;
+const LANE_GAP_S = 1.7;
+const laneFree: number[] = Array(LANES).fill(0);
 
 /**
  * onChoice: 選択肢（【選択】の行）のあるページで、えらんだときに呼ぶ。渡さなければ、えらんだら onDone
@@ -166,13 +168,13 @@ export function Kamishibai({ pages, onDone, onChoice }: { pages: StoryPage[]; on
   // コメントの行: 画面に流して、少し待って次へ
   useEffect(() => {
     if (!isComment) return;
-    const items = splitComments(line.text).map((text, i) => ({
-      id: ++flowId,
-      text,
-      top: 8 + ((lane++ % LANES) * 7),
-      dur: 6 + ((flowId * 7) % 3),
-      delay: i * 0.35,
-    }));
+    const now = performance.now() / 1000;
+    const items = splitComments(line.text).map((text, i) => {
+      const l = lane++ % LANES;
+      const start = Math.max(now + i * 0.35, laneFree[l]);
+      laneFree[l] = start + LANE_GAP_S;
+      return { id: ++flowId, text, top: 8 + l * 6.5, dur: 6 + ((flowId * 7) % 3), delay: start - now };
+    });
     setFlows((f) => [...f.slice(-30), ...items]);
     const t = setTimeout(() => nextRef.current(), COMMENT_NEXT_MS);
     return () => clearTimeout(t);
