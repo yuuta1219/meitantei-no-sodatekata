@@ -150,7 +150,7 @@ C2_CG = [('小さいひなのが、わたしの手を', 'c2/cg-photo-park', None
          ('ひなのの部屋のドアは、閉まっている', 'c2/cg-closed-door', None), ('ドアのむこうで、スマホが、ふるえつづけている', 'c2/cg-closed-door', None),
          ('いちごのを、2つ買った', 'c2/cg-closed-door', None), ('スマホの音が、止まっていた', 'c2/cg-closed-door', None),
          # ページ55（本人の指定の絵: 半開きのドアの前に氷室の下半身。奥は暗いゴミ部屋。足もとに、割れた皿とつぶれたケーキ）
-         ('ケーキの箱が、床に落ちた', 'c2/cg-cake-drop', None)]
+         ('ケーキが、床に落ちた', 'c2/cg-cake-drop', None)]
 C2_SP = {'【中央】2章': ['色:black'], '【中央】狂人END': ['色:black']}
 
 pro, c1, c2 = load('プロローグ'), load('1章'), load('2章')
