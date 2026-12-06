@@ -12,7 +12,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { HUB_ALL, HUB_FINAL, HUB_HIT, HUB_ITEMS, HUB_MAPS, HUB_MISS, HUB_NEAR, HUB_PEOPLE, HUB_SECOND_START, type HubItem } from '../game/hub';
 import { TURNS, anyHit, canEnd, canGive, clock, give, hand, mustEnd, newRaise, ready, truthChoices, type RaiseState, type Truth } from '../game/raise';
 import type { StoryLine, StoryPage } from '../story/script';
-import { GameFrame, IconLog, LogLine, Panel } from './Frame';
+import { EdgeBlur, GameFrame, IconLog, LogLine, Panel } from './Frame';
 
 /** ゲームのページ（/play/）から見た public/ の場所 */
 const PUB = '../';
@@ -235,6 +235,9 @@ export function Hub({ log, raise, setRaise, onMidpoint, onEnding }: { log: LogSe
           })}
         </div>
       </div>
+
+      {/* 画面のはしっこだけ、ぼかす（絵の上、帯やボタンの下） */}
+      <EdgeBlur />
 
       <header className="hub-head">
         <div className="hub-place">

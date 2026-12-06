@@ -12,7 +12,7 @@ import { pageSfx, sfxFor, splitComments, stageAt, type StoryPage } from './scrip
 import { voiceKey } from './voiceKey';
 import voiceList from './voices.json';
 import { VOICE_CREDIT } from './credit';
-import { BaseEmblem, GameFrame, IconLog, IconSkip, IconSound, LogLine, Panel } from '../ui/Frame';
+import { BaseEmblem, EdgeBlur, GameFrame, IconLog, IconSkip, IconSound, LogLine, Panel } from '../ui/Frame';
 
 /** 作ってある声（scripts/voice.mts が書く一覧）。無いセリフは鳴らさない */
 const VOICES = new Set<string>(voiceList as string[]);
@@ -209,39 +209,43 @@ export function Kamishibai({ pages, onDone, onChoice }: { pages: StoryPage[]; on
 
   return (
     <div className={`ks ks-${page.tone ?? 'plain'}${page.title ? ' ks-titlepage' : ''}`} role="dialog" aria-label="ストーリー" onClick={next}>
-      {/* 絵の場所（ステージ）。下の台座のぶんだけ、せまい */}
+      {/* 絵の場所。画面いっぱい（12/7 本人: 一回り小さくすると没入感が消えるので、やめた） */}
       <div className="ks-stage">
-        {img && <img key={page.img} className="ks-img" src={img} alt="" onError={() => setBrokenImg((b) => ({ ...b, [page.img!]: true }))} />}
-        {bg && <img key={bgName} className="ks-img ks-bg" src={bg} alt="" onError={() => setBrokenImg((b) => ({ ...b, [bgName!]: true }))} />}
-        {/* 立ち絵どうしの重なり順（しゃべっている人が手前）が、文字の箱より上に出ないように、1つの層にまとめる */}
-        <div className="ks-sprites">
-          {stage.sprites.map((sp) => (
-            <img
-              key={sp.id}
-              className={`ks-sprite ks-sprite-${sp.id} pos-${sp.pos}${someoneSpeaks && !sp.speaking ? ' dim' : ''}${sp.speaking ? ' speaking' : ''}`}
-              src={`${SPRITE_BASE}${sp.id}.webp`}
-              alt=""
-              onError={() => setBrokenImg((b) => ({ ...b, [`sprite/${sp.id}`]: true }))}
-            />
-          ))}
-        </div>
-        <div className="ks-tint" />
-        {page.fx && <div key={`fx-${pageIdx}`} className={`ks-fx ks-fx-${page.fx}`} />}
-        {page.tone === 'live' && <div className="ks-live-badge">● LIVE</div>}
+        {/* 背景・一枚絵・立ち絵・コメントは、全部この中 */}
+        <div className="ks-canvas">
+          {img && <img key={page.img} className="ks-img" src={img} alt="" onError={() => setBrokenImg((b) => ({ ...b, [page.img!]: true }))} />}
+          {bg && <img key={bgName} className="ks-img ks-bg" src={bg} alt="" onError={() => setBrokenImg((b) => ({ ...b, [bgName!]: true }))} />}
+          {/* 立ち絵どうしの重なり順（しゃべっている人が手前）が、文字の箱より上に出ないように、1つの層にまとめる */}
+          <div className="ks-sprites">
+            {stage.sprites.map((sp) => (
+              <img
+                key={sp.id}
+                className={`ks-sprite ks-sprite-${sp.id} pos-${sp.pos}${someoneSpeaks && !sp.speaking ? ' dim' : ''}${sp.speaking ? ' speaking' : ''}`}
+                src={`${SPRITE_BASE}${sp.id}.webp`}
+                alt=""
+                onError={() => setBrokenImg((b) => ({ ...b, [`sprite/${sp.id}`]: true }))}
+              />
+            ))}
+          </div>
+          <div className="ks-tint" />
+          {page.fx && <div key={`fx-${pageIdx}`} className={`ks-fx ks-fx-${page.fx}`} />}
+          {page.tone === 'live' && <div className="ks-live-badge">● LIVE</div>}
 
-        <div className="ks-flows" aria-hidden>
-          {flows.map((f) => (
-            <div
-              key={f.id}
-              className="ks-flow"
-              style={{ top: `${f.top}%`, animationDuration: `${f.dur}s`, animationDelay: `${f.delay}s` }}
-              onAnimationEnd={() => setFlows((all) => all.filter((x) => x.id !== f.id))}
-            >
-              {f.text}
-            </div>
-          ))}
+          <div className="ks-flows" aria-hidden>
+            {flows.map((f) => (
+              <div
+                key={f.id}
+                className="ks-flow"
+                style={{ top: `${f.top}%`, animationDuration: `${f.dur}s`, animationDelay: `${f.delay}s` }}
+                onAnimationEnd={() => setFlows((all) => all.filter((x) => x.id !== f.id))}
+              >
+                {f.text}
+              </div>
+            ))}
+          </div>
         </div>
-
+        {/* 画面のはしっこだけ、ぼかす */}
+        <EdgeBlur />
         {page.title && (
           <div className="ks-title" key={`t-${pageIdx}`}>
             {page.lines.slice(0, lineIdx + 1).map((l, i) => (

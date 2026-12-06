@@ -14,7 +14,7 @@ import { CAST } from '../cast/cast';
 import speakers from '../cast/speakers.json';
 import { pageSfx, parseScript, sfxFor, splitComments, stageAt, type StoryLine, type StoryPage } from '../story/script';
 import { VOICE_CREDIT } from '../story/credit';
-import { BaseEmblem, GameFrame, IconLog, IconSkip, IconSound } from '../ui/Frame';
+import { BaseEmblem, EdgeBlur, GameFrame, IconLog, IconSkip, IconSound } from '../ui/Frame';
 import { voiceKey } from '../story/voiceKey';
 import voiceList from '../story/voices.json';
 import '../ui/styles.css';
@@ -131,26 +131,29 @@ function Screen({ page, lineIdx, tall }: { page: StoryPage; lineIdx: number; tal
       <div className={`ks ks-${page.tone ?? 'plain'}${page.title ? ' ks-titlepage' : ''}`} style={style}>
         {/* ゲーム（src/story/Kamishibai.tsx）と同じ形: 絵の場所 → 台座 → 会話の箱 → ふちの枠 */}
         <div className="ks-stage">
-          {st.img && !broken[st.img] && <img key={st.img} className="ks-img" src={`${IMG}${st.img}.jpg`} alt="" onError={bad(st.img)} />}
-          {st.bg && !broken[st.bg] && <img key={st.bg} className="ks-img ks-bg" src={`${IMG}${st.bg}.jpg`} alt="" onError={bad(st.bg)} />}
-          <div className="ks-sprites">
-            {st.sprites
-              .filter((sp) => !broken[`sprite/${sp.id}`])
-              .map((sp) => (
-                <img key={sp.id} className={`ks-sprite ks-sprite-${sp.id} pos-${sp.pos}${someoneSpeaks && !sp.speaking ? ' dim' : ''}${sp.speaking ? ' speaking' : ''}`} src={`${SPRITE}${sp.id}.webp`} alt="" onError={bad(`sprite/${sp.id}`)} />
-              ))}
-          </div>
-          <div className="ks-tint" />
-          {page.tone === 'live' && <div className="ks-live-badge">● LIVE</div>}
-          {isComment && (
-            <div className="ck-flows">
-              {splitComments(line.text).map((t, i) => (
-                <div key={i} className="ck-flow" style={{ top: `${14 + i * 9}%`, right: `${4 + (i % 3) * 12}%` }}>
-                  {t}
-                </div>
-              ))}
+          <div className="ks-canvas">
+            {st.img && !broken[st.img] && <img key={st.img} className="ks-img" src={`${IMG}${st.img}.jpg`} alt="" onError={bad(st.img)} />}
+            {st.bg && !broken[st.bg] && <img key={st.bg} className="ks-img ks-bg" src={`${IMG}${st.bg}.jpg`} alt="" onError={bad(st.bg)} />}
+            <div className="ks-sprites">
+              {st.sprites
+                .filter((sp) => !broken[`sprite/${sp.id}`])
+                .map((sp) => (
+                  <img key={sp.id} className={`ks-sprite ks-sprite-${sp.id} pos-${sp.pos}${someoneSpeaks && !sp.speaking ? ' dim' : ''}${sp.speaking ? ' speaking' : ''}`} src={`${SPRITE}${sp.id}.webp`} alt="" onError={bad(`sprite/${sp.id}`)} />
+                ))}
             </div>
-          )}
+            <div className="ks-tint" />
+            {page.tone === 'live' && <div className="ks-live-badge">● LIVE</div>}
+            {isComment && (
+              <div className="ck-flows">
+                {splitComments(line.text).map((t, i) => (
+                  <div key={i} className="ck-flow" style={{ top: `${14 + i * 9}%`, right: `${4 + (i % 3) * 12}%` }}>
+                    {t}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+          <EdgeBlur />
           {page.title && (
             <div className="ks-title">
               {page.lines.slice(0, lineIdx + 1).map((l, i) => (
