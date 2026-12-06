@@ -62,7 +62,8 @@ export const ELEVEN: Record<string, { voiceId: string; model?: string; scripts?:
   // 氷室は ElevenLabs の Konoha（本人の指定。モデルは既定の eleven_v4）。演技の指示は story/acting.json
   // 1章の最後のセリフ「私が……殺したのに。……あの人じゃ、一生たどりつけない。私が、本物の名探偵を育てなきゃ」だけは、
   // 紹介ページの「予告の最後のセリフくらべ」の案1の音（public/cast/voice/sc-el-…-54c30f76.mp3）を
-  // public/voice/237ceac7.mp3 にコピーして使っている（12/6 本人: セリフも声もこれ）。作りなおしになったら、コピーしなおす
+  // public/voice/237ceac7.mp3 にコピーして使っている（12/6 本人: セリフも声もこれ）。作りなおしになったら、コピーしなおす。
+  // もとの音は「私が、本物の名探偵を育てなきゃ」を2回言っていたので、10.0秒で切って2回目を落としてある（紹介ページの見本も同じ）
   氷室: { voiceId: 'T7yYq3WpB94yAuOXraRi' },
   // ナレーション（地の文）も氷室と同じ Konoha（本人の指定）。地の文は、いつも感情なし（12/5 本人: 今後もそう）。
   // 内心の描写でも、acting.json に地の文を書かない（書いても scripts/voice.mts は使わない）。
