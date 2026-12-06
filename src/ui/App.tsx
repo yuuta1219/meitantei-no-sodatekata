@@ -10,14 +10,14 @@
  */
 import { useEffect, useState } from 'react';
 import { Kamishibai } from '../story/Kamishibai';
-import { AFTER_MID, CAFE, CHAPTER1, ENDINGS, HOWTO, MAD_END, MIDPOINT, NIGHT, PROLOGUE } from '../story';
+import { AFTER_MID, CAFE, CHAPTER1, ENDINGS, HOWTO, MAD_END, MIDPOINT, NEW_ENDINGS, NIGHT, PROLOGUE } from '../story';
 import { ENDING_CHAPTER, ending, newGame, type Ending, type GameState } from '../game/mystery';
 import { newRaise, type RaiseState, type Truth } from '../game/raise';
 import { Hub } from './Hub';
 import { Investigate } from './Investigate';
 import { TitleDrop, TitleText } from './TitleDrop';
 
-type Screen = 'title' | 'prologue' | 'chapter1' | 'titledrop' | 'cafe' | 'hub' | 'midpoint' | 'madend' | 'aftermid' | 'howto' | 'night' | 'turn' | 'ending';
+type Screen = 'title' | 'prologue' | 'chapter1' | 'titledrop' | 'cafe' | 'hub' | 'midpoint' | 'madend' | 'aftermid' | 'ending2' | 'howto' | 'night' | 'turn' | 'ending';
 /** リビングの画面の「ログ」に出す、これまでに読んだ話 */
 const HUB_LOG = [
   { name: 'プロローグ', pages: PROLOGUE },
@@ -65,8 +65,8 @@ export function App() {
     setScreen(withPrologue ? 'prologue' : 'night');
   };
   /**
-   * 後半戦で、真実をまかせる相手をえらんだ（または、だれもいないまま朝になった）。
-   * 新しい形のエンディングの本文は、まだ無いので、いまは前の台本のエンディング（雨宮・霧生・月城・三人・船）を仮で流す
+   * 真実をまかせる相手をえらんだ（または、だれもいないまま朝になった）。新しい形のエンディング（midplot の第三幕）を流す。
+   * 前半戦の時間切れも、ここ（バッドエンド）に来る
    */
   const finishRaise = (t: Truth) => {
     const e: Ending = t === 'all' ? 'true' : t;
@@ -74,7 +74,7 @@ export function App() {
     const p = { loops: progress.loops + 1, endings: [...new Set([...progress.endings, e])] };
     setProgress(p);
     saveProgress(p);
-    setScreen('ending');
+    setScreen('ending2');
   };
   const finish = (g: GameState) => {
     const e = ending(g);
@@ -93,6 +93,11 @@ export function App() {
       ending: (e: Ending) => {
         setEnd(e);
         setScreen('ending');
+      },
+      // 新しい形のエンディング（例: __dev.ending2('true')。kiryu / kamishiro / tsukishiro / true / bad）
+      ending2: (e: Ending) => {
+        setEnd(e);
+        setScreen('ending2');
       },
       game: () => game,
     };
@@ -136,6 +141,7 @@ export function App() {
         }}
       />
     );
+  if (screen === 'ending2') return <Kamishibai key={`e2${end}`} pages={NEW_ENDINGS[end]} onDone={() => setScreen('title')} />;
   if (screen === 'ending') return <Kamishibai key={`e${end}`} pages={ENDINGS[ENDING_CHAPTER[end] - 1]} onDone={() => setScreen('title')} />;
 
   return (

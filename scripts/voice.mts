@@ -45,7 +45,13 @@ for (const f of CONFIG.scripts) {
     for (const l of p.lines) {
       const who = l.who === undefined ? CONFIG.voice.narrator : l.who;
       if (!hasVoice(who)) continue;
-      want.set(voiceKey(who, l.text), { who, text: l.text, file: f });
+      // 同じ人の同じセリフが、いくつかの台本にあるとき（例: 新しいエンディングと、前の形のエンディング）は、ElevenLabs で作る台本のほうを残す。
+      // こうしないと、あとから読んだ台本の決まり（VOICEVOX）で上書きされて、新しい話の中で前の声が鳴る
+      const key = voiceKey(who, l.text);
+      const useEl = (w: string, file: string) => !!ELEVEN[w] && (!ELEVEN[w].scripts || ELEVEN[w].scripts.includes(file));
+      const prev = want.get(key);
+      if (prev && useEl(prev.who, prev.file) && !useEl(who, f)) continue;
+      want.set(key, { who, text: l.text, file: f });
     }
 }
 

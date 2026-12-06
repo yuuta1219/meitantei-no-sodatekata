@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-midplot（プロット・本文の管理アプリ）のプロローグ・1章・2章の本文を、story/ep1.txt に書き出す。
+midplot（プロット・本文の管理アプリ）のプロローグ・1章・2章・エンディングの本文を、story/ep1.txt に書き出す。
 （2章は、いまは回想・ミッドポイント・分岐だけ。ゲームのパートは、まだ本文が無い。ゲームからは、まだ呼んでいない）
   python3 scripts/midplot-to-ep1.py            ← story/ep1.txt に書く
   python3 scripts/midplot-to-ep1.py /tmp/a.txt ← ほかの場所に書く（ちがいを見たいとき）
@@ -157,13 +157,36 @@ C2_CG = [('小さいひなのが、わたしの手を', 'c2/cg-photo-park', None
          ('ケーキが、床に落ちた', 'c2/cg-cake-drop', None)]
 C2_SP = {'【中央】2章': ['色:black'], '【中央】狂人END': ['色:black']}
 
-pro, c1, c2 = load('プロローグ'), load('1章'), load('2章')
-check(pro, 'プロローグ'); check(c1, '1章'); check(c2, '2章')
+# ---------- エンディング（12/7。第三幕。霧生の答え・雨宮の答え・月城の答え・三人の答え・船）
+# 同じ文が、いくつかのエンディングに出る（合鍵・写真・映像・朝7時など）。目印は、出てくるページ全部に当たる
+E_BG = [('わたしは、霧生さんのほうを見た', 'bg/living-night', 'night'), ('雨宮くんが、廊下のボタンを押している', 'bg/studio', None),
+        ('黒田「だから言っただろうが！', 'bg/storage', 'night'), ('霧生「まだ、終わっていません。', 'bg/living-night', 'night'),
+        ('【中央】朝 7:00', 'bg/pier-dawn', None),
+        ('わたしは、雨宮くんのほうを見た', 'bg/living-night', 'night'), ('わたしは、月城さんのほうを見た', 'bg/living-night', 'night'),
+        ('わたしは、3人を見た', 'bg/living-night', 'night'), ('離れの床が、開いた。', 'bg/studio', None),
+        ('氷室「月城さん。金庫に、3年前の映像があります', 'bg/living-night', 'night'),
+        ('物置のドアが、開けられる', 'bg/storage', None), ('やにかわ「犯人は、あの人だよ。ぼくが解いたんだ」', 'bg/pier-dawn', None),
+        ('地下の部屋には、最後まで、だれも、おりなかった', 'bg/basement', None), ('船が、桟橋をはなれる', 'bg/pier-dawn', None)]
+E_CG = [('離れの床が、開いていた', 'c2/cg-pit', None), ('手袋を外した', 'end/cg-pulse', None), ('霧生「脈があります。息も、しています」', 'end/cg-pulse', None),
+        ('わたしは、穴のふちに、ひざをついた', 'c2/cg-pit', None), ('画面に、2階の廊下が映った', 'bg/corridor2f', None),
+        ('白い手袋の上で、鍵は、小さく光った', 'end/cg-key', None),
+        ('わたしは、はじめて、目を閉じた', 'end/cg-true-end', None)]
+# 写真と映像は、夜の色をかけずに、そのまま見せる
+E_SP = {'机に、パソコンが2台。わたしの肩に': ['絵:c2/cg-edit-photo'], '月城「……ひなのさんですね」': ['絵:c2/cg-edit-photo'], 'かばんの中から、写真が1枚、出てきた': ['絵:c2/cg-edit-photo'],
+        'ひなの「だいじょうぶ。いっしょに行こ」': ['絵:end/cg-footage'],
+        '【中央】霧生の答え': ['色:black'], '【中央】雨宮の答え': ['色:black'], '【中央】月城の答え': ['色:black'], '【中央】TRUE END': ['色:black'], '【中央】BAD END': ['色:black']}
+
+pro, c1, c2, en = load('プロローグ'), load('1章'), load('2章'), load('エンディング')
+check(pro, 'プロローグ'); check(c1, '1章'); check(c2, '2章'); check(en, 'エンディング')
 out = ['# プロローグ「スマホ断ちの島」', '', '## プロローグ'] + render(pro, P_BG, P_CG, P_SCENE_CG, P_SP, 'プロローグ')
 out += ['## チャプター1「1章」'] + render(c1, C_BG, C_CG, {}, C_SP, '1章')
 # 2章は、midplot の話ごとに、チャプターを分ける（ゲームが「カフェ」のあとにリビングの画面をはさむため）。ページの番号は、2章の通し
 C2_NAME = {'【分岐】自供する（狂人END）': '自供する'}
 heads = {at: f'## チャプター{n}「2章 {C2_NAME.get(title, title)}」' for n, (at, title) in enumerate(sorted(STARTS['2章'].items()), 2)}
 out += [''] + render(c2, C2_BG, C2_CG, {}, C2_SP, '2章', heads)
+# エンディングも、話ごとにチャプターを分ける（「## チャプター8「エンディング 霧生の答え」」など）。ページの番号は、エンディングの通し
+n0 = 2 + len(STARTS['2章'])
+heads = {at: f'## チャプター{n}「エンディング {title}」' for n, (at, title) in enumerate(sorted(STARTS['エンディング'].items()), n0)}
+out += [''] + render(en, E_BG, E_CG, {}, E_SP, 'エンディング', heads)
 open(OUT, 'w', encoding='utf-8').write('\n'.join(out).rstrip('\n') + '\n')
 print('書いた:', OUT)

@@ -18,6 +18,12 @@ export const MIDPOINT: StoryPage[] = [...chapter2('ボタン'), ...chapter2('選
 export const MAD_END: StoryPage[] = chapter2('自供する');
 /** 「なにもしない」をえらんだあと（確定 → 回想2。このあと、後半戦） */
 export const AFTER_MID: StoryPage[] = [...chapter2('確定'), ...chapter2('ケーキの箱')];
+/**
+ * 新しい形のエンディング（12/7。midplot の第三幕「エンディング」の話ごと）。
+ * だれに真実をまかせたかで決まる: 霧生（ハウ）・雨宮（フー）・月城（ホワイ）・3人（真エンド）・だれもいない（バッドエンド）
+ */
+const endingOf = (name: string): StoryPage[] => EP1.chapters.find((c) => c.title === `エンディング ${name}`)?.before ?? [];
+export const NEW_ENDINGS = { kiryu: endingOf('霧生の答え'), kamishiro: endingOf('雨宮の答え'), tsukishiro: endingOf('月城の答え'), true: endingOf('三人の答え'), bad: endingOf('船') };
 /** 1時間ごとの場面（9つ） */
 export const NIGHT: StoryPage[][] = parseScript(night).chapters.map((c) => c.before);
 /** エンディング（チャプター番号順: 雨宮・霧生・月城・三人・船） */

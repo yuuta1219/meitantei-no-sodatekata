@@ -10,7 +10,7 @@
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { HUB_ALL, HUB_FINAL, HUB_HIT, HUB_ITEMS, HUB_MAPS, HUB_MISS, HUB_NEAR, HUB_PEOPLE, HUB_SECOND_START, type HubItem } from '../game/hub';
-import { TURNS, anyHit, canEnd, canGive, clock, give, hand, mustEnd, newRaise, ready, truthChoices, type RaiseState, type Truth } from '../game/raise';
+import { TURNS, anyHit, canEnd, canGive, clock, give, hand, mustEnd, ready, truthChoices, type RaiseState, type Truth } from '../game/raise';
 import type { StoryLine, StoryPage } from '../story/script';
 import { EdgeBlur, GameFrame, IconLog, LogLine, Panel } from './Frame';
 
@@ -383,18 +383,8 @@ export function Hub({ log, raise, setRaise, onMidpoint, onEnding }: { log: LogSe
           </div>
         </Panel>
       )}
-      {raise.over && !raise.mid && !talk && (
-        <Panel title="朝 7:00" sub="時間切れ">
-          <p className="hub-item-text">船が来た。{'\n'}黒田さんが、つれていかれる。{'\n'}（この終わり方の話は、まだ作っていません）</p>
-          <div className="hub-actions">
-            <button className="hub-btn primary" onClick={() => setRaise(newRaise())}>
-              夜のはじめに、もどる
-            </button>
-          </div>
-        </Panel>
-      )}
-      {/* 後半戦: ターンが尽きて、真の探偵がいない → バッドエンドの話へ */}
-      {raise.over && raise.mid && !talk && (
+      {/* 時間切れ（前半戦: 3ターン当たりなし・8ターン目までにだれもそろわない／後半戦: ターンが尽きて、真の探偵がいない）→ バッドエンドの話へ */}
+      {raise.over && !talk && (
         <Panel title="朝 7:00" sub="時間切れ">
           <p className="hub-item-text">船が来た。{'\n'}だれも、本当のことに、届かなかった。</p>
           <div className="hub-actions">
