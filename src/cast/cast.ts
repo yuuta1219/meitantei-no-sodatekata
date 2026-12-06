@@ -2,7 +2,7 @@
  * キャラ紹介ページ（/cast/）のデータ。見た目と声をここで決めて、決まったら台本の絵・配役に反映する。
  * - 絵: public/cast/<id>.jpg（art/cast/ で描いて scripts/to-jpg.sh で変換）
  * - 声: tries の番号（VOICEVOX の speaker）で lines を読んだサンプルを scripts/cast-voice.mts で作る
- *   いまの配役（harness.config.mts の VOICE_CAST）は自動で先頭に入る
+ *   いまの配役（harness.config.mts の VOICE_CAST）は自動で先頭に入る。VOICE_CAST に無い人（ゲームにまだ出ない人）は、ElevenLabs の声だけ
  */
 export type CastMember = {
   id: string;
@@ -72,6 +72,15 @@ export const CAST: CastMember[] = [
     tries: [94, 29, 4],
     // 12/6 本人: 霧生の声は Konoha（前は氷室の声だった）
     eleven: [{ voiceId: 'T7yYq3WpB94yAuOXraRi', name: 'ElevenLabs: Konoha' }],
+  },
+  {
+    // 12/6 本人: 妹の声は Kurumin、見た目は「ギャルっぽい見た目の美容インフルエンサー」。紹介ページにだけ足す（ゲームの配役には入れていない）。
+    // 髪・服などの細かい見た目と、2つめのセリフは、みこの案。1つめのセリフは、プロットで決まっている回想のセリフ
+    id: 'hinano', name: 'ひなの', kana: 'ひなの', profile: '氷室の妹／女性／美容インフルエンサー', role: '回想に出る（サブプロットの相手）',
+    look: 'ギャルっぽい見た目。ミルクティー色の長い巻き髪、ばっちりしたメイク、長いネイル、大きなフープピアス。肩の出たニットにチェックのミニスカート、厚底のブーツ',
+    lines: ['私、インフルエンサーなんだよ！有名人なんだからね', 'ねえ、このケーキ、すっごくおいしいよ'],
+    tries: [],
+    eleven: [{ voiceId: 'UiDW9qKjB9LaJDdoINsZ', name: 'ElevenLabs: Kurumin' }],
   },
 ];
 

@@ -24,10 +24,10 @@ const want = new Set<string>();
 const used: Record<number, string> = {};
 let made = 0;
 for (const c of CAST) {
-  const cur = VOICE_CAST[c.name];
-  for (const sp of [cur.speaker, ...c.tries.filter((t) => t !== cur.speaker)]) {
+  const cur = VOICE_CAST[c.name]; // 無い人（ゲームにまだ出ない人）は、tries の声だけ
+  for (const sp of cur ? [cur.speaker, ...c.tries.filter((t) => t !== cur.speaker)] : c.tries) {
     used[sp] = names[sp] ?? `#${sp}`;
-    const speed = sp === cur.speaker ? cur.speed ?? 1 : 1.05;
+    const speed = cur && sp === cur.speaker ? cur.speed ?? 1 : 1.05;
     for (const line of c.lines) {
       const f = sampleFile(c.id, sp, line);
       want.add(f);

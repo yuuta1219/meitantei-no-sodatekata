@@ -10,11 +10,12 @@ const BASE = import.meta.env.BASE_URL;
 const NAMES = speakers as Record<string, string>;
 
 function Card({ c, play, playing }: { c: CastMember; play: (f: string) => void; playing: string }) {
-  const cur = VOICE_CAST[c.name].speaker;
-  const voices: (number | string)[] = [...(c.eleven ?? []).map((e) => `el-${e.voiceId}`), cur, ...c.tries.filter((t) => t !== cur)];
+  // VOICEVOX の配役が無い人（ゲームにまだ出ない人）は、ElevenLabs の声だけ出す
+  const cur: number | undefined = VOICE_CAST[c.name]?.speaker;
+  const voices: (number | string)[] = [...(c.eleven ?? []).map((e) => `el-${e.voiceId}`), ...(cur === undefined ? [] : [cur]), ...c.tries.filter((t) => t !== cur)];
   const elName = (v: number | string) => c.eleven?.find((e) => `el-${e.voiceId}` === v)?.name;
   // ゲームで使っている声。ElevenLabs の人（harness.config.mts の ELEVEN）は、その声。ほかは VOICEVOX の配役
-  const now: number | string = ELEVEN[c.name] ? `el-${ELEVEN[c.name].voiceId}` : cur;
+  const now: number | string | undefined = ELEVEN[c.name] ? `el-${ELEVEN[c.name].voiceId}` : cur;
   const [noImg, setNoImg] = useState(false);
   return (
     <article className="cc">
