@@ -111,7 +111,8 @@ P_BG = [('島の桟橋に', 'bg/pier', None), ('館の玄関を入ると', 'bg/h
         ('【中央】18:00', 'bg/dining', 'warm'), ('【中央】20:10', 'bg/living-night', 'night'), ('【中央】21:00', 'bg/living-night', 'live')]
 # （目印, 一枚絵, 演出）
 P_CG = [('島の桟橋に', 'ep1/cg-island', None), ('皿のにんじんをよけていた', 'ep1/cg-carrot', None), ('氷室は、テラスを出た', 'ep1/cg-terrace', None),
-        ('雨宮さんの、えりの中です', 'ep1/cg-card', None), ('つきあたりに、ガラスの扉があった', 'ep1/cg-courtyard', None),
+        # （カードの手品の場面は、12/7 に本人が消した。絵 ep1/cg-card は使わなくなった）
+        ('つきあたりに、ガラスの扉があった', 'ep1/cg-courtyard', None),
         ('ミナトのうしろに、人が立っていた', 'ep1/cg-masked', None), ('覆面の人が、うでをふりあげた', 'ep1/cg-hit', 'shake'), ('ミナトが、画面の下にしずんだ', 'ep1/cg-fall', None)]
 P_SCENE_CG = {'氷室がテラスに出ると': 'ep1/cg-terrace-two'}  # 場面まるごと一枚絵にするところ
 P_SP = {'【中央】プロローグ': ['色:black'], '画面が、まっ黒になった': ['色:black']}
