@@ -172,9 +172,11 @@ E_CG = [('離れの床が、開いていた', 'c2/cg-pit', None), ('手袋を外
         ('わたしは、穴のふちに、ひざをついた', 'c2/cg-pit', None), ('画面に、2階の廊下が映った', 'bg/corridor2f', None),
         ('白い手袋の上で、鍵は、小さく光った', 'end/cg-key', None),
         ('わたしは、はじめて、目を閉じた', 'end/cg-true-end', None),
-        # 三人の答え（12/7 本人: 氷室は、この話だけ、うれしそうに話す）。氷室が話す4ページは、はじめて笑う氷室の絵
+        # 三人の答え（12/7 本人: 氷室は、この話だけ、うれしそうに話す。視聴者とほかの人を罵倒する）。氷室が話す7ページは、はじめて笑う氷室の絵
         ('氷室「すみません。うれしくて」', 'end/cg-himuro-smile', None), ('氷室「ケーキを買って帰った日に', 'end/cg-himuro-smile', None),
-        ('氷室「盾は、重いんですよ', 'end/cg-himuro-smile', None), ('氷室「ミナトはこうなるべきだったんだよ！」', 'end/cg-himuro-smile', None)]
+        ('氷室「ばかばっかり。', 'end/cg-himuro-smile', None), ('氷室「月城さん。あの子の話で', 'end/cg-himuro-smile', None),
+        ('氷室「でも、はじめたのは、ミナトさんです」', 'end/cg-himuro-smile', None), ('氷室「盾は、重いんですよ', 'end/cg-himuro-smile', None),
+        ('ミナトは、こうなるべきだったんだよ」', 'end/cg-himuro-smile', None)]
 # 写真と映像は、夜の色をかけずに、そのまま見せる
 E_SP = {'机に、パソコンが2台。わたしの肩に': ['絵:c2/cg-edit-photo'], '月城「……ひなのさんですね」': ['絵:c2/cg-edit-photo'], 'かばんの中から、写真が1枚、出てきた': ['絵:c2/cg-edit-photo'],
         'ひなの「だいじょうぶ。いっしょに行こ」': ['絵:end/cg-footage'],
