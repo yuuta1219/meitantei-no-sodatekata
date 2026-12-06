@@ -8,6 +8,7 @@
  * 声は、まだつけていない。
  */
 import type { StoryLine } from '../story/script';
+import type { Clue } from './raise';
 
 export interface HubPerson {
   id: string;
@@ -88,8 +89,7 @@ export const HUB_PEOPLE: HubPerson[] = [
   },
 ];
 
-export interface HubItem {
-  id: string;
+export interface HubItem extends Clue {
   name: string;
   /** public/ からの場所（拡張子つき） */
   img: string;
@@ -97,30 +97,62 @@ export interface HubItem {
 }
 
 /**
- * 手持ちの手がかり。いまは、前半のはじめに渡される「1段階目のヒント」3つ（12/6 に本人と決めた。midplot のビート8）。
- *   地下のほかの扉（ハウ）／厨房のカメラ（フー）／黒田の昔の切り抜き動画（ホワイ）
+ * 手がかり6つ（12/6 に本人と決めた。midplot のビート8）。kind = だれの得意か、stage = 1段階目か2段階目か。
+ *   1段階目: 地下のほかの扉（ハウ）／厨房のカメラ（フー）／黒田の昔の切り抜き動画（ホワイ）
+ *   2段階目: 離れの床の血のしみ（ハウ）／全員の靴（フー）／ミナトの企画ノート（ホワイ）
  * だれの得意かは、画面に出さない（それを当てるのが遊び）。説明は、見てわかることだけ（そこから何がわかるかは、渡した相手が言う）。
  * 説明の文は仮（みこの案）。「ほかの扉は開けられる」も、みこの前提。
  */
 export const HUB_ITEMS: HubItem[] = [
-  {
-    id: 'doors',
-    name: '地下のほかの扉',
-    img: 'story/bg/basement.jpg',
-    text: '地下の廊下にならぶ、同じ形の鉄の扉。\nつきあたりの1つのほかは、開けられる。',
-  },
-  {
-    id: 'kitchen-cam',
-    name: '厨房のカメラ',
-    img: 'story/bg/kitchen.jpg',
-    text: '厨房のカメラの記録。\n地下へおりるハシゴは、ここにしかない。',
-  },
-  {
-    id: 'clip',
-    name: '黒田の昔の切り抜き動画',
-    img: 'item/clip.jpg',
-    text: 'むかし、黒田さんが作った動画。\n人の動画を切り抜いて、燃やしていたころのもの。',
-  },
+  { id: 'doors', kind: 'how', stage: 1, name: '地下のほかの扉', img: 'story/bg/basement.jpg', text: '地下の廊下にならぶ、同じ形の鉄の扉。\nつきあたりの1つのほかは、開けられる。' },
+  { id: 'kitchen-cam', kind: 'who', stage: 1, name: '厨房のカメラ', img: 'story/bg/kitchen.jpg', text: '厨房のカメラの記録。\n地下へおりるハシゴは、ここにしかない。' },
+  { id: 'clip', kind: 'why', stage: 1, name: '黒田の昔の切り抜き動画', img: 'item/clip.jpg', text: 'むかし、黒田さんが作った動画。\n人の動画を切り抜いて、燃やしていたころのもの。' },
+  { id: 'blood', kind: 'how', stage: 2, name: '離れの床の血のしみ', img: 'story/c1/cg-bloodstain.jpg', text: 'スタジオの床のまん中に残った、血のしみ。\n片がわだけ、まっすぐ切れている。' },
+  { id: 'shoes', kind: 'who', stage: 2, name: '全員の靴', img: 'item/shoes.jpg', text: 'この館にいる人の靴。\n中庭の砂は、今夜、赤くなった。' },
+  { id: 'note', kind: 'why', stage: 2, name: 'ミナトの企画ノート', img: 'item/note.jpg', text: 'ミナトさんが、企画を書きとめていたノート。\n前の企画のページも、残っている。' },
+];
+
+/**
+ * 手がかりを渡したあとの会話（どれも仮。みこの案。本文としては、まだ決まっていない。声も無い）。
+ * - HUB_HIT: 当たり（得意な人に渡した）。手がかりごと
+ * - HUB_MISS: 外れ（得意でない人に渡した）。人ごと
+ * - HUB_ALL: やにかわに渡した（全員での会話）
+ */
+export const HUB_HIT: Record<string, StoryLine[]> = {
+  doors: [
+    { who: '霧生', text: '……この扉。閉めただけでは、鍵がかかりませんね' },
+    { who: '霧生', text: '中のかんぬきを、手で動かす扉です。自動では、ありません' },
+  ],
+  'kitchen-cam': [
+    { who: '雨宮', text: '夕食のあとから、ぜんぶ見ました。……だれも、ハシゴをおりてません' },
+    { who: '雨宮', text: '黒田さんも、です。運んだ人が、いないんです' },
+  ],
+  clip: [
+    { who: '月城', text: '……この切り抜き、おぼえています。3年前に、すごく回った動画です' },
+    { who: '月城', text: '広めたのは、黒田さんだったんですね' },
+  ],
+  blood: [
+    { who: '霧生', text: 'しみの片がわが、まっすぐです。ここで、床が切れています' },
+    { who: '霧生', text: '地下のあの部屋は、この真下でしたね' },
+  ],
+  shoes: [
+    { who: '雨宮', text: '溝に白い砂が残ってるのは、2足だけです。黒田さんのと、氷室さんのです' },
+    { who: '氷室', text: '……毎朝、砂をならしていますから' },
+    { who: '雨宮', text: 'ですよね。……でも、雨のあとの砂は、赤いんです' },
+  ],
+  note: [
+    { who: '月城', text: '『ひなの → 裏切り者に編集』。……そう、書いてあります' },
+    { who: '月城', text: '裏切り者にしたのは、ミナトさんだったんですね' },
+  ],
+};
+export const HUB_MISS: Record<string, StoryLine[]> = {
+  tsukishiro: [{ who: '月城', text: '……すみません。わたしには、ピンときません' }],
+  kamishiro: [{ who: '雨宮', text: 'えっと……。ぼくには、よくわからないです' }],
+  kiryu: [{ who: '霧生', text: '……私の見るところでは、ありませんね' }],
+};
+export const HUB_ALL: StoryLine[] = [
+  { who: 'やにかわ', text: 'ふう……。それも、黒田くんのしわざだね' },
+  { who: '月城', text: 'まだ、何も言っていませんよ' },
 ];
 
 /** 地図（public/map/<id>.jpg）。地下は、1章で見つかっている */

@@ -1,18 +1,20 @@
 /**
  * 画面の流れ:
- *   タイトル → プロローグ（紙芝居）→ 1章（紙芝居）→ タイトルが出る → 2章の頭の回想（カフェ）→ リビングの画面（育てるパートの土台。12/6 から）
+ *   タイトル → プロローグ（紙芝居）→ 1章（紙芝居）→ タイトルが出る → 2章の頭の回想（カフェ）→ リビングの画面（育てるパートの前半戦。手がかりを渡す）
+ *   → だれかの手がかりがそろう →「廊下の記録を、やにかわに見せる」→ ミッドポイントの話（ボタン・選択）→ リビングにもどる（後半戦は、まだ無い）
  *   前の形（遊び方 → [1時間ごとの場面 → 調査] ×9 → エンディング）は、コードは残してあるが、流れからは外した（タイトルの「あの夜へ」と、開発用の __dev.go('howto') で入れる）
  * 進み具合（周回数・見たエンディング）は localStorage に残す。
  */
 import { useEffect, useState } from 'react';
 import { Kamishibai } from '../story/Kamishibai';
-import { CAFE, CHAPTER1, ENDINGS, HOWTO, NIGHT, PROLOGUE } from '../story';
+import { CAFE, CHAPTER1, ENDINGS, HOWTO, MIDPOINT, NIGHT, PROLOGUE } from '../story';
 import { ENDING_CHAPTER, ending, newGame, type Ending, type GameState } from '../game/mystery';
+import { newRaise, type RaiseState } from '../game/raise';
 import { Hub } from './Hub';
 import { Investigate } from './Investigate';
 import { TitleDrop, TitleText } from './TitleDrop';
 
-type Screen = 'title' | 'prologue' | 'chapter1' | 'titledrop' | 'cafe' | 'hub' | 'howto' | 'night' | 'turn' | 'ending';
+type Screen = 'title' | 'prologue' | 'chapter1' | 'titledrop' | 'cafe' | 'hub' | 'midpoint' | 'howto' | 'night' | 'turn' | 'ending';
 /** リビングの画面の「ログ」に出す、これまでに読んだ話 */
 const HUB_LOG = [
   { name: 'プロローグ', pages: PROLOGUE },
@@ -46,6 +48,8 @@ function saveProgress(p: Progress) {
 export function App() {
   const [screen, setScreen] = useState<Screen>('title');
   const [game, setGame] = useState<GameState>(newGame);
+  /** 育てるパート（リビングの画面）の進み具合 */
+  const [raise, setRaise] = useState<RaiseState>(newRaise);
   const [progress, setProgress] = useState<Progress>(loadProgress);
   const [end, setEnd] = useState<Ending>('bad');
   /** いま何時間目か（調査の画面を出しているあいだは変えない） */
@@ -53,6 +57,7 @@ export function App() {
 
   const startNight = (withPrologue: boolean) => {
     setGame(newGame());
+    setRaise(newRaise());
     setHour(0);
     setScreen(withPrologue ? 'prologue' : 'night');
   };
@@ -82,7 +87,19 @@ export function App() {
   if (screen === 'chapter1') return <Kamishibai key="chapter1" pages={CHAPTER1} onDone={() => setScreen('titledrop')} />;
   if (screen === 'titledrop') return <TitleDrop onDone={() => setScreen(CAFE.length ? 'cafe' : 'hub')} />;
   if (screen === 'cafe') return <Kamishibai key="cafe" pages={CAFE} onDone={() => setScreen('hub')} />;
-  if (screen === 'hub') return <Hub log={HUB_LOG} />;
+  if (screen === 'hub') return <Hub log={HUB_LOG} raise={raise} setRaise={setRaise} onMidpoint={() => setScreen('midpoint')} />;
+  // ミッドポイントの話を見たら、リビングにもどる（ここから先の後半戦は、まだ作っていない）
+  if (screen === 'midpoint')
+    return (
+      <Kamishibai
+        key="midpoint"
+        pages={MIDPOINT}
+        onDone={() => {
+          setRaise({ ...raise, mid: true });
+          setScreen('hub');
+        }}
+      />
+    );
   if (screen === 'howto') return <Kamishibai pages={HOWTO} onDone={() => setScreen('night')} />;
   if (screen === 'night') return <Kamishibai key={`n${hour}`} pages={NIGHT[hour]} onDone={() => setScreen('turn')} />;
   if (screen === 'turn')

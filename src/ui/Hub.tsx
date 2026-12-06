@@ -1,11 +1,15 @@
 /**
- * リビングの画面（「育てなきゃ」のあと。育てるパートの土台）。
- * - リビングに、やにかわ・月城・霧生・雨宮の4人がいる。人を押すと、短い雑談をする
- * - 上の帯: 場所の名前。下の帯: 手持ちの手がかり（押すと、絵つきの説明）、地図、これまでの会話のログ
- * 手がかりを渡す・ターンが進む、などの仕組みは、まだ無い（12/6 は、画面だけ）。
+ * リビングの画面（「育てなきゃ」のあと。育てるパートの前半戦）。
+ * - リビングに、やにかわ・月城・霧生・雨宮の4人がいる。人を押すと、短い雑談をする（ターンは使わない）
+ * - 上の帯: 場所の名前と時刻。下の帯: 手持ちの手がかり（押すと、絵つきの説明）、地図、これまでの会話のログ
+ * - 手がかりを渡す（12/7 本人: アイテムから始める形）:
+ *     手がかりを押す → 説明の箱の「だれかに渡す」→ 相手をえらぶ → 確かめる → ターンを1つ使って、会話
+ *   決まり（当たり・外れ・ターン）は src/game/raise.ts。渡したあとの会話は、まだ仮（src/game/hub.ts）
+ * ミッドポイントのあと（後半戦）は、まだ無い。
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { HUB_ITEMS, HUB_MAPS, HUB_PEOPLE, type HubItem } from '../game/hub';
+import { HUB_ALL, HUB_HIT, HUB_ITEMS, HUB_MAPS, HUB_MISS, HUB_PEOPLE, type HubItem } from '../game/hub';
+import { TURNS, anyHit, canGive, clock, give, hand, newRaise, ready, type RaiseState } from '../game/raise';
 import type { StoryLine, StoryPage } from '../story/script';
 
 /** ゲームのページ（/play/）から見た public/ の場所 */
@@ -18,7 +22,7 @@ export interface LogSection {
   name: string;
   pages: StoryPage[];
 }
-type Modal = { kind: 'map' } | { kind: 'log' } | { kind: 'item'; item: HubItem } | null;
+type Modal = { kind: 'map' } | { kind: 'log' } | { kind: 'item'; item: HubItem } | { kind: 'confirm'; item: HubItem; person: string } | { kind: 'midpoint' } | null;
 
 function IconMap() {
   return (
@@ -37,9 +41,10 @@ function IconLog() {
   );
 }
 
-/** わくのある箱（地図・ログ・手がかりの説明）。外がわを押すか、Esc で閉じる */
-function Panel({ title, sub, wide, onClose, children }: { title: string; sub?: string; wide?: boolean; onClose: () => void; children: React.ReactNode }) {
+/** わくのある箱（地図・ログ・手がかりの説明・確かめ）。外がわを押すか、Esc で閉じる（onClose が無いときは、閉じられない） */
+function Panel({ title, sub, wide, onClose, children }: { title: string; sub?: string; wide?: boolean; onClose?: () => void; children: React.ReactNode }) {
   useEffect(() => {
+    if (!onClose) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -54,9 +59,11 @@ function Panel({ title, sub, wide, onClose, children }: { title: string; sub?: s
         <header className="hub-panel-head">
           {sub && <small>{sub}</small>}
           <h2>{title}</h2>
-          <button className="hub-close" onClick={onClose} aria-label="閉じる">
-            ×
-          </button>
+          {onClose && (
+            <button className="hub-close" onClick={onClose} aria-label="閉じる">
+              ×
+            </button>
+          )}
         </header>
         {children}
       </section>
@@ -77,19 +84,25 @@ function LogLine({ l }: { l: StoryLine }) {
   );
 }
 
-export function Hub({ log }: { log: LogSection[] }) {
-  /** いま話している相手と、何行目か */
-  const [talk, setTalk] = useState<{ id: string; talk: number; line: number } | null>(null);
+export function Hub({ log, raise, setRaise, onMidpoint }: { log: LogSection[]; raise: RaiseState; setRaise: (s: RaiseState) => void; onMidpoint: () => void }) {
+  /** いま出している会話（雑談か、手がかりを渡したあとの会話）。id = 明るく残す相手 */
+  const [talk, setTalk] = useState<{ id: string; lines: StoryLine[]; line: number } | null>(null);
   /** 人ごとに、次に出す雑談の番号 */
   const [nextTalk, setNextTalk] = useState<Record<string, number>>({});
-  /** この画面で聞いた雑談（ログに足す） */
+  /** この画面で聞いた会話（ログに足す） */
   const [heard, setHeard] = useState<StoryLine[]>([]);
   const [modal, setModal] = useState<Modal>(null);
+  /** 渡す相手をえらんでいる手がかり */
+  const [giving, setGiving] = useState<HubItem | null>(null);
+  /** 画面のまん中に、少しのあいだ出すお知らせ */
+  const [notice, setNotice] = useState<string[] | null>(null);
   const [floor, setFloor] = useState('f1');
   /** 絵が横にはみ出している（たて長の画面）。横に動かして見る */
   const [wide, setWide] = useState(false);
   const scroll = useRef<HTMLDivElement>(null);
   const logEnd = useRef<HTMLDivElement>(null);
+  /** 会話が終わったら入れる、次の状態（手がかりを渡したとき） */
+  const pending = useRef<{ state: RaiseState; notice: string[] } | null>(null);
 
   // たて長の画面では、絵が横にはみ出す（横に動かして見る）。はじめは、まん中を見せる
   useLayoutEffect(() => {
@@ -105,30 +118,68 @@ export function Hub({ log }: { log: LogSection[] }) {
   useEffect(() => {
     if (modal?.kind === 'log') logEnd.current?.scrollIntoView();
   }, [modal]);
+  // お知らせは、少ししたら消す
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(null), 2800);
+    return () => clearTimeout(t);
+  }, [notice]);
 
+  const items = hand(raise, HUB_ITEMS);
+  const readyNow = ready(raise);
+  const playing = !raise.over && !raise.mid;
   const person = talk ? HUB_PEOPLE.find((p) => p.id === talk.id)! : null;
-  const lines = person && talk ? person.talks[talk.talk] : [];
-  const line = talk ? lines[talk.line] : null;
+  const line = talk ? talk.lines[talk.line] : null;
 
-  const start = (id: string) => {
-    if (talk || modal) return;
+  /** たて長の画面では、相手が見えるところまで、絵を動かす */
+  const lookAt = (id: string) => {
     const p = HUB_PEOPLE.find((x) => x.id === id)!;
-    const n = (nextTalk[id] ?? 0) % p.talks.length;
-    setNextTalk((m) => ({ ...m, [id]: n + 1 }));
-    setHeard((h) => [...h, ...p.talks[n]]);
-    setTalk({ id, talk: n, line: 0 });
-    // たて長の画面では、話す相手が見えるところまで、絵を動かす
     const el = scroll.current;
     if (el && el.scrollWidth > el.clientWidth) {
       const center = ((p.box[0] + p.box[2] / 2) / 100) * el.scrollWidth;
       el.scrollTo({ left: center - el.clientWidth / 2, behavior: 'smooth' });
     }
   };
+  const say = (id: string, lines: StoryLine[]) => {
+    setHeard((h) => [...h, ...lines]);
+    setTalk({ id, lines, line: 0 });
+    lookAt(id);
+  };
+  /** 人を押した: ふだんは雑談。相手をえらんでいるときは、渡すかどうかを確かめる */
+  const pick = (id: string) => {
+    if (talk || modal) return;
+    if (giving) {
+      if (canGive(raise, giving.id, id)) setModal({ kind: 'confirm', item: giving, person: id });
+      return;
+    }
+    const p = HUB_PEOPLE.find((x) => x.id === id)!;
+    const n = (nextTalk[id] ?? 0) % p.talks.length;
+    setNextTalk((m) => ({ ...m, [id]: n + 1 }));
+    say(id, p.talks[n]);
+  };
+  /** 手がかりを渡す。ターンを1つ使って、会話になる。次の状態は、会話が終わってから入れる */
+  const handOver = (item: HubItem, id: string) => {
+    const p = HUB_PEOPLE.find((x) => x.id === id)!;
+    const { state, result } = give(raise, item, id);
+    const news: string[] = [result === 'hit' ? `${p.name}の推理が、進んだ` : result === 'all' ? '1時間、たった' : '何も、起きなかった'];
+    if (!anyHit(raise) && anyHit(state)) news.push('あたらしい手がかりが、3つふえた');
+    if (ready(state).length > ready(raise).length) news.push(`${p.name}の手がかりが、そろった`);
+    pending.current = { state, notice: news };
+    setModal(null);
+    setGiving(null);
+    say(id, result === 'hit' ? HUB_HIT[item.id] : result === 'all' ? HUB_ALL : HUB_MISS[id]);
+  };
   const advance = () => {
     if (!talk) return;
-    setTalk(talk.line + 1 < lines.length ? { ...talk, line: talk.line + 1 } : null);
+    if (talk.line + 1 < talk.lines.length) return setTalk({ ...talk, line: talk.line + 1 });
+    setTalk(null);
+    if (pending.current) {
+      setRaise(pending.current.state);
+      setNotice(pending.current.notice);
+      pending.current = null;
+    }
   };
-  // 雑談は、Enter / Space でも進む
+  // 会話は、Enter / Space でも進む
   useEffect(() => {
     if (!talk || modal) return;
     const onKey = (e: KeyboardEvent) => {
@@ -144,24 +195,36 @@ export function Hub({ log }: { log: LogSection[] }) {
   const sections = useMemo(() => log.map((s) => ({ name: s.name, lines: s.pages.flatMap((p) => p.lines) })), [log]);
   // 話しているあいだは、相手のまわりだけ明るくする
   const spot = person ? { '--sx': `${person.box[0] + person.box[2] / 2}%`, '--sy': `${person.box[1] + person.box[3] / 2}%` } : {};
+  const nameOf = (id: string) => HUB_PEOPLE.find((p) => p.id === id)?.name ?? id;
+  /** 8ターン目でそろったときは、ミッドポイントへ進むしかない（決まり） */
+  const forced = raise.turn >= TURNS - 1;
 
   return (
-    <div className={`hub${talk ? ' talking' : ''}`}>
+    <div className={`hub${talk ? ' talking' : ''}${giving ? ' giving' : ''}`}>
       <div className="hub-scroll" ref={scroll}>
         <div className="hub-stage">
           <img className="hub-bg" src={`${PUB}hub/living.jpg`} alt="夜のリビング" draggable={false} />
           <div className="hub-shade" style={spot as React.CSSProperties} />
-          {HUB_PEOPLE.map((p) => (
-            <button
-              key={p.id}
-              className={`hub-spot${talk?.id === p.id ? ' on' : ''}`}
-              style={{ left: `${p.box[0]}%`, top: `${p.box[1]}%`, width: `${p.box[2]}%`, height: `${p.box[3]}%` }}
-              onClick={() => start(p.id)}
-              aria-label={`${p.name}と話す`}
-            >
-              <span className="hub-name">{p.name}</span>
-            </button>
-          ))}
+          {HUB_PEOPLE.map((p) => {
+            const done = !!giving && !canGive(raise, giving.id, p.id);
+            const hits = raise.hits[p.id]?.length ?? 0;
+            return (
+              <button
+                key={p.id}
+                className={`hub-spot${talk?.id === p.id ? ' on' : ''}${done ? ' done' : ''}`}
+                style={{ left: `${p.box[0]}%`, top: `${p.box[1]}%`, width: `${p.box[2]}%`, height: `${p.box[3]}%` }}
+                onClick={() => pick(p.id)}
+                disabled={done}
+                aria-label={giving ? `${p.name}に渡す` : `${p.name}と話す`}
+              >
+                <span className="hub-name">
+                  {p.name}
+                  {hits > 0 && <em className="hub-pips">{'◆'.repeat(hits)}</em>}
+                </span>
+                {done && <span className="hub-done">渡した</span>}
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -169,11 +232,12 @@ export function Hub({ log }: { log: LogSection[] }) {
         <div className="hub-place">
           <i />
           <span>リビング</span>
+          <b className="hub-clock">{clock(raise.turn)}</b>
           <i />
         </div>
       </header>
 
-      {/* 下の帯: まん中に手持ちの手がかり、左右に地図とログ（12/6 本人: 手持ち・地図・ログは下に置く）。話しているあいだは、かくす */}
+      {/* 下の帯: まん中に手持ちの手がかり、左右に地図とログ。話しているあいだと、相手をえらんでいるあいだは、かくす */}
       <footer className="hub-foot">
         <button className="hub-dock" onClick={() => setModal({ kind: 'map' })} aria-label="地図を開く">
           <span className="hub-dock-icon">
@@ -181,14 +245,14 @@ export function Hub({ log }: { log: LogSection[] }) {
           </span>
           <span className="hub-dock-label">地図</span>
         </button>
-        <div className="hub-tray" aria-label="手持ちの手がかり">
+        <div className={`hub-tray${items.length > 3 ? ' many' : ''}`} aria-label="手持ちの手がかり">
           <i className="hub-corner tl" />
           <i className="hub-corner tr" />
           <i className="hub-corner bl" />
           <i className="hub-corner br" />
           <div className="hub-tray-cap">手持ち</div>
           <div className="hub-tray-items">
-            {HUB_ITEMS.map((it) => (
+            {items.map((it) => (
               <button key={it.id} className="hub-item" onClick={() => setModal({ kind: 'item', item: it })} aria-label={it.name}>
                 <span className="hub-item-pic">
                   <img src={`${PUB}${it.img}`} alt="" />
@@ -206,11 +270,34 @@ export function Hub({ log }: { log: LogSection[] }) {
         </button>
       </footer>
 
-      {!talk && <div className="hub-tip">{wide ? '◀　横に動かして、話したい人をえらぶ　▶' : '話したい人を、えらぶ'}</div>}
+      {/* 下の帯の上に出す、ひとことの案内。だれかがそろったら、ミッドポイントへ進む選択肢に変わる */}
+      {!talk && !giving && playing && readyNow.length === 0 && <div className="hub-tip">{wide ? '◀　横に動かして、話したい人をえらぶ　▶' : '話したい人を、えらぶ'}</div>}
+      {!talk && !giving && playing && readyNow.length > 0 && (
+        <button className="hub-option" onClick={() => setModal({ kind: 'midpoint' })}>
+          廊下の記録を、やにかわに見せる
+        </button>
+      )}
+      {!talk && raise.mid && <div className="hub-tip">ここから先（後半戦）は、まだ作っていません</div>}
+
+      {/* 渡す相手をえらんでいるあいだの帯 */}
+      {giving && !talk && (
+        <div className="hub-givebar">
+          <span className="hub-givebar-pic">
+            <img src={`${PUB}${giving.img}`} alt="" />
+          </span>
+          <span className="hub-givebar-text">
+            <small>だれに渡す？</small>
+            <b>{giving.name}</b>
+          </span>
+          <button className="hub-btn" onClick={() => setGiving(null)}>
+            やめる
+          </button>
+        </div>
+      )}
 
       {line && (
         <div className="hub-talk" onClick={advance}>
-          <div className="ks-box" key={`${talk!.id}-${talk!.talk}-${talk!.line}`}>
+          <div className="ks-box" key={`${talk!.id}-${talk!.line}`}>
             <div className="ks-who">{line.who}</div>
             <div className="ks-text">
               {line.text}
@@ -220,12 +307,73 @@ export function Hub({ log }: { log: LogSection[] }) {
         </div>
       )}
 
+      {notice && (
+        <div className="hub-notice" key={notice.join('/')}>
+          {notice.map((n) => (
+            <div key={n}>{n}</div>
+          ))}
+        </div>
+      )}
+
       {modal?.kind === 'item' && (
         <Panel title={modal.item.name} sub="手がかり" onClose={() => setModal(null)}>
           <div className="hub-item-img">
             <img src={`${PUB}${modal.item.img}`} alt={modal.item.name} />
           </div>
           <p className="hub-item-text">{modal.item.text}</p>
+          {playing && (
+            <div className="hub-actions">
+              <button
+                className="hub-btn primary"
+                onClick={() => {
+                  setGiving(modal.item);
+                  setModal(null);
+                }}
+              >
+                だれかに渡す
+              </button>
+            </div>
+          )}
+        </Panel>
+      )}
+      {modal?.kind === 'confirm' && (
+        <Panel title={`${nameOf(modal.person)}に、渡す`} sub="確かめる" onClose={() => setModal(null)}>
+          <p className="hub-item-text">
+            「{modal.item.name}」を、{nameOf(modal.person)}に渡します。{'\n'}1時間、たちます（いまは {clock(raise.turn)}。船は、朝の 7:00）。
+          </p>
+          <div className="hub-actions">
+            <button className="hub-btn" onClick={() => setModal(null)}>
+              やめる
+            </button>
+            <button className="hub-btn primary" onClick={() => handOver(modal.item, modal.person)}>
+              渡す
+            </button>
+          </div>
+        </Panel>
+      )}
+      {modal?.kind === 'midpoint' && (
+        <Panel title="廊下の記録を、やにかわに見せる" sub="えらぶ" onClose={forced ? undefined : () => setModal(null)}>
+          <p className="hub-item-text">1階の廊下のカメラの記録（21:56）を、やにかわさんに見せます。{'\n'}話が、先へ進みます。</p>
+          <div className="hub-actions">
+            {!forced && (
+              <button className="hub-btn" onClick={() => setModal(null)}>
+                まだ見せない
+              </button>
+            )}
+            <button className="hub-btn primary" onClick={onMidpoint}>
+              見せる
+            </button>
+          </div>
+        </Panel>
+      )}
+      {raise.over && !talk && (
+        <Panel title="朝 7:00" sub="時間切れ">
+          <p className="hub-item-text">船が来た。{'\n'}黒田さんが、つれていかれる。{'\n'}（この終わり方の話は、まだ作っていません）</p>
+          <div className="hub-actions">
+            <button className="hub-btn primary" onClick={() => setRaise(newRaise())}>
+              夜のはじめに、もどる
+            </button>
+          </div>
         </Panel>
       )}
       {modal?.kind === 'map' && (
