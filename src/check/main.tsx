@@ -110,7 +110,8 @@ function Screen({ page, lineIdx, tall }: { page: StoryPage; lineIdx: number; tal
   const isComment = line.who === COMMENT;
   // コメントの行のあいだは、直前のセリフを出したままにする（ゲームと同じ）
   const shown = isComment ? [...page.lines.slice(0, lineIdx)].reverse().find((l) => l.who !== COMMENT) : line;
-  const missing = [st.img, st.bg, st.spriteId && `sprite/${st.spriteId}`].filter((n): n is string => !!n && broken[n]);
+  const missing = [st.img, st.bg, ...st.sprites.map((sp) => `sprite/${sp.id}`)].filter((n): n is string => !!n && broken[n]);
+  const someoneSpeaks = st.sprites.some((sp) => sp.speaking);
   const bad = (name: string) => () => setBroken((b) => ({ ...b, [name]: true }));
   // ゲームの文字の大きさは画面の幅で決まる（clamp と vw）。ここでは、作った大きさ（W）で計算しなおす
   const vw = W / 100;
@@ -128,9 +129,13 @@ function Screen({ page, lineIdx, tall }: { page: StoryPage; lineIdx: number; tal
       <div className={`ks ks-${page.tone ?? 'plain'}`} style={style}>
         {st.img && !broken[st.img] && <img key={st.img} className="ks-img" src={`${IMG}${st.img}.jpg`} alt="" onError={bad(st.img)} />}
         {st.bg && !broken[st.bg] && <img key={st.bg} className="ks-img ks-bg" src={`${IMG}${st.bg}.jpg`} alt="" onError={bad(st.bg)} />}
-        {st.spriteId && !broken[`sprite/${st.spriteId}`] && (
-          <img key={st.spriteId} className={`ks-sprite ks-sprite-${st.spriteId}`} src={`${SPRITE}${st.spriteId}.webp`} alt="" onError={bad(`sprite/${st.spriteId}`)} />
-        )}
+        <div className="ks-sprites">
+          {st.sprites
+            .filter((sp) => !broken[`sprite/${sp.id}`])
+            .map((sp) => (
+              <img key={sp.id} className={`ks-sprite ks-sprite-${sp.id} pos-${sp.pos}${someoneSpeaks && !sp.speaking ? ' dim' : ''}${sp.speaking ? ' speaking' : ''}`} src={`${SPRITE}${sp.id}.webp`} alt="" onError={bad(`sprite/${sp.id}`)} />
+            ))}
+        </div>
         <div className="ks-tint" />
         {page.tone === 'live' && <div className="ks-live-badge">● LIVE</div>}
         {isComment && (

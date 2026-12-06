@@ -39,7 +39,14 @@ export const ON_STREAM = 'ミナト';
  * 一枚絵があれば、それを画面いっぱいに出す。無ければ、背景の上に、話している人の立ち絵を重ねる。
  * broken は、読みこめなかった絵の名前（立ち絵は「sprite/<id>」）。
  */
-export function stageAt(page: StoryPage, lineIdx: number, broken: Record<string, boolean> = {}): { img?: string; bg?: string; spriteId?: string } {
+/** 画面に出す立ち絵1人ぶん。pos = 置く場所（1人ならまん中、2人なら左と右）。speaking = いまの行をしゃべっている人 */
+export interface StageSprite {
+  id: string;
+  pos: 'center' | 'left' | 'right';
+  speaking: boolean;
+}
+
+export function stageAt(page: StoryPage, lineIdx: number, broken: Record<string, boolean> = {}): { img?: string; bg?: string; spriteId?: string; sprites: StageSprite[] } {
   const line = page.lines[lineIdx];
   const img = page.img && !broken[page.img] ? page.img : undefined;
   // いま画面にいる人: いちばん最近しゃべった人。まだだれもしゃべっていなければ、次にしゃべる人
@@ -49,9 +56,36 @@ export function stageAt(page: StoryPage, lineIdx: number, broken: Record<string,
   const onStream = !img && !!page.stream && speaker === ON_STREAM;
   const bgName = onStream ? page.stream : page.bg;
   const bg = !img && bgName && !broken[bgName] ? bgName : undefined;
+  // 立ち絵は、会話なら2人まで出す（12/6 本人）。ページの頭から順に、しゃべった人を左・右の席に入れていく。
+  // 3人目がしゃべったら、さっきしゃべった人を残して、もう1人の席と入れかわる。配信の画面の中の人（ミナト）は、席にすわらない
+  const inRoom = (l: StoryLine) => isPerson(l) && !(page.stream && l.who === ON_STREAM);
+  const seats: (string | undefined)[] = [undefined, undefined];
+  let last = -1;
+  const sit = (who: string) => {
+    let i = seats.indexOf(who);
+    if (i < 0) {
+      i = seats[0] === undefined ? 0 : seats[1] === undefined ? 1 : last === 0 ? 1 : 0;
+      seats[i] = who;
+    }
+    last = i;
+  };
+  for (const l of page.lines.slice(0, lineIdx + 1)) if (inRoom(l)) sit(l.who!);
+  if (last < 0) {
+    const next = page.lines.slice(lineIdx + 1).find(inRoom);
+    if (next) sit(next.who!);
+  }
   // 【中央】の行（時刻など）のあいだは、立ち絵を出さない
-  const sid = !img && !onStream && page.bg && speaker && line.who !== undefined ? SPRITE_ID[speaker] : undefined;
-  return { img, bg, spriteId: sid && !broken[`sprite/${sid}`] ? sid : undefined };
+  const show = !img && !onStream && !!page.bg && line.who !== undefined;
+  const two = !!seats[0] && !!seats[1];
+  const sprites: StageSprite[] = show
+    ? seats.flatMap((who, i) => {
+        const id = who ? SPRITE_ID[who] : undefined;
+        return id && !broken[`sprite/${id}`] ? [{ id, pos: two ? (i === 0 ? ('left' as const) : ('right' as const)) : ('center' as const), speaking: line.who === who }] : [];
+      })
+    : [];
+  // spriteId は、いちばん最近しゃべった人（前からある形。確認ページの「足りない絵」などで使う）
+  const sid = show && speaker ? SPRITE_ID[speaker] : undefined;
+  return { img, bg, spriteId: sid && !broken[`sprite/${sid}`] ? sid : undefined, sprites };
 }
 
 /** コメント行（コメント「a」「b」「c」）を1つずつに分ける */

@@ -163,8 +163,8 @@ export function Kamishibai({ pages, onDone }: { pages: StoryPage[]; onDone: () =
   const img = stage.img ? `${IMG_BASE}${stage.img}.jpg` : null;
   const bgName = stage.bg;
   const bg = bgName ? `${IMG_BASE}${bgName}.jpg` : null;
-  const spriteId = stage.spriteId ?? null;
-  const sprite = spriteId ? `${SPRITE_BASE}${spriteId}.webp` : null;
+  // 立ち絵は2人まで。だれかがしゃべっているあいだ、もう1人は少し暗くする
+  const someoneSpeaks = stage.sprites.some((sp) => sp.speaking);
   // コメントの行のあいだは、直前のセリフを出したままにする
   const shown = isComment ? [...page.lines.slice(0, lineIdx)].reverse().find((l) => l.who !== COMMENT_WHO) : line;
 
@@ -180,15 +180,18 @@ export function Kamishibai({ pages, onDone }: { pages: StoryPage[]; onDone: () =
         />
       )}
       {bg && <img key={bgName} className="ks-img ks-bg" src={bg} alt="" onError={() => setBrokenImg((b) => ({ ...b, [bgName!]: true }))} />}
-      {sprite && (
-        <img
-          key={spriteId}
-          className={`ks-sprite ks-sprite-${spriteId}`}
-          src={sprite}
-          alt=""
-          onError={() => setBrokenImg((b) => ({ ...b, [`sprite/${spriteId}`]: true }))}
-        />
-      )}
+      {/* 立ち絵どうしの重なり順（しゃべっている人が手前）が、文字の箱より上に出ないように、1つの層にまとめる */}
+      <div className="ks-sprites">
+        {stage.sprites.map((sp) => (
+          <img
+            key={sp.id}
+            className={`ks-sprite ks-sprite-${sp.id} pos-${sp.pos}${someoneSpeaks && !sp.speaking ? ' dim' : ''}${sp.speaking ? ' speaking' : ''}`}
+            src={`${SPRITE_BASE}${sp.id}.webp`}
+            alt=""
+            onError={() => setBrokenImg((b) => ({ ...b, [`sprite/${sp.id}`]: true }))}
+          />
+        ))}
+      </div>
       <div className="ks-tint" />
       {page.fx && <div key={`fx-${pageIdx}`} className={`ks-fx ks-fx-${page.fx}`} />}
       {page.tone === 'live' && <div className="ks-live-badge">● LIVE</div>}

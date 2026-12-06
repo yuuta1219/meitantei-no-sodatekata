@@ -42,16 +42,26 @@ describe('どの行でどの絵を出すか（紙芝居と確認ページ /check
     ['# t「t」', '## プロローグ', '--- ページ1（背景:bg/a / 配信:bg/stream / 色:live）', '【中央】21:00', '氷室「a」', 'ミナト「b」', '地の文', '--- ページ2（背景:bg/a / 絵:c1/x）', '氷室「c」'].join('\n'),
   ).prologue;
   it('背景だけのページは、話している人の立ち絵を重ねる。【中央】の行は立ち絵なし', () => {
-    expect(stageAt(live, 0)).toEqual({ img: undefined, bg: 'bg/a', spriteId: undefined });
-    expect(stageAt(live, 1)).toEqual({ img: undefined, bg: 'bg/a', spriteId: 'himuro' });
+    expect(stageAt(live, 0)).toEqual({ img: undefined, bg: 'bg/a', spriteId: undefined, sprites: [] });
+    expect(stageAt(live, 1)).toEqual({ img: undefined, bg: 'bg/a', spriteId: 'himuro', sprites: [{ id: 'himuro', pos: 'center', speaking: true }] });
   });
   it('配信のあるページで、画面の中の人（ミナト）の行は、配信の絵にして立ち絵を出さない', () => {
-    expect(stageAt(live, 2)).toEqual({ img: undefined, bg: 'bg/stream', spriteId: undefined });
+    expect(stageAt(live, 2)).toEqual({ img: undefined, bg: 'bg/stream', spriteId: undefined, sprites: [] });
     // 次の地の文も、最後に話したのがミナトなので、配信の絵のまま
-    expect(stageAt(live, 3)).toEqual({ img: undefined, bg: 'bg/stream', spriteId: undefined });
+    expect(stageAt(live, 3)).toEqual({ img: undefined, bg: 'bg/stream', spriteId: undefined, sprites: [] });
+  });
+  it('会話のときは、立ち絵を2人まで出す。3人目が話すと、さっき話した人を残して入れかわる', () => {
+    const [talk] = parseScript(['# t「t」', '## プロローグ', '--- ページ1（背景:bg/a）', '氷室「a」', '黒田「b」', '地の文', '月城「c」', '黒田「d」'].join('\n')).prologue;
+    expect(stageAt(talk, 0).sprites).toEqual([{ id: 'himuro', pos: 'center', speaking: true }]);
+    expect(stageAt(talk, 1).sprites).toEqual([{ id: 'himuro', pos: 'left', speaking: false }, { id: 'kuroda', pos: 'right', speaking: true }]);
+    // 地の文のあいだは、2人とも出したまま（だれも話していない）
+    expect(stageAt(talk, 2).sprites).toEqual([{ id: 'himuro', pos: 'left', speaking: false }, { id: 'kuroda', pos: 'right', speaking: false }]);
+    // 月城が話すと、さっき話した黒田は右に残り、氷室の席（左）に月城が入る
+    expect(stageAt(talk, 3).sprites).toEqual([{ id: 'tsukishiro', pos: 'left', speaking: true }, { id: 'kuroda', pos: 'right', speaking: false }]);
+    expect(stageAt(talk, 4).sprites).toEqual([{ id: 'tsukishiro', pos: 'left', speaking: false }, { id: 'kuroda', pos: 'right', speaking: true }]);
   });
   it('一枚絵があるページは、一枚絵だけ。読みこめなかったら、背景と立ち絵にもどす', () => {
-    expect(stageAt(cg, 0)).toEqual({ img: 'c1/x', bg: undefined, spriteId: undefined });
-    expect(stageAt(cg, 0, { 'c1/x': true })).toEqual({ img: undefined, bg: 'bg/a', spriteId: 'himuro' });
+    expect(stageAt(cg, 0)).toEqual({ img: 'c1/x', bg: undefined, spriteId: undefined, sprites: [] });
+    expect(stageAt(cg, 0, { 'c1/x': true })).toEqual({ img: undefined, bg: 'bg/a', spriteId: 'himuro', sprites: [{ id: 'himuro', pos: 'center', speaking: true }] });
   });
 });
