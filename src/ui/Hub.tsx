@@ -11,11 +11,10 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { HUB_ALL, HUB_HIT, HUB_ITEMS, HUB_MAPS, HUB_MISS, HUB_PEOPLE, type HubItem } from '../game/hub';
 import { TURNS, anyHit, canGive, clock, give, hand, newRaise, ready, type RaiseState } from '../game/raise';
 import type { StoryLine, StoryPage } from '../story/script';
+import { GameFrame, IconLog, LogLine, Panel } from './Frame';
 
 /** ゲームのページ（/play/）から見た public/ の場所 */
 const PUB = '../';
-const NARRATOR = 'ナレーション';
-const COMMENT = 'コメント';
 
 /** これまでに読んだ話（プロローグ・1章・2章の頭）。ログに出す */
 export interface LogSection {
@@ -32,15 +31,6 @@ function IconMap() {
     </svg>
   );
 }
-function IconLog() {
-  return (
-    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M6 3.5h10.5a2 2 0 0 1 2 2V20l-3-1.8-3 1.8-3-1.8-3 1.8V5.5a2 2 0 0 0-2-2z" />
-      <path d="M9.5 8.5h5.5M9.5 12h5.5" />
-    </svg>
-  );
-}
-
 /**
  * 針の時計（左上。12/7 本人: 本物の時計にして、ちゃんと時間がすぎていくように。下に、のこりの時間）。
  * - 秒針は、ずっと動いている
@@ -78,49 +68,6 @@ function HubClock({ turn }: { turn: number }) {
       <div className="hub-remain">
         のこり<b>{left}</b>時間
       </div>
-    </div>
-  );
-}
-
-/** わくのある箱（地図・ログ・手がかりの説明・確かめ）。外がわを押すか、Esc で閉じる（onClose が無いときは、閉じられない） */
-function Panel({ title, sub, wide, onClose, children }: { title: string; sub?: string; wide?: boolean; onClose?: () => void; children: React.ReactNode }) {
-  useEffect(() => {
-    if (!onClose) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
-  return (
-    <div className="hub-veil" onClick={onClose}>
-      <section className={`hub-panel${wide ? ' wide' : ''}`} role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
-        <i className="hub-corner tl" />
-        <i className="hub-corner tr" />
-        <i className="hub-corner bl" />
-        <i className="hub-corner br" />
-        <header className="hub-panel-head">
-          {sub && <small>{sub}</small>}
-          <h2>{title}</h2>
-          {onClose && (
-            <button className="hub-close" onClick={onClose} aria-label="閉じる">
-              ×
-            </button>
-          )}
-        </header>
-        {children}
-      </section>
-    </div>
-  );
-}
-
-/** ログの1行 */
-function LogLine({ l }: { l: StoryLine }) {
-  if (l.who === undefined) return <div className="hub-log-center">{l.text}</div>;
-  if (l.who === '') return <div className="hub-log-sfx">{l.text}</div>;
-  if (l.who === NARRATOR) return <div className="hub-log-narr">{l.text}</div>;
-  return (
-    <div className={`hub-log-line${l.who === COMMENT ? ' comment' : ''}`}>
-      <b>{l.who}</b>
-      <span>「{l.text}」</span>
     </div>
   );
 }
@@ -278,6 +225,7 @@ export function Hub({ log, raise, setRaise, onMidpoint }: { log: LogSection[]; r
       </header>
 
       <HubClock turn={raise.turn} />
+      <GameFrame />
 
       {/* 下の帯: まん中に手持ちの手がかり、左右に地図とログ。話しているあいだと、相手をえらんでいるあいだは、かくす */}
       <footer className="hub-foot">

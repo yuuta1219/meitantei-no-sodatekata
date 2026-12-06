@@ -1,6 +1,8 @@
 /**
- * 紙芝居（prompt-magic と同じ作り）。全画面に絵を出して、セリフを1行ずつ送る。
+ * 紙芝居（prompt-magic と同じ作り）。絵を出して、セリフを1行ずつ送る。
  * クリック / Enter / Space で次へ。「スキップ」で場面ごと飛ばす。
+ * 画面は「ゲームの枠」の形（12/7 本人）: 上が絵、下が台座。会話の箱は、上3分の1だけ絵に重ねる。
+ * スキップ・音・ログのボタンは、台座に入れてある。
  * この作品では、紙芝居の画面が「配信のモニター」になっている:
  *   - 色:live のページは、LIVE の表示と枠が出る
  *   - 「コメント」の行は、画面の上を右から左へ流れて、待たずに次の行へ進む
@@ -10,6 +12,7 @@ import { pageSfx, sfxFor, splitComments, stageAt, type StoryPage } from './scrip
 import { voiceKey } from './voiceKey';
 import voiceList from './voices.json';
 import { VOICE_CREDIT } from './credit';
+import { BaseEmblem, GameFrame, IconLog, IconSkip, IconSound, LogLine, Panel } from '../ui/Frame';
 
 /** 作ってある声（scripts/voice.mts が書く一覧）。無いセリフは鳴らさない */
 const VOICES = new Set<string>(voiceList as string[]);
@@ -57,6 +60,14 @@ export function Kamishibai({ pages, onDone, onChoice }: { pages: StoryPage[]; on
   const [flows, setFlows] = useState<Flow[]>([]);
   /** 選択肢を、画面のまん中に出している */
   const [choosing, setChoosing] = useState(false);
+  /** ログ（ここまでに読んだ行の一覧）を開いている */
+  const [logOpen, setLogOpen] = useState(false);
+  const logOpenRef = useRef(false);
+  logOpenRef.current = logOpen;
+  const logEnd = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (logOpen) logEnd.current?.scrollIntoView();
+  }, [logOpen]);
   const page = pages[pageIdx];
   const line = page.lines[lineIdx];
   const isComment = line.who === COMMENT_WHO;
@@ -169,6 +180,7 @@ export function Kamishibai({ pages, onDone, onChoice }: { pages: StoryPage[]; on
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (logOpenRef.current) return; // ログを開いているあいだは、箱のほうで Esc を受ける
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         nextRef.current();
@@ -192,54 +204,77 @@ export function Kamishibai({ pages, onDone, onChoice }: { pages: StoryPage[]; on
   // コメントの行のあいだは、直前のセリフを出したままにする
   const shown = isComment ? [...page.lines.slice(0, lineIdx)].reverse().find((l) => l.who !== COMMENT_WHO) : line;
 
+  // ここまでに読んだ行（ログ用）
+  const readLines = logOpen ? [...pages.slice(0, pageIdx).flatMap((p) => p.lines), ...page.lines.slice(0, lineIdx + 1)] : [];
+
   return (
-    <div className={`ks ks-${page.tone ?? 'plain'}`} role="dialog" aria-label="ストーリー" onClick={next}>
-      {img && (
-        <img
-          key={page.img}
-          className="ks-img"
-          src={img}
-          alt=""
-          onError={() => setBrokenImg((b) => ({ ...b, [page.img!]: true }))}
-        />
-      )}
-      {bg && <img key={bgName} className="ks-img ks-bg" src={bg} alt="" onError={() => setBrokenImg((b) => ({ ...b, [bgName!]: true }))} />}
-      {/* 立ち絵どうしの重なり順（しゃべっている人が手前）が、文字の箱より上に出ないように、1つの層にまとめる */}
-      <div className="ks-sprites">
-        {stage.sprites.map((sp) => (
-          <img
-            key={sp.id}
-            className={`ks-sprite ks-sprite-${sp.id} pos-${sp.pos}${someoneSpeaks && !sp.speaking ? ' dim' : ''}${sp.speaking ? ' speaking' : ''}`}
-            src={`${SPRITE_BASE}${sp.id}.webp`}
-            alt=""
-            onError={() => setBrokenImg((b) => ({ ...b, [`sprite/${sp.id}`]: true }))}
-          />
-        ))}
-      </div>
-      <div className="ks-tint" />
-      {page.fx && <div key={`fx-${pageIdx}`} className={`ks-fx ks-fx-${page.fx}`} />}
-      {page.tone === 'live' && <div className="ks-live-badge">● LIVE</div>}
-
-      <div className="ks-flows" aria-hidden>
-        {flows.map((f) => (
-          <div
-            key={f.id}
-            className="ks-flow"
-            style={{ top: `${f.top}%`, animationDuration: `${f.dur}s`, animationDelay: `${f.delay}s` }}
-            onAnimationEnd={() => setFlows((all) => all.filter((x) => x.id !== f.id))}
-          >
-            {f.text}
-          </div>
-        ))}
-      </div>
-
-      {page.title ? (
-        <div className="ks-title" key={`t-${pageIdx}`}>
-          {page.lines.slice(0, lineIdx + 1).map((l, i) => (
-            <div key={i} className={i === 0 ? 'big' : 'small'}>{i === lineIdx ? l.text.slice(0, typed) : l.text}</div>
+    <div className={`ks ks-${page.tone ?? 'plain'}${page.title ? ' ks-titlepage' : ''}`} role="dialog" aria-label="ストーリー" onClick={next}>
+      {/* 絵の場所（ステージ）。下の台座のぶんだけ、せまい */}
+      <div className="ks-stage">
+        {img && <img key={page.img} className="ks-img" src={img} alt="" onError={() => setBrokenImg((b) => ({ ...b, [page.img!]: true }))} />}
+        {bg && <img key={bgName} className="ks-img ks-bg" src={bg} alt="" onError={() => setBrokenImg((b) => ({ ...b, [bgName!]: true }))} />}
+        {/* 立ち絵どうしの重なり順（しゃべっている人が手前）が、文字の箱より上に出ないように、1つの層にまとめる */}
+        <div className="ks-sprites">
+          {stage.sprites.map((sp) => (
+            <img
+              key={sp.id}
+              className={`ks-sprite ks-sprite-${sp.id} pos-${sp.pos}${someoneSpeaks && !sp.speaking ? ' dim' : ''}${sp.speaking ? ' speaking' : ''}`}
+              src={`${SPRITE_BASE}${sp.id}.webp`}
+              alt=""
+              onError={() => setBrokenImg((b) => ({ ...b, [`sprite/${sp.id}`]: true }))}
+            />
           ))}
         </div>
-      ) : shown ? (
+        <div className="ks-tint" />
+        {page.fx && <div key={`fx-${pageIdx}`} className={`ks-fx ks-fx-${page.fx}`} />}
+        {page.tone === 'live' && <div className="ks-live-badge">● LIVE</div>}
+
+        <div className="ks-flows" aria-hidden>
+          {flows.map((f) => (
+            <div
+              key={f.id}
+              className="ks-flow"
+              style={{ top: `${f.top}%`, animationDuration: `${f.dur}s`, animationDelay: `${f.delay}s` }}
+              onAnimationEnd={() => setFlows((all) => all.filter((x) => x.id !== f.id))}
+            >
+              {f.text}
+            </div>
+          ))}
+        </div>
+
+        {page.title && (
+          <div className="ks-title" key={`t-${pageIdx}`}>
+            {page.lines.slice(0, lineIdx + 1).map((l, i) => (
+              <div key={i} className={i === 0 ? 'big' : 'small'}>{i === lineIdx ? l.text.slice(0, typed) : l.text}</div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* 台座: 上のふちに飾り。下の段に、ログ・音・スキップのボタン */}
+      <div className="ks-base">
+        <BaseEmblem />
+        <div className="ks-bar" onClick={(e) => e.stopPropagation()}>
+          <span className="ks-hint">クリック / Enter で次へ</span>
+          <span className="ks-credit">{VOICE_CREDIT}</span>
+          <span className="ks-tools">
+            <button className="ks-tool" onClick={() => setLogOpen(true)} title="ここまでの会話を見る">
+              <IconLog />
+              <span>ログ</span>
+            </button>
+            <button className="ks-tool" onClick={toggleSound} title="声と効果音の ON / OFF">
+              <IconSound on={soundOn} />
+              <span>{soundOn ? '音あり' : '音なし'}</span>
+            </button>
+            <button className="ks-tool" onClick={skip} title="この場面を飛ばす">
+              <IconSkip />
+              <span>スキップ</span>
+            </button>
+          </span>
+        </div>
+      </div>
+
+      {!page.title && shown ? (
         <div className={`ks-box ${shown.who === undefined || shown.who === 'ナレーション' ? 'narr' : ''}`}>
           {shown.who && shown.who !== 'ナレーション' ? <div className="ks-who">{shown.who}</div> : null}
           <div className={`ks-text ${shown.who === '' ? 'sfx' : ''}`}>
@@ -248,6 +283,8 @@ export function Kamishibai({ pages, onDone, onChoice }: { pages: StoryPage[]; on
           </div>
         </div>
       ) : null}
+
+      <GameFrame />
 
       {/* 選択肢: 画面のまん中にボタンでならべる（12/7 本人）。えらぶまで、ほかのところを押しても進まない */}
       {choosing && page.choices && (
@@ -260,27 +297,16 @@ export function Kamishibai({ pages, onDone, onChoice }: { pages: StoryPage[]; on
         </div>
       )}
 
-      <button
-        className="ks-skip"
-        onClick={(e) => {
-          e.stopPropagation();
-          skip();
-        }}
-      >
-        スキップ ▶▶
-      </button>
-      <button
-        className="ks-sound"
-        onClick={(e) => {
-          e.stopPropagation();
-          toggleSound();
-        }}
-        title="声と効果音の ON / OFF"
-      >
-        {soundOn ? '🔊 音あり' : '🔇 音なし'}
-      </button>
-      <div className="ks-hint">クリック / Enter で次へ</div>
-      <div className="ks-credit">{VOICE_CREDIT}</div>
+      {logOpen && (
+        <Panel title="ここまでの会話" sub="ログ" wide onClose={() => setLogOpen(false)}>
+          <div className="hub-log">
+            {readLines.map((l, i) => (
+              <LogLine key={i} l={l} />
+            ))}
+            <div ref={logEnd} />
+          </div>
+        </Panel>
+      )}
     </div>
   );
 }
