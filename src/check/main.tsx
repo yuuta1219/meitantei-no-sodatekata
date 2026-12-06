@@ -9,7 +9,7 @@
 import { memo, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createRoot } from 'react-dom/client';
 import ep1 from '../../story/ep1.txt?raw';
-import { VOICE_CAST } from '../../harness.config.mts';
+import { hasVoice } from '../../harness.config.mts';
 import { CAST } from '../cast/cast';
 import speakers from '../cast/speakers.json';
 import { pageSfx, parseScript, sfxFor, splitComments, stageAt, type StoryLine, type StoryPage } from '../story/script';
@@ -51,7 +51,7 @@ const SECTIONS: Section[] = [{ name: 'プロローグ', pages: SC.prologue }, ..
 /** その行の声のファイル名。声をつけない行（コメント・効果音）は null。決め方は scripts/voice.mts と同じ */
 function voiceOf(line: StoryLine): string | null {
   const who = line.who === undefined ? NARRATOR : line.who;
-  return VOICE_CAST[who] ? voiceKey(who, line.text) : null;
+  return hasVoice(who) ? voiceKey(who, line.text) : null;
 }
 /** 声の作り方（public/voice/spoken.json の1つぶん）を、読める形にする */
 function howOf(how: string | undefined): { engine: string; sent: string } | null {

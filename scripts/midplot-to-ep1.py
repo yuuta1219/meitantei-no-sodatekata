@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
-midplot（プロット・本文の管理アプリ）のプロローグと1章の本文を、story/ep1.txt に書き出す。
+midplot（プロット・本文の管理アプリ）のプロローグ・1章・2章の本文を、story/ep1.txt に書き出す。
+（2章は、いまは回想・ミッドポイント・分岐だけ。ゲームのパートは、まだ本文が無い。ゲームからは、まだ呼んでいない）
   python3 scripts/midplot-to-ep1.py            ← story/ep1.txt に書く
   python3 scripts/midplot-to-ep1.py /tmp/a.txt ← ほかの場所に書く（ちがいを見たいとき）
 
@@ -16,7 +17,7 @@ URL = os.environ.get('MIDPLOT_URL', 'https://midplot-iota.vercel.app/api/mcp')
 PLOT = 'e341bf8d-818d-4407-b7de-ed964032d7ea'
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'story/ep1.txt')
-NAMES = {'氷室', 'やにかわ', 'ミナト', '黒田', '月城', '雨宮', '霧生', 'コメント'}
+NAMES = {'氷室', 'やにかわ', 'ミナト', '黒田', '月城', '雨宮', '霧生', 'ひなの', 'コメント'}
 
 # ---------- midplot の MCP を直接よぶ
 def _token():
@@ -67,7 +68,8 @@ def check(pages, label):
     for i, p in enumerate(pages, 1):
         for l in p:
             if l.startswith('【'):
-                assert l.startswith('【中央】') or l.startswith('【効果音】'), (label, i, l)
+                # 【選択】は、選択肢（書き方は仮。ゲームでは、まだ地の文として出るだけ）
+                assert l.startswith('【中央】') or l.startswith('【効果音】') or l.startswith('【選択】'), (label, i, l)
             elif '「' in l and l.index('「') > 0 and l.rfind('」') > l.index('「'):
                 if not l.rstrip().endswith('」'): print(f'★地の文の中にカギかっこ（セリフと読まれる）: {label} ページ{i}: {l}')
                 elif l[:l.index('「')] not in NAMES: print(f'★知らない名前: {label} ページ{i}: {l}')
@@ -126,9 +128,35 @@ C_CG = [('黒田「……なんだ。早く歩け、スタッフ」', 'c1/cg-kur
         ('3人とも、さっき、何かを言いかけた', 'c1/cg-himuro-head', None), ('氷室「このままだと……違う人が捕まってしまう」', 'c1/cg-himuro-head', None)]
 C_SP = {'【中央】1章': ['色:black'], 'ミナトさんは、声も出さずに、その場に倒れた': ['色:black']}
 
-pro, c1 = load('プロローグ'), load('1章')
-check(pro, 'プロローグ'); check(c1, '1章')
+# ---------- 2章（12/6。回想1 → ミッドポイント → 選択 → 【分岐】自供する → 確定 → 回想2）
+# 回想は 色:memory。物置の前の場面は、ドアのむこうの黒田の立ち絵を出さないために、背景の絵を「絵」（一枚絵）として出す
+C2_BG = [('小さいひなのが、わたしの手を', None, 'memory'),
+         ('リビングの画面には、まだ、コメントが流れていた', 'bg/living-night', 'night'), ('5人で、廊下に出た', 'bg/corridor1f', 'night'),
+         ('赤い砂の上を、4人でわたった', 'bg/courtyard-red', 'night'), ('やにかわ「わかったよ。地下の密室の答えだね」', 'bg/studio', None),
+         ('階段の下の物置の前に、5人がそろった', 'bg/storage', 'night'), ('【中央】19:00', 'bg/studio', 'memory'), ('【中央】20:00', 'bg/courtyard', 'memory'),
+         ('黒田「それだけだ。オレがやったのは、それだけなんだよ」', 'bg/storage', 'night'),
+         ('リビングにもどると、やにかわさんは、もうソファにすわっていた', 'bg/living-night', 'night'), ('【中央】朝 7:00', 'bg/pier', None),
+         ('わたしは、合鍵から、指をはなした', 'bg/living-night', 'night'), ('写真が、もう1枚ある', None, 'memory')]
+C2_CG = [('小さいひなのが、わたしの手を', 'c2/cg-photo-park', None), ('1つの浮き輪に入っている', 'c2/cg-photo-sea', None), ('指でクリームをなめている', 'c2/cg-photo-cake', None),
+         ('わたしは、会社にいた', 'c2/cg-office', None), ('ある日、スマホが鳴った', 'c2/cg-office', None),
+         ('カフェに来たのは、知らない人だった', 'c2/cg-cafe-wave', None), ('ひなの「うわ、顔色わる', 'c2/cg-cafe-wave', None),
+         ('氷室「2つも食べるの」', 'c2/cg-cafe-phone', None), ('ひなの「え、知らないの？」', 'c2/cg-cafe-phone', None),
+         ('画面に、廊下が映った', 'c2/cg-cctv-button', None), ('黒田さんの足が、止まった', 'c2/cg-cctv-button', None), ('やにかわ「……もどして」', 'c2/cg-cctv-button', None),
+         ('穴のふちで、血のしみが', 'c2/cg-pit', None), ('霧生「落とし穴ですね', 'c2/cg-pit', None), ('雨宮くんは、穴のふちに手をついたまま', 'c2/cg-pit', None),
+         ('やにかわ「黒田くん。廊下のボタン、押したね', 'bg/storage', None), ('黒田「押しただけだ。ボタンを、押しただけだ」', 'bg/storage', None), ('黒田「……うそだろ」', 'bg/storage', None),
+         ('黒田「それだけだ。オレがやったのは、それだけなんだよ」', 'bg/storage', None), ('だれも、鍵を開けなかった', 'bg/storage', None),
+         ('黒田は、覆面をぬいで、離れを出た', 'c2/cg-kuroda-sand', None), ('ガラスの扉の前で、黒田は、砂を見わたした', 'c2/cg-kuroda-sand', None),
+         ('机に、パソコンが2台', 'c2/cg-edit-photo', None), ('ひなの「お姉ちゃん、ここ、もっと早く切って', 'c2/cg-edit-photo', None),
+         ('ひなのの部屋のドアは、閉まっている', 'c2/cg-closed-door', None), ('ドアのむこうで、スマホが、ふるえつづけている', 'c2/cg-closed-door', None),
+         ('いちごのを、2つ買った', 'c2/cg-closed-door', None), ('スマホの音が、止まっていた', 'c2/cg-closed-door', None),
+         # ページ55（本人の指定の絵: 半開きのドアの前に氷室の下半身。奥は暗いゴミ部屋。足もとに、割れた皿とつぶれたケーキ）
+         ('ケーキの箱が、床に落ちた', 'c2/cg-cake-drop', None)]
+C2_SP = {'【中央】2章': ['色:black'], '【中央】狂人END': ['色:black']}
+
+pro, c1, c2 = load('プロローグ'), load('1章'), load('2章')
+check(pro, 'プロローグ'); check(c1, '1章'); check(c2, '2章')
 out = ['# プロローグ「スマホ断ちの島」', '', '## プロローグ'] + render(pro, P_BG, P_CG, P_SCENE_CG, P_SP, 'プロローグ')
 out += ['## チャプター1「1章」'] + render(c1, C_BG, C_CG, {}, C_SP, '1章')
+out += ['', '## チャプター2「2章」'] + render(c2, C2_BG, C2_CG, {}, C2_SP, '2章')
 open(OUT, 'w', encoding='utf-8').write('\n'.join(out).rstrip('\n') + '\n')
 print('書いた:', OUT)

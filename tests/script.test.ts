@@ -11,7 +11,7 @@ import { stageAt } from '../src/story/script';
 const ROOT = join(import.meta.dirname, '..');
 const sc = parseScript(readFileSync(join(ROOT, 'story/ep1.txt'), 'utf8'));
 /** 声や立ち絵のある人と、名前つきで出てよいもの（'' は効果音） */
-const KNOWN = new Set(['ナレーション', '氷室', 'やにかわ', 'ミナト', '黒田', '月城', '雨宮', '霧生', 'コメント', '']);
+const KNOWN = new Set(['ナレーション', '氷室', 'やにかわ', 'ミナト', '黒田', '月城', '雨宮', '霧生', 'ひなの', 'コメント', '']);
 
 describe('台本 ep1.txt', () => {
   it('プロローグと1章がある', () => {

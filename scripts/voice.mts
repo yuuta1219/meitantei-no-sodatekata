@@ -9,7 +9,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { CONFIG, ELEVEN, VOICE_CAST, elevenText, speakable, speakerFor } from '../harness.config.mts';
+import { CONFIG, ELEVEN, VOICE_CAST, elevenText, hasVoice, speakable, speakerFor } from '../harness.config.mts';
 import { allPages, parseScript, voiceKey } from './lib/story.mts';
 
 const ROOT = new URL('..', import.meta.url).pathname;
@@ -44,7 +44,7 @@ for (const f of CONFIG.scripts) {
   for (const p of allPages(parseScript(readFileSync(join(ROOT, f), 'utf8'))))
     for (const l of p.lines) {
       const who = l.who === undefined ? CONFIG.voice.narrator : l.who;
-      if (!VOICE_CAST[who]) continue;
+      if (!hasVoice(who)) continue;
       want.set(voiceKey(who, l.text), { who, text: l.text, file: f });
     }
 }
@@ -62,6 +62,7 @@ for (const [key, { who, text, file }] of want) {
   // 地の文（ナレーション）は、いまは声なし（VOICE_CAST に無い。12/6 本人の指定）。声をつけることになっても、演技の指示はつけない
   const isNarr = who === CONFIG.voice.narrator;
   const elText = el ? elevenText(text, isNarr ? undefined : ACTING[text], !isNarr, el.tag) : '';
+  if (!el && !c) continue; // ElevenLabs だけの人のセリフが、ElevenLabs で作らない台本にある（いまは無い）
   const how = el
     ? JSON.stringify(['eleven', el.voiceId, el.model ?? 'eleven_v4', elText])
     : JSON.stringify([speaker, c.speed ?? 1, c.pitch ?? 0, c.intonation ?? 1, speakable(text)]);

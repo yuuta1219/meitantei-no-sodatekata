@@ -69,7 +69,12 @@ export const ELEVEN: Record<string, { voiceId: string; model?: string; scripts?:
   黒田: { voiceId: 'QPtBgsg1dxKTQHNpHrHt', scripts: ['story/ep1.txt'] }, // odanobuVT
   雨宮: { voiceId: 'CtUbzbpXB2NakSL8sYID', scripts: ['story/ep1.txt'] }, // Akira
   霧生: { voiceId: 'T7yYq3WpB94yAuOXraRi', scripts: ['story/ep1.txt'] }, // Konoha
+  // ひなの（氷室の妹。回想に出る）は Kurumin。VOICEVOX の配役（VOICE_CAST）は無い。ElevenLabs だけ
+  ひなの: { voiceId: 'UiDW9qKjB9LaJDdoINsZ' },
 };
+
+/** この人のセリフに声をつけるか（VOICEVOX の配役か、ElevenLabs の声がある人） */
+export const hasVoice = (who: string): boolean => !!(VOICE_CAST[who] || ELEVEN[who]);
 
 /** 心の声（「（……）」で始まるセリフ）だけ別の声にする人 */
 export const WHISPER: Record<string, number> = {
@@ -119,6 +124,7 @@ const READINGS: [RegExp, string][] = [
   [/歩くんだ/g, 'あるくんだ'], // 「あゆみくんだ」と読まれる
   [/中から鍵/g, 'なかから鍵'], // 「ちゅうから」と読まれる
   [/同じ人/g, 'おなじひと'], // 「どうじじん」と読まれる
+  [/同じ話/g, 'おなじはなし'], // 「おなじばなし」と読まれる
   [/BAD END/g, 'バッドエンド'], // アルファベットを1字ずつ読まれる
   [/END/g, 'エンド'],
   [/ドアが開いた/g, 'ドアがあいた'], // 「ひらいた」と読まれる
@@ -149,5 +155,6 @@ export function elevenText(text: string, acting: string | undefined, isLine: boo
 }
 
 export function speakerFor(who: string, text: string): number {
-  return text.startsWith('（') && WHISPER[who] ? WHISPER[who] : VOICE_CAST[who].speaker;
+  // VOICEVOX の配役が無い人（ElevenLabs だけの人）は -1
+  return text.startsWith('（') && WHISPER[who] ? WHISPER[who] : VOICE_CAST[who]?.speaker ?? -1;
 }
