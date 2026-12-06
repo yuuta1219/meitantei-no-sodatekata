@@ -37,8 +37,7 @@ export const CONFIG = {
  * クレジットに「VOICEVOX:キャラ名」を出す必要がある（name を使う）。
  */
 export const VOICE_CAST: Record<string, { speaker: number; name: string; speed?: number; pitch?: number; intonation?: number }> = {
-  // ナレーションは主人公・氷室の語りなので、氷室と同じ声
-  ナレーション: { speaker: 122, name: '暁記ミタマ', speed: 1.05 },
+  // 地の文（ナレーション）は、声なし（12/6 本人: 地の文は音声なしがいい）。ここに「ナレーション」を書くと、地の文にも声がつく
   氷室: { speaker: 122, name: '暁記ミタマ', speed: 1.05 },
   やにかわ: { speaker: 116, name: 'あんこもん（けだるげ）', speed: 1.1 },
   ミナト: { speaker: 11, name: '玄野武宏', speed: 1.1 },
@@ -46,7 +45,7 @@ export const VOICE_CAST: Record<string, { speaker: number; name: string; speed?:
   月城: { speaker: 60, name: '猫使ビィ（人見知り）', speed: 1.05 },
   雨宮: { speaker: 99, name: '離途', speed: 1.1 },
   霧生: { speaker: 66, name: 'もち子さん（セクシー／あん子）', speed: 1.0 },
-  // 「コメント」は声なし
+  // 「コメント」も声なし
 };
 
 /**
@@ -59,17 +58,17 @@ export const VOICE_CAST: Record<string, { speaker: number; name: string; speed?:
  * tag: 演技の指示（acting.json）が無いときに、文の頭につけるタグ。
  */
 export const ELEVEN: Record<string, { voiceId: string; model?: string; scripts?: string[]; tag?: string }> = {
-  // 氷室は ElevenLabs の Konoha（本人の指定。モデルは既定の eleven_v4）。演技の指示は story/acting.json
-  // 1章の最後のセリフ「私が……殺したのに。……あの人じゃ、一生たどりつけない。私が、本物の名探偵を育てなきゃ」だけは、
-  // 紹介ページの「予告の最後のセリフくらべ」の案1の音（public/cast/voice/sc-el-…-54c30f76.mp3）を
-  // public/voice/237ceac7.mp3 にコピーして使っている（12/6 本人: セリフも声もこれ）。作りなおしになったら、コピーしなおす。
-  // もとの音は「私が、本物の名探偵を育てなきゃ」を2回言っていたので、10.0秒で切って2回目を落としてある（紹介ページの見本も同じ）
-  氷室: { voiceId: 'T7yYq3WpB94yAuOXraRi' },
-  // ナレーション（地の文）も氷室と同じ Konoha（本人の指定）。地の文は、いつも感情なし（12/5 本人: 今後もそう）。
-  // 内心の描写でも、acting.json に地の文を書かない（書いても scripts/voice.mts は使わない）。
+  // 12/6 本人が決めた配役（モデルは既定の eleven_v4）。演技の指示は story/acting.json
+  // 氷室は Honoka（12/6 まで Konoha。Konoha は霧生へ）。
+  // 1章の最後のセリフ「私が……殺したのに。……あの人じゃ、一生たどりつけない。私が、本物の名探偵を育てなきゃ」は、
+  // 紹介ページの「1章の最後のセリフ」の見本（public/cast/voice/sc-el-5I5d…-51506323.mp3）を public/voice/237ceac7.mp3 にコピーして使っている。
+  // ElevenLabs が最後の文を2回言ったので、9.6秒で切って2回目を落としてある（Konoha のときも同じことが起きた）。作りなおしになったら、文字起こしで確かめて、切りなおす
+  氷室: { voiceId: '5I5dvUIAoHkJi5p41hL1' },
+  ミナト: { voiceId: 'A4AyGcPAjb1pHgflyZZp' }, // Ritsuto
   // 前の形のままの台本（night・endings）は、書きなおすまで VOICEVOX のままにする
-  ナレーション: { voiceId: 'T7yYq3WpB94yAuOXraRi', scripts: ['story/ep1.txt'], tag: '[neutral]' },
-  // ナレーション: { voiceId: 'ここに声の ID' },
+  黒田: { voiceId: 'QPtBgsg1dxKTQHNpHrHt', scripts: ['story/ep1.txt'] }, // odanobuVT
+  雨宮: { voiceId: 'CtUbzbpXB2NakSL8sYID', scripts: ['story/ep1.txt'] }, // Akira
+  霧生: { voiceId: 'T7yYq3WpB94yAuOXraRi', scripts: ['story/ep1.txt'] }, // Konoha
 };
 
 /** 心の声（「（……）」で始まるセリフ）だけ別の声にする人 */
