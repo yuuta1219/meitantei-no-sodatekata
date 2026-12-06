@@ -1,20 +1,22 @@
 /**
  * 画面の流れ:
  *   タイトル → プロローグ（紙芝居）→ 1章（紙芝居）→ タイトルが出る → 2章の頭の回想（カフェ）→ リビングの画面（育てるパートの前半戦。手がかりを渡す）
- *   → だれかの手がかりがそろう →「廊下の記録を、やにかわに見せる」→ ミッドポイントの話（ボタン・選択）→ リビングにもどる（後半戦は、まだ無い）
+ *   → だれかの手がかりがそろう →「廊下の記録を、やにかわに見せる」→ ミッドポイントの話（ボタン・選択）→ まん中の選択肢
+ *       自供する → 狂人END → タイトル
+ *       なにもしない → 確定・回想2 → リビングにもどる（後半戦は、まだ無い）
  *   前の形（遊び方 → [1時間ごとの場面 → 調査] ×9 → エンディング）は、コードは残してあるが、流れからは外した（タイトルの「あの夜へ」と、開発用の __dev.go('howto') で入れる）
  * 進み具合（周回数・見たエンディング）は localStorage に残す。
  */
 import { useEffect, useState } from 'react';
 import { Kamishibai } from '../story/Kamishibai';
-import { CAFE, CHAPTER1, ENDINGS, HOWTO, MIDPOINT, NIGHT, PROLOGUE } from '../story';
+import { AFTER_MID, CAFE, CHAPTER1, ENDINGS, HOWTO, MAD_END, MIDPOINT, NIGHT, PROLOGUE } from '../story';
 import { ENDING_CHAPTER, ending, newGame, type Ending, type GameState } from '../game/mystery';
 import { newRaise, type RaiseState } from '../game/raise';
 import { Hub } from './Hub';
 import { Investigate } from './Investigate';
 import { TitleDrop, TitleText } from './TitleDrop';
 
-type Screen = 'title' | 'prologue' | 'chapter1' | 'titledrop' | 'cafe' | 'hub' | 'midpoint' | 'howto' | 'night' | 'turn' | 'ending';
+type Screen = 'title' | 'prologue' | 'chapter1' | 'titledrop' | 'cafe' | 'hub' | 'midpoint' | 'madend' | 'aftermid' | 'howto' | 'night' | 'turn' | 'ending';
 /** リビングの画面の「ログ」に出す、これまでに読んだ話 */
 const HUB_LOG = [
   { name: 'プロローグ', pages: PROLOGUE },
@@ -87,13 +89,18 @@ export function App() {
   if (screen === 'chapter1') return <Kamishibai key="chapter1" pages={CHAPTER1} onDone={() => setScreen('titledrop')} />;
   if (screen === 'titledrop') return <TitleDrop onDone={() => setScreen(CAFE.length ? 'cafe' : 'hub')} />;
   if (screen === 'cafe') return <Kamishibai key="cafe" pages={CAFE} onDone={() => setScreen('hub')} />;
-  if (screen === 'hub') return <Hub log={HUB_LOG} raise={raise} setRaise={setRaise} onMidpoint={() => setScreen('midpoint')} />;
-  // ミッドポイントの話を見たら、リビングにもどる（ここから先の後半戦は、まだ作っていない）
-  if (screen === 'midpoint')
+  // ログは、読んだところまで。ミッドポイントのあとは、その話も足す
+  if (screen === 'hub') return <Hub log={raise.mid ? [...HUB_LOG, { name: '2章（つづき）', pages: [...MIDPOINT, ...AFTER_MID] }] : HUB_LOG} raise={raise} setRaise={setRaise} onMidpoint={() => setScreen('midpoint')} />;
+  // ミッドポイントの話。最後に、選択肢「自供する／なにもしない」が、画面のまん中に出る（12/7 本人）
+  if (screen === 'midpoint') return <Kamishibai key="midpoint" pages={MIDPOINT} onDone={() => setScreen('aftermid')} onChoice={(c) => setScreen(c === '自供する' ? 'madend' : 'aftermid')} />;
+  // 自供する → 狂人END → タイトルへ
+  if (screen === 'madend') return <Kamishibai key="madend" pages={MAD_END} onDone={() => setScreen('title')} />;
+  // なにもしない → 確定 → 回想2 → リビングにもどる（ここから先の後半戦は、まだ作っていない）
+  if (screen === 'aftermid')
     return (
       <Kamishibai
-        key="midpoint"
-        pages={MIDPOINT}
+        key="aftermid"
+        pages={AFTER_MID}
         onDone={() => {
           setRaise({ ...raise, mid: true });
           setScreen('hub');

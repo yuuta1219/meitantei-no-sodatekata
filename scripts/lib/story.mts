@@ -16,6 +16,7 @@
  *   名前「（ささやき）」    ← （ ）で始まると心の声
  *   【中央】文字            ← 画面の真ん中に出る（全部が【中央】のページは話タイトルの扱い）
  *   【効果音】カチッ。      ← 名前なしで出る
+ *   【選択】自供する        ← 選択肢。そのページを最後まで読むと、画面のまん中にボタンでならぶ（地の文としては出さない）
  *   カギかっこの無い行      ← ナレーション
  */
 
@@ -34,6 +35,8 @@ export interface StoryPage {
   tone?: string;
   fx?: string;
   title?: boolean;
+  /** 選択肢（【選択】の行）。このページを最後まで読んだら、画面のまん中に出す */
+  choices?: string[];
   lines: StoryLine[];
 }
 export interface ParsedChapter {
@@ -118,6 +121,8 @@ export function parseScript(text: string): ParsedScript {
     } else if ((m = line.match(/^---\s*ページ\d*\s*(?:[（(](.*)[)）])?/))) {
       finishPage();
       page = { ...parseMeta(m[1] ?? ''), lines: [] };
+    } else if (page && line.startsWith('【選択】')) {
+      ((page as StoryPage).choices ??= []).push(line.slice(4).trim());
     } else if (page) {
       const l = parseLine(line);
       if (l) (page as StoryPage).lines.push(l);

@@ -12,8 +12,12 @@ export const CHAPTER1: StoryPage[] = EP1.chapters[0]?.before ?? [];
 const chapter2 = (name: string): StoryPage[] => EP1.chapters.find((c) => c.title === `2章 ${name}`)?.before ?? [];
 /** 2章の頭の回想（カフェ）。このあと、リビングの画面（育てるパート）になる */
 export const CAFE: StoryPage[] = chapter2('カフェ');
-/** ミッドポイント（廊下の記録を、やにかわに見せたあと）。ボタン → 選択 */
+/** ミッドポイント（廊下の記録を、やにかわに見せたあと）。ボタン → 選択。最後のページに、選択肢「自供する／なにもしない」がある */
 export const MIDPOINT: StoryPage[] = [...chapter2('ボタン'), ...chapter2('選択')];
+/** 「自供する」をえらんだあと（狂人END） */
+export const MAD_END: StoryPage[] = chapter2('自供する');
+/** 「なにもしない」をえらんだあと（確定 → 回想2。このあと、後半戦） */
+export const AFTER_MID: StoryPage[] = [...chapter2('確定'), ...chapter2('ケーキの箱')];
 /** 1時間ごとの場面（9つ） */
 export const NIGHT: StoryPage[][] = parseScript(night).chapters.map((c) => c.before);
 /** エンディング（チャプター番号順: 雨宮・霧生・月城・三人・船） */

@@ -1,7 +1,7 @@
 /**
  * リビングの画面（「育てなきゃ」のあと。育てるパートの前半戦）。
  * - リビングに、やにかわ・月城・霧生・雨宮の4人がいる。人を押すと、短い雑談をする（ターンは使わない）
- * - 上の帯: 場所の名前と時刻。下の帯: 手持ちの手がかり（押すと、絵つきの説明）、地図、これまでの会話のログ
+ * - 上の帯: 場所の名前。左上: 針の時計と、のこりの時間。下の帯: 手持ちの手がかり（押すと、絵つきの説明）、地図、これまでの会話のログ
  * - 手がかりを渡す（12/7 本人: アイテムから始める形）:
  *     手がかりを押す → 説明の箱の「だれかに渡す」→ 相手をえらぶ → 確かめる → ターンを1つ使って、会話
  *   決まり（当たり・外れ・ターン）は src/game/raise.ts。渡したあとの会話は、まだ仮（src/game/hub.ts）
@@ -38,6 +38,47 @@ function IconLog() {
       <path d="M6 3.5h10.5a2 2 0 0 1 2 2V20l-3-1.8-3 1.8-3-1.8-3 1.8V5.5a2 2 0 0 0-2-2z" />
       <path d="M9.5 8.5h5.5M9.5 12h5.5" />
     </svg>
+  );
+}
+
+/**
+ * 針の時計（左上。12/7 本人: 本物の時計にして、ちゃんと時間がすぎていくように。下に、のこりの時間）。
+ * - 秒針は、ずっと動いている
+ * - 1ターン使うと、長い針がひとまわりして、短い針が1時間ぶん進む（角度を足していくので、いつも前へ回る）
+ */
+function HubClock({ turn }: { turn: number }) {
+  const left = Math.max(0, TURNS - turn);
+  return (
+    <div className="hub-clockbox" aria-label={`いまは ${clock(turn)}。船が来るまで、のこり${left}時間`}>
+      <svg className="hub-clock" viewBox="0 0 100 100" aria-hidden="true">
+        <defs>
+          <radialGradient id="hub-clock-face" cx="50%" cy="38%" r="70%">
+            <stop offset="0%" stopColor="#3a2c4a" />
+            <stop offset="100%" stopColor="#0e0a17" />
+          </radialGradient>
+        </defs>
+        <circle cx="50" cy="50" r="48" fill="#0b0812" stroke="#d9b56a" strokeWidth="1.6" />
+        <circle cx="50" cy="50" r="43.5" fill="url(#hub-clock-face)" stroke="rgba(217,181,106,0.45)" strokeWidth="0.8" />
+        {Array.from({ length: 12 }, (_, i) => (
+          <line key={i} x1="50" y1={i % 3 === 0 ? 10 : 11.5} x2="50" y2={i % 3 === 0 ? 18 : 15.5} stroke={i % 3 === 0 ? '#ecd39a' : 'rgba(236,211,154,0.6)'} strokeWidth={i % 3 === 0 ? 2 : 1} strokeLinecap="round" transform={`rotate(${i * 30} 50 50)`} />
+        ))}
+        {/* 朝7時（船が来る時刻）のしるし */}
+        <rect x="47.4" y="21" width="5.2" height="5.2" fill="#c0394f" transform="rotate(210 50 50) rotate(45 50 23.6)" />
+        <g className="hub-hand" style={{ transform: `rotate(${(22 + turn) * 30}deg)` }}>
+          <line x1="50" y1="54" x2="50" y2="27" stroke="#f3e6c4" strokeWidth="3.4" strokeLinecap="round" />
+        </g>
+        <g className="hub-hand" style={{ transform: `rotate(${turn * 360}deg)` }}>
+          <line x1="50" y1="56" x2="50" y2="14.5" stroke="#f3e6c4" strokeWidth="2" strokeLinecap="round" />
+        </g>
+        <g className="hub-hand-sec">
+          <line x1="50" y1="60" x2="50" y2="13" stroke="#c0394f" strokeWidth="0.9" strokeLinecap="round" />
+        </g>
+        <circle cx="50" cy="50" r="3" fill="#d9b56a" stroke="#0b0812" strokeWidth="0.8" />
+      </svg>
+      <div className="hub-remain">
+        のこり<b>{left}</b>時間
+      </div>
+    </div>
   );
 }
 
@@ -232,10 +273,11 @@ export function Hub({ log, raise, setRaise, onMidpoint }: { log: LogSection[]; r
         <div className="hub-place">
           <i />
           <span>リビング</span>
-          <b className="hub-clock">{clock(raise.turn)}</b>
           <i />
         </div>
       </header>
+
+      <HubClock turn={raise.turn} />
 
       {/* 下の帯: まん中に手持ちの手がかり、左右に地図とログ。話しているあいだと、相手をえらんでいるあいだは、かくす */}
       <footer className="hub-foot">

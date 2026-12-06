@@ -60,6 +60,7 @@
 .ck-line .badge { flex: none; margin-left: auto; padding: 0 6px; border-radius: 4px; background: #7a1420; color: #fff; font-size: 11px; }
 .ck-line .flag { flex: none; margin-left: auto; color: var(--gold); }
 .ck-line .badge + .flag { margin-left: 0; }
+.ck-choices { margin: 4px 8px 0; padding: 3px 10px; border: 1px solid var(--gold); border-radius: 6px; font-size: 12.5px; color: var(--gold); }
 
 /* ---- しるしをつけた行があるときだけ出る帯 */
 .ck-flags { position: fixed; right: 16px; bottom: 16px; z-index: 6; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--gold); background: var(--panel); backdrop-filter: blur(6px); font-size: 13px; }

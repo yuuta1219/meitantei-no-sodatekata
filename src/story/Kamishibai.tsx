@@ -46,12 +46,17 @@ let flowId = 0;
 let lane = 0;
 const LANES = 7;
 
-export function Kamishibai({ pages, onDone }: { pages: StoryPage[]; onDone: () => void }) {
+/**
+ * onChoice: 選択肢（【選択】の行）のあるページで、えらんだときに呼ぶ。渡さなければ、えらんだら onDone
+ */
+export function Kamishibai({ pages, onDone, onChoice }: { pages: StoryPage[]; onDone: () => void; onChoice?: (choice: string) => void }) {
   const [pageIdx, setPageIdx] = useState(0);
   const [lineIdx, setLineIdx] = useState(0);
   const [typed, setTyped] = useState(0);
   const [brokenImg, setBrokenImg] = useState<Record<string, boolean>>({});
   const [flows, setFlows] = useState<Flow[]>([]);
+  /** 選択肢を、画面のまん中に出している */
+  const [choosing, setChoosing] = useState(false);
   const page = pages[pageIdx];
   const line = page.lines[lineIdx];
   const isComment = line.who === COMMENT_WHO;
@@ -104,8 +109,11 @@ export function Kamishibai({ pages, onDone }: { pages: StoryPage[]; onDone: () =
   }, [pageIdx, lineIdx, line.text, isComment]);
 
   const next = () => {
+    if (choosing) return; // 選択肢が出ているあいだは、えらぶまで進まない
     if (typing) return setTyped(line.text.length);
     if (lineIdx + 1 < page.lines.length) return setLineIdx(lineIdx + 1);
+    // 選択肢のあるページは、最後まで読んだら、選択肢を出す
+    if (page.choices?.length) return setChoosing(true);
     if (pageIdx + 1 < pages.length) {
       setPageIdx(pageIdx + 1);
       setLineIdx(0);
@@ -120,13 +128,29 @@ export function Kamishibai({ pages, onDone }: { pages: StoryPage[]; onDone: () =
       go: (p: number, l = 0) => {
         setPageIdx(Math.max(0, Math.min(pages.length - 1, p - 1)));
         setLineIdx(l);
+        setChoosing(false);
       },
     };
   }, [pages]);
+  /** スキップ: この先に選択肢があれば、そこで止まる。なければ、最後まで飛ばす */
+  const skip = () => {
+    if (choosing) return;
+    const at = pages.findIndex((p, i) => i >= pageIdx && !!p.choices?.length);
+    if (at < 0) return onDone();
+    voiceRef.current?.pause();
+    setPageIdx(at);
+    setLineIdx(pages[at].lines.length - 1);
+    setChoosing(true);
+  };
+  const choose = (c: string) => {
+    voiceRef.current?.pause();
+    if (onChoice) onChoice(c);
+    else onDone();
+  };
   const nextRef = useRef(next);
   nextRef.current = next;
-  const doneRef = useRef(onDone);
-  doneRef.current = onDone;
+  const doneRef = useRef(skip);
+  doneRef.current = skip;
 
   // コメントの行: 画面に流して、少し待って次へ
   useEffect(() => {
@@ -219,17 +243,28 @@ export function Kamishibai({ pages, onDone }: { pages: StoryPage[]; onDone: () =
         <div className={`ks-box ${shown.who === undefined || shown.who === 'ナレーション' ? 'narr' : ''}`}>
           {shown.who && shown.who !== 'ナレーション' ? <div className="ks-who">{shown.who}</div> : null}
           <div className={`ks-text ${shown.who === '' ? 'sfx' : ''}`}>
-            {shown === line ? line.text.slice(0, typed) : shown.text}
-            {!typing && !isComment && <span className="ks-next">▼</span>}
+            {shown === line ? (choosing ? line.text : line.text.slice(0, typed)) : shown.text}
+            {!typing && !isComment && !choosing && <span className="ks-next">▼</span>}
           </div>
         </div>
       ) : null}
+
+      {/* 選択肢: 画面のまん中にボタンでならべる（12/7 本人）。えらぶまで、ほかのところを押しても進まない */}
+      {choosing && page.choices && (
+        <div className="ks-choices" onClick={(e) => e.stopPropagation()}>
+          {page.choices.map((c) => (
+            <button key={c} className="ks-choice" onClick={() => choose(c)}>
+              {c}
+            </button>
+          ))}
+        </div>
+      )}
 
       <button
         className="ks-skip"
         onClick={(e) => {
           e.stopPropagation();
-          onDone();
+          skip();
         }}
       >
         スキップ ▶▶

@@ -37,6 +37,19 @@ describe('台本 ep1.txt', () => {
   });
 });
 
+describe('選択肢（【選択】の行）', () => {
+  it('地の文としては出さずに、ページの choices に入る', () => {
+    const [pg] = parseScript(['# t「t」', '## プロローグ', '--- ページ1（背景:bg/a）', '地の文', '【選択】自供する', '【選択】なにもしない'].join('\n')).prologue;
+    expect(pg.lines.map((l) => l.text)).toEqual(['地の文']);
+    expect(pg.choices).toEqual(['自供する', 'なにもしない']);
+  });
+  it('2章の「選択」の最後のページに、自供する／なにもしない がある', () => {
+    const ch = sc.chapters.find((c) => c.title === '2章 選択')!;
+    expect(ch.before[ch.before.length - 1].choices).toEqual(['自供する', 'なにもしない']);
+    for (const p of allPages(sc)) for (const l of p.lines) expect(l.text.startsWith('【選択】')).toBe(false);
+  });
+});
+
 describe('どの行でどの絵を出すか（紙芝居と確認ページ /check/ が同じ決め方をする）', () => {
   const [live, cg] = parseScript(
     ['# t「t」', '## プロローグ', '--- ページ1（背景:bg/a / 配信:bg/stream / 色:live）', '【中央】21:00', '氷室「a」', 'ミナト「b」', '地の文', '--- ページ2（背景:bg/a / 絵:c1/x）', '氷室「c」'].join('\n'),

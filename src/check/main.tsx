@@ -219,6 +219,7 @@ const PageCard = memo(function PageCard({ sec, p, first, curL, flags, spoken, on
             </button>
           );
         })}
+        {page.choices && <div className="ck-choices">選択肢（画面のまん中に出る）: {page.choices.join(' ／ ')}</div>}
       </div>
     </section>
   );
