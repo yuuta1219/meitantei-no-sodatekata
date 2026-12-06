@@ -86,7 +86,7 @@ for (const s of SCENES) {
     want.add(f);
     const mp3 = join(OUT, f);
     if (existsSync(mp3)) continue;
-    const v = sceneVoice(l.who);
+    const v = sceneVoice(l);
     const src = mp3.replace('.mp3', '.src');
     if ('el' in v) {
       if (!process.env.ELEVENLABS_API_KEY) { console.log(`とばした（API キーがない）: ${l.who}「${l.text}」`); continue; }

@@ -1,6 +1,6 @@
 import { StrictMode, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { VOICE_CAST } from '../../harness.config.mts';
+import { ELEVEN, VOICE_CAST } from '../../harness.config.mts';
 import { CAST, sampleFile, type CastMember } from './cast';
 import { SCENES, sceneFile, sceneVoice, type Scene } from './scenes';
 import speakers from './speakers.json';
@@ -13,6 +13,8 @@ function Card({ c, play, playing }: { c: CastMember; play: (f: string) => void; 
   const cur = VOICE_CAST[c.name].speaker;
   const voices: (number | string)[] = [...(c.eleven ?? []).map((e) => `el-${e.voiceId}`), cur, ...c.tries.filter((t) => t !== cur)];
   const elName = (v: number | string) => c.eleven?.find((e) => `el-${e.voiceId}` === v)?.name;
+  // ゲームで使っている声。ElevenLabs の人（harness.config.mts の ELEVEN）は、その声。ほかは VOICEVOX の配役
+  const now: number | string = ELEVEN[c.name] ? `el-${ELEVEN[c.name].voiceId}` : cur;
   const [noImg, setNoImg] = useState(false);
   return (
     <article className="cc">
@@ -34,10 +36,10 @@ function Card({ c, play, playing }: { c: CastMember; play: (f: string) => void; 
         </ol>
         <div className="cc-voices">
           {voices.map((v) => (
-            <div key={v} className={`cc-voice${v === cur ? ' now' : ''}`}>
+            <div key={v} className={`cc-voice${v === now ? ' now' : ''}`}>
               <span className="cc-vname">
                 {elName(v) ?? NAMES[v] ?? `#${v}`}
-                {v === cur && <b>いまの声</b>}
+                {v === now && <b>いまの声</b>}
               </span>
               <span className="cc-btns">
                 {c.lines.map((l, i) => {
@@ -72,7 +74,7 @@ function SceneCard({ s, play, playAll, playing }: { s: Scene; play: (f: string) 
       </div>
       <ol className="sc-lines">
         {s.lines.map((l, i) => {
-          const v = sceneVoice(l.who);
+          const v = sceneVoice(l);
           return (
             <li key={i} className={playing === files[i] ? 'on' : ''} onClick={() => play(files[i])}>
               <span className="sc-who">{l.who}</span>
