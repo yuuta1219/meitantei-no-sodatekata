@@ -91,8 +91,8 @@ export function Kamishibai({ pages, onDone, onChoice }: { pages: StoryPage[]; on
   useEffect(() => {
     voiceRef.current?.pause();
     if (!soundOn || isComment) return;
-    if (line.who === '') {
-      const s = sfxFor(line.text);
+    if (line.who === '' || line.sfx) {
+      const s = sfxFor(line.sfx ?? line.text);
       if (s) play(`${SFX_BASE}${s}.mp3`, 0.36);
     }
     const who = line.who === undefined ? 'ナレーション' : line.who;

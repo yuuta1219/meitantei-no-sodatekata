@@ -77,6 +77,10 @@ describe('どの行でどの絵を出すか（紙芝居と確認ページ /check
     expect(stageAt(cg, 0)).toEqual({ img: 'c1/x', bg: undefined, spriteId: undefined, sprites: [] });
     expect(stageAt(cg, 0, { 'c1/x': true })).toEqual({ img: undefined, bg: 'bg/a', spriteId: 'himuro', sprites: [{ id: 'himuro', pos: 'center', speaking: true }] });
   });
+  it('【音】の行は、文としては出さずに、次の行で音を鳴らす', () => {
+    const p = parseScript('# t\n## プロローグ\n--- ページ1\nミナト「全部！」\n【音】ガチャン。\n金庫が閉まった。\n').prologue;
+    expect(p[0].lines).toEqual([{ who: 'ミナト', text: '全部！' }, { who: 'ナレーション', text: '金庫が閉まった。', sfx: 'ガチャン。' }]);
+  });
   it('ページに「立ち絵:」があれば、そのページだけ、その人の立ち絵を別の絵にする（表情ちがい）', () => {
     const p = parseScript('# t\n## プロローグ\n--- ページ1（背景:bg/a / 立ち絵:氷室=himuro-laugh）\nわたしは、笑っていた。\n氷室「やっと」\n雨宮「氷室さん？」\n--- ページ2（背景:bg/a）\n氷室「はい」\n').prologue;
     expect(p[0].sprites).toEqual({ 氷室: 'himuro-laugh' });

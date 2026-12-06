@@ -103,7 +103,6 @@
  "4ad20dc2": "[116,1.1,0,1,\"ぼくは、平気だね\"]",
  "f7723bbd": "[116,1.1,0,1,\"タバコがあれば、だいたい平気なんだよ\"]",
  "fdf7721f": "[\"eleven\",\"A4AyGcPAjb1pHgflyZZp\",\"eleven_v4\",\"「おまたせ！　じゃあ、スマホを出して！」\"]",
- "5748161e": "[\"eleven\",\"QPtBgsg1dxKTQHNpHrHt\",\"eleven_v4\",\"「おい、本当に全部か。仕事の電話が来るんだぞ」\"]",
  "0384e35c": "[\"eleven\",\"5I5dvUIAoHkJi5p41hL1\",\"eleven_v4\",\"[calm, guiding tone] 「夜の配信は、このリビングの大きな画面で見られます」\"]",
  "166acb91": "[\"eleven\",\"5I5dvUIAoHkJi5p41hL1\",\"eleven_v4\",\"[calm, guiding tone] 「2階は、みなさんの控室です。1人にひとへやあります」\"]",
  "150a1b41": "[\"eleven\",\"QPtBgsg1dxKTQHNpHrHt\",\"eleven_v4\",\"「かねのかけどころが、ここだけだな」\"]",
@@ -730,11 +729,12 @@
  "6c3867fc": "[\"eleven\",\"QPtBgsg1dxKTQHNpHrHt\",\"eleven_v4\",\"「学費？　お前、登録者30万人いるんだろ」\"]",
  "df54481b": "[\"eleven\",\"T7yYq3WpB94yAuOXraRi\",\"eleven_v4\",\"「黒田さんでしょうね」\"]",
  "520e4b2f": "[\"eleven\",\"CtUbzbpXB2NakSL8sYID\",\"eleven_v4\",\"「きりゅうさんの占い、見てみたいです。きょうの晩ごはん、当てられますか」\"]",
- "d17a6d8c": "[\"eleven\",\"5I5dvUIAoHkJi5p41hL1\",\"eleven_v4\",\"[calm, explaining] 「やかたの中には、あちこちにカメラがあります。企画の配信用です」\"]",
  "5c0f5d7d": "[116,1.1,0,1,\"3年前の無人島のやつは、初日から、いかだで海に出てたのにね\"]",
  "37528d6f": "[\"eleven\",\"A4AyGcPAjb1pHgflyZZp\",\"eleven_v4\",\"「しずんだけどね。よく見てるね」\"]",
  "b998911c": "[\"eleven\",\"CtUbzbpXB2NakSL8sYID\",\"eleven_v4\",\"「さっきから、ずっと立ってますよね。席、変わりましょうか？」\"]",
  "b6ecdba1": "[60,1.05,0,1,\"……それ、ノートに書いてもいいですか\"]",
  "87ea519a": "[\"eleven\",\"5I5dvUIAoHkJi5p41hL1\",\"eleven_v4\",\"[shaken, barely audible, forcing composure] 「……いえ。お構いなく」\"]",
- "7b91f652": "[\"eleven\",\"T7yYq3WpB94yAuOXraRi\",\"eleven_v4\",\"「……黒田さん。時計をチラチラ確認していると説得力ありませんよ」\"]"
+ "7b91f652": "[\"eleven\",\"T7yYq3WpB94yAuOXraRi\",\"eleven_v4\",\"「……黒田さん。時計をチラチラ確認していると説得力ありませんよ」\"]",
+ "88a3bf5b": "[\"eleven\",\"QPtBgsg1dxKTQHNpHrHt\",\"eleven_v4\",\"「おい、本当に3台全部か。仕事の電話が来るんだぞ」\"]",
+ "df315de4": "[\"eleven\",\"5I5dvUIAoHkJi5p41hL1\",\"eleven_v4\",\"[calm, explaining] 「やかたの中には、あちこちにカメラがあります。企画の記録用です」\"]"
 }

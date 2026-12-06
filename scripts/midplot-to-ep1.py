@@ -71,7 +71,7 @@ def check(pages, label):
         for l in p:
             if l.startswith('【'):
                 # 【選択】は、選択肢（書き方は仮。ゲームでは、まだ地の文として出るだけ）
-                assert l.startswith('【中央】') or l.startswith('【効果音】') or l.startswith('【選択】'), (label, i, l)
+                assert l.startswith('【中央】') or l.startswith('【効果音】') or l.startswith('【選択】') or l.startswith('【音】'), (label, i, l)
             elif '「' in l and l.index('「') > 0 and l.rfind('」') > l.index('「'):
                 if not l.rstrip().endswith('」'): print(f'★地の文の中にカギかっこ（セリフと読まれる）: {label} ページ{i}: {l}')
                 elif l[:l.index('「')] not in NAMES: print(f'★知らない名前: {label} ページ{i}: {l}')
@@ -99,10 +99,13 @@ def render(pages, BG, CG, SCENE_CG, SPECIAL, label, heads=None, sprites=None):
             if fx: meta.append(f'演出:{fx}')
             for key, v in (sprites or {}).items():
                 if key in txt: meta.append(f'立ち絵:{v}'); used.add(key)
-        out.append(f'--- ページ{i}' + (f'（{" / ".join(meta)}）' if meta else '')); out += p; out.append('')
+        out.append(f'--- ページ{i}' + (f'（{" / ".join(meta)}）' if meta else '')); out += [('【音】' + l) if l in SOUND_ONLY else l for l in p]; out.append('')
     miss = [k for k in [x[0] for x in BG + CG] + list(SPECIAL) + list(sprites or {}) if k not in used]
     print(f'{label}: {len(pages)}ページ／目印が見つからなかったもの: {miss}')
     return out
+
+# 文は出さずに、音だけ鳴らす行（12/7 本人: 金庫の「ガチャン。」は、音は鳴らしたいが、文には出さない）
+SOUND_ONLY = {'ガチャン。'}
 
 # ---------- プロローグ: （目印, 背景, 色）
 P_BG = [('島の桟橋に', 'bg/pier', None), ('館の玄関を入ると', 'bg/hall', None), ('リビングで待ってて', 'bg/living', None),

@@ -17,6 +17,7 @@
  *   名前「（ささやき）」    ← （ ）で始まると心の声
  *   【中央】文字            ← 画面の真ん中に出る（全部が【中央】のページは話タイトルの扱い）
  *   【効果音】カチッ。      ← 名前なしで出る
+ *   【音】ガチャン。        ← 文は出さずに、音だけ鳴らす（次の行を出すときに鳴る）
  *   【選択】自供する        ← 選択肢。そのページを最後まで読むと、画面のまん中にボタンでならぶ（地の文としては出さない）
  *   カギかっこの無い行      ← ナレーション
  */
@@ -25,6 +26,8 @@ export interface StoryLine {
   /** 話す人。undefined = 【中央】、'' = 【効果音】 */
   who?: string;
   text: string;
+  /** この行を出すときに、いっしょに鳴らす音（【音】の行の言葉。文としては出さない） */
+  sfx?: string;
 }
 export interface StoryPage {
   /** 一枚絵（画面いっぱいに出す。印象的な場面だけ） */
@@ -94,6 +97,7 @@ export function parseScript(text: string): ParsedScript {
   const out: ParsedScript = { title: '', subtitle: '', prologue: [], chapters: [] };
   let target: StoryPage[] | null = null;
   let page: StoryPage | null = null;
+  let pendingSfx: string | undefined;
   const finishPage = () => {
     if (page && target && page.lines.length) {
       if (page.lines.every((l) => l.who === undefined) && page.tone === 'black') page.title = true;
@@ -130,9 +134,15 @@ export function parseScript(text: string): ParsedScript {
       page = { ...parseMeta(m[1] ?? ''), lines: [] };
     } else if (page && line.startsWith('【選択】')) {
       ((page as StoryPage).choices ??= []).push(line.slice(4).trim());
+    } else if (page && line.startsWith('【音】')) {
+      pendingSfx = line.slice(3).trim();
     } else if (page) {
       const l = parseLine(line);
-      if (l) (page as StoryPage).lines.push(l);
+      if (l) {
+        if (pendingSfx) l.sfx = pendingSfx;
+        pendingSfx = undefined;
+        (page as StoryPage).lines.push(l);
+      }
     }
   }
   finishPage();
