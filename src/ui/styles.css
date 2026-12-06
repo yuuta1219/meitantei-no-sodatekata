@@ -419,3 +419,23 @@ button:disabled { cursor: not-allowed; opacity: 0.4; }
   .hub-log-narr, .hub-log-sfx { padding-left: 0; }
   .hub-panel { padding: 18px 16px; }
 }
+
+/* ============ リビングの画面: 後半戦（決定的な手がかり・真の探偵・まかせる相手）。12/7 に足した */
+/* 決定的な手がかりは、深紅のふちと、右上のひし形で見分ける */
+.hub-item.key .hub-item-pic { position: relative; border-color: rgba(224, 86, 108, 0.85); box-shadow: 0 0 12px rgba(192, 57, 79, 0.45), 0 4px 12px rgba(0, 0, 0, 0.5); }
+.hub-item.key .hub-item-pic::after { content: ''; position: absolute; right: 3px; top: 3px; width: 7px; height: 7px; transform: rotate(45deg); background: #c0394f; border: 1px solid #f3e0b0; box-shadow: 0 0 8px rgba(192, 57, 79, 0.9); }
+.hub-item.key .hub-item-name { color: #f3c9cf; }
+/* 手がかりが9つ: さらに小さくして、1列にならべる */
+.hub-tray.full .hub-item { width: clamp(46px, 6.3vw, 76px); }
+.hub-tray.full .hub-tray-items { gap: clamp(6px, 1.1vw, 12px); }
+/* 真の探偵（決定的な手がかりが当たった人）: 名前の札を金にして、金のひし形を1つ足す */
+.hub-spot.final .hub-name { border-color: #ecd39a; color: #fff; box-shadow: 0 0 18px rgba(217, 181, 106, 0.55), 0 4px 14px rgba(0, 0, 0, 0.5); }
+.hub-pips.final { color: #ecd39a; text-shadow: 0 0 8px rgba(217, 181, 106, 0.9); }
+/* まかせる相手をえらぶボタンは、たてにならべる */
+.hub-actions.hub-truths { flex-direction: column; align-items: center; }
+.hub-truths .hub-btn { min-width: min(280px, 100%); }
+@media (max-width: 640px) {
+  /* 9つは、5つと4つの2段にする */
+  .hub-tray.full .hub-tray-items { display: grid; grid-template-columns: repeat(5, auto); gap: 6px; }
+  .hub-tray.full .hub-item { width: 42px; }
+}
