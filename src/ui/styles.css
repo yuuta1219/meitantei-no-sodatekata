@@ -169,3 +169,99 @@ button:disabled { cursor: not-allowed; opacity: 0.4; }
 .td-title { font-family: 'Noto Serif JP', serif; font-weight: 900; color: #fff; font-size: clamp(2rem, 7.2vw, 5rem); letter-spacing: 0.12em; }
 .td-hint { margin-top: 32px; color: rgba(255, 255, 255, 0.35); font-size: 0.8rem; letter-spacing: 0.3em; animation: ks-blink 1.6s ease-in-out infinite; }
 .nobr { display: inline-block; white-space: nowrap; }
+
+/* ============ リビングの画面（育てるパートの土台。src/ui/Hub.tsx） */
+.hub { position: fixed; inset: 0; z-index: 60; background: #05040a; overflow: hidden; user-select: none; animation: ks-in 0.6s ease-out; --hub-gold: #d9b56a; --hub-gold-dim: rgba(217, 181, 106, 0.45); }
+.hub button { border-radius: 0; }
+.hub-scroll { position: absolute; inset: 0; overflow: hidden; }
+/* 絵（3:2）を、画面いっぱいに出す（はみ出したぶんは切る）。人を押す場所は、絵に対する % で置くので、絵と同じ大きさの箱の中に入れる */
+/* 上下にはみ出すとき（横長の画面）は、上を多めに残す（上 15%・下 85% を切る）。立っている人の頭と名前の札が、上の帯にかくれないように */
+.hub-stage { position: absolute; left: 50%; top: 0; width: max(100vw, 150vh); height: max(66.667vw, 100vh); transform: translate(-50%, calc((100vh - 100%) * 0.15)); }
+.hub-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: saturate(0.92) brightness(0.9); pointer-events: none; }
+/* 上と下を少し暗くして、帯と文字を読みやすくする */
+.hub-stage::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to bottom, rgba(5, 4, 10, 0.75) 0%, transparent 22%, transparent 62%, rgba(5, 4, 10, 0.8) 100%); }
+/* 話しているあいだは、相手のまわりだけ明るく残す */
+.hub-shade { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.35s ease; background: radial-gradient(ellipse 20% 44% at var(--sx, 50%) var(--sy, 50%), rgba(5, 4, 10, 0) 0%, rgba(5, 4, 10, 0) 55%, rgba(5, 4, 10, 0.74) 100%); }
+.hub.talking .hub-shade { opacity: 1; }
+
+/* 人を押す場所。ふだんは名前の札だけ。重ねると、その人がほんのり光る */
+.hub-spot { position: absolute; padding: 0; border: 0; background: none; border-radius: 18px !important; cursor: pointer; transition: background 0.25s ease, box-shadow 0.25s ease; -webkit-tap-highlight-color: transparent; }
+.hub-spot:hover, .hub-spot:focus-visible { outline: none; background: radial-gradient(ellipse at 50% 42%, rgba(255, 236, 190, 0.2), rgba(255, 236, 190, 0) 72%); box-shadow: inset 0 0 0 1px rgba(217, 181, 106, 0.35), 0 0 46px rgba(217, 181, 106, 0.16); }
+.hub-name { position: absolute; left: 50%; top: -6px; transform: translate(-50%, -100%); display: inline-flex; align-items: center; gap: 8px; padding: 3px 12px 4px; white-space: nowrap; font-family: 'Noto Serif JP', serif; font-size: clamp(0.72rem, 1.5vw, 0.92rem); letter-spacing: 0.18em; color: #f3e6c4; background: linear-gradient(180deg, rgba(30, 22, 40, 0.9), rgba(12, 9, 20, 0.9)); border: 1px solid var(--hub-gold-dim); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5); animation: hub-float 3.2s ease-in-out infinite alternate; transition: opacity 0.25s ease, border-color 0.25s ease, color 0.25s ease; }
+.hub-name::before, .hub-name::after { content: ''; width: 5px; height: 5px; transform: rotate(45deg); background: var(--hub-gold); opacity: 0.85; }
+.hub-spot:hover .hub-name, .hub-spot:focus-visible .hub-name { border-color: var(--hub-gold); color: #fff; }
+.hub.talking .hub-spot { pointer-events: none; }
+.hub.talking .hub-spot:not(.on) .hub-name { opacity: 0; }
+@keyframes hub-float { from { margin-top: 0; } to { margin-top: -5px; } }
+
+/* 上の帯: 場所の名前／手持ちの手がかり／地図とログ */
+.hub-head { position: absolute; left: 0; right: 0; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 10px 18px; padding: calc(10px + env(safe-area-inset-top)) 18px 16px; background: linear-gradient(to bottom, rgba(8, 6, 14, 0.94) 0%, rgba(8, 6, 14, 0.7) 62%, rgba(8, 6, 14, 0) 100%); }
+.hub-head::after { content: ''; position: absolute; left: 18px; right: 18px; bottom: 9px; height: 1px; background: linear-gradient(90deg, transparent, var(--hub-gold-dim) 18%, var(--hub-gold-dim) 82%, transparent); }
+.hub-place { display: flex; align-items: center; gap: 10px; font-family: 'Noto Serif JP', serif; font-size: clamp(0.95rem, 2vw, 1.15rem); letter-spacing: 0.32em; color: #f3e6c4; text-shadow: 0 0 14px rgba(217, 181, 106, 0.35); }
+.hub-place i { width: 9px; height: 9px; transform: rotate(45deg); border: 1px solid var(--hub-gold); background: rgba(192, 57, 79, 0.85); box-shadow: 0 0 10px rgba(192, 57, 79, 0.7); }
+.hub-items { display: flex; align-items: center; gap: 8px; }
+.hub-items small { margin-right: 4px; font-size: 0.68rem; letter-spacing: 0.3em; color: rgba(243, 230, 196, 0.7); }
+.hub-item { position: relative; width: 58px; height: 42px; padding: 0; overflow: hidden; background: #0d0a16; border: 1px solid var(--hub-gold-dim); box-shadow: 0 0 0 3px rgba(8, 6, 14, 0.85), 0 0 0 4px rgba(217, 181, 106, 0.2), 0 6px 14px rgba(0, 0, 0, 0.5); transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease; }
+.hub-item img { width: 100%; height: 100%; object-fit: cover; filter: brightness(1.15); transition: filter 0.18s ease; }
+.hub-item:hover, .hub-item:focus-visible { outline: none; transform: translateY(-2px); border-color: var(--hub-gold); box-shadow: 0 0 0 3px rgba(8, 6, 14, 0.85), 0 0 0 4px rgba(217, 181, 106, 0.55), 0 0 18px rgba(217, 181, 106, 0.35); }
+.hub-item:hover img, .hub-item:focus-visible img { filter: brightness(1.35); }
+.hub-tools { display: flex; gap: 8px; }
+.hub-tools button { display: inline-flex; align-items: center; gap: 7px; padding: 7px 14px 7px 11px; font-family: 'Noto Serif JP', serif; font-size: 0.86rem; letter-spacing: 0.2em; color: #f3e6c4; background: linear-gradient(180deg, rgba(40, 30, 52, 0.9), rgba(16, 12, 26, 0.9)); border: 1px solid var(--hub-gold-dim); box-shadow: inset 0 0 0 2px rgba(8, 6, 14, 0.7), 0 4px 12px rgba(0, 0, 0, 0.45); transition: border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease; }
+.hub-tools button:hover, .hub-tools button:focus-visible { outline: none; color: #fff; border-color: var(--hub-gold); box-shadow: inset 0 0 0 2px rgba(8, 6, 14, 0.7), 0 0 16px rgba(217, 181, 106, 0.3); }
+.hub-tools svg { color: var(--hub-gold); }
+
+.hub-tip { position: absolute; left: 50%; bottom: calc(26px + env(safe-area-inset-bottom)); transform: translateX(-50%); padding: 6px 22px; font-family: 'Noto Serif JP', serif; font-size: 0.86rem; letter-spacing: 0.3em; color: rgba(243, 230, 196, 0.85); white-space: nowrap; border-top: 1px solid var(--hub-gold-dim); border-bottom: 1px solid var(--hub-gold-dim); background: linear-gradient(90deg, rgba(8, 6, 14, 0), rgba(8, 6, 14, 0.72) 22%, rgba(8, 6, 14, 0.72) 78%, rgba(8, 6, 14, 0)); pointer-events: none; animation: ks-blink 2.4s ease-in-out infinite; }
+.hub-talk { position: absolute; inset: 0; z-index: 1; cursor: pointer; }
+.hub-talk .ks-box { animation: ks-in 0.2s ease-out; }
+
+/* 地図・ログ・手がかりの説明の箱。金の細い二重わくと、四すみの飾り */
+.hub-veil { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 20px 16px; background: rgba(4, 3, 8, 0.74); backdrop-filter: blur(5px); animation: ks-in 0.2s ease-out; }
+.hub-panel { position: relative; display: flex; flex-direction: column; width: min(560px, 100%); max-height: min(88vh, 760px); padding: 22px 24px 22px; background: linear-gradient(180deg, rgba(30, 23, 42, 0.98), rgba(13, 10, 21, 0.98)); border: 1px solid rgba(217, 181, 106, 0.6); outline: 1px solid rgba(217, 181, 106, 0.2); outline-offset: 5px; box-shadow: 0 24px 80px rgba(0, 0, 0, 0.75), inset 0 0 60px rgba(192, 57, 79, 0.06); animation: hub-pop 0.22s ease-out; }
+.hub-panel.wide { width: min(980px, 100%); }
+@keyframes hub-pop { from { opacity: 0; transform: translateY(10px) scale(0.985); } to { opacity: 1; transform: none; } }
+.hub-corner { position: absolute; width: 12px; height: 12px; transform: rotate(45deg); background: #1a1426; border: 1px solid var(--hub-gold); }
+.hub-corner.tl { left: -7px; top: -7px; } .hub-corner.tr { right: -7px; top: -7px; } .hub-corner.bl { left: -7px; bottom: -7px; } .hub-corner.br { right: -7px; bottom: -7px; }
+.hub-panel-head { position: relative; flex: none; text-align: center; padding: 0 34px 14px; margin-bottom: 16px; }
+.hub-panel-head small { display: block; margin-bottom: 4px; font-size: 0.66rem; letter-spacing: 0.5em; text-indent: 0.5em; color: var(--hub-gold); }
+.hub-panel-head h2 { margin: 0; font-family: 'Noto Serif JP', serif; font-size: clamp(1.05rem, 2.6vw, 1.35rem); letter-spacing: 0.16em; color: #f6efe0; }
+.hub-panel-head::after { content: ''; position: absolute; left: 12%; right: 12%; bottom: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--hub-gold-dim), transparent); }
+.hub-close { position: absolute; right: -8px; top: -8px; width: 34px; height: 34px; padding: 0; font-size: 1.3rem; line-height: 1; color: rgba(243, 230, 196, 0.75); background: none; border: 0; }
+.hub-close:hover { color: #fff; }
+.hub-item-img { flex: none; aspect-ratio: 16 / 9; overflow: hidden; border: 1px solid rgba(217, 181, 106, 0.4); box-shadow: 0 0 0 4px rgba(8, 6, 14, 0.8), 0 0 0 5px rgba(217, 181, 106, 0.15); }
+.hub-item-img img { width: 100%; height: 100%; object-fit: cover; }
+.hub-item-text { margin: 18px 0 0; text-align: center; white-space: pre-line; line-height: 2; font-size: clamp(0.92rem, 2.2vw, 1.02rem); color: #e9e2f2; }
+.hub-tabs { flex: none; display: flex; justify-content: center; gap: 8px; margin-bottom: 14px; }
+.hub-tabs button { min-width: 78px; padding: 6px 14px; font-family: 'Noto Serif JP', serif; font-size: 0.88rem; letter-spacing: 0.2em; color: rgba(243, 230, 196, 0.7); background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(217, 181, 106, 0.25); }
+.hub-tabs button.on { color: #1a1426; background: linear-gradient(180deg, #ecd39a, #c79d55); border-color: #ecd39a; font-weight: 700; }
+.hub-map { flex: 1; min-height: 0; display: grid; place-items: center; }
+.hub-map img { max-width: 100%; max-height: min(62vh, 560px); object-fit: contain; border: 1px solid rgba(217, 181, 106, 0.35); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); animation: ks-in 0.25s ease-out; }
+.hub-log { flex: 1; min-height: 0; overflow-y: auto; padding: 0 8px 4px 2px; font-size: 0.92rem; line-height: 1.85; user-select: text; scrollbar-width: thin; scrollbar-color: rgba(217, 181, 106, 0.4) transparent; }
+.hub-log h3 { display: flex; align-items: center; gap: 12px; margin: 18px 0 10px; font-family: 'Noto Serif JP', serif; font-size: 0.9rem; letter-spacing: 0.3em; color: var(--hub-gold); }
+.hub-log h3::before, .hub-log h3::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--hub-gold-dim)); }
+.hub-log h3::after { background: linear-gradient(90deg, var(--hub-gold-dim), transparent); }
+.hub-log-line { display: grid; grid-template-columns: 5.2em 1fr; gap: 0 10px; }
+.hub-log-line b { color: var(--hub-gold); font-weight: 700; text-align: right; }
+.hub-log-line.comment, .hub-log-line.comment b { color: var(--muted); font-weight: 400; }
+.hub-log-narr { padding-left: calc(5.2em + 10px); color: #bdb5cf; }
+.hub-log-center { margin: 12px 0 6px; text-align: center; font-size: 0.8rem; letter-spacing: 0.3em; color: var(--muted); }
+.hub-log-sfx { padding-left: calc(5.2em + 10px); color: #ffd8a8; font-weight: 700; letter-spacing: 0.1em; }
+
+/* たて長の画面: 絵が横にはみ出すので、横に動かして見る。帯は2段にする */
+@media (max-aspect-ratio: 3/2) {
+  .hub-scroll { overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .hub-scroll::-webkit-scrollbar { display: none; }
+  .hub-stage { position: relative; left: 0; top: 0; transform: none; width: 150vh; height: 100vh; }
+}
+@supports (height: 100dvh) {
+  .hub-stage { width: max(100vw, 150dvh); height: max(66.667vw, 100dvh); transform: translate(-50%, calc((100dvh - 100%) * 0.15)); }
+  @media (max-aspect-ratio: 3/2) { .hub-stage { width: 150dvh; height: 100dvh; transform: none; } }
+}
+@media (max-width: 640px) {
+  .hub-head { flex-wrap: wrap; padding-left: 12px; padding-right: 12px; }
+  .hub-items { order: 3; width: 100%; justify-content: center; }
+  .hub-tools button span { display: none; }
+  .hub-tools button { padding: 8px 10px; }
+  .hub-log-line { grid-template-columns: 4.2em 1fr; }
+  .hub-log-narr, .hub-log-sfx { padding-left: 0; }
+  .hub-panel { padding: 18px 16px; }
+}

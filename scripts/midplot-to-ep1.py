@@ -51,6 +51,7 @@ def call(name, args):
     return txt
 
 # ---------- 本文を読む
+STARTS = {}
 def load(chapter_key):
     """目次から、章の名前が chapter_key で始まる章の話を、順番に全部読む"""
     toc = call('list_chapters', {'plot_id': PLOT})
@@ -58,6 +59,7 @@ def load(chapter_key):
     if not m: sys.exit(f'章が見つからない: {chapter_key}')
     pages = []
     for title, eid in re.findall(r'第\d+話「([^」]+)」.*?episode_id=([0-9a-f-]+)', m.group(1)):
+        STARTS.setdefault(chapter_key, {})[len(pages)] = title  # この話が、何ページ目から始まるか
         r = call('read_episode', {'episode_id': eid}); body = r[r.index('--- ページ'):]
         for blk in re.split(r'^--- ページ[^\n]*\n', body, flags=re.M)[1:]:
             pages.append([l for l in blk.strip('\n').split('\n') if l.strip()])
@@ -74,9 +76,11 @@ def check(pages, label):
                 if not l.rstrip().endswith('」'): print(f'★地の文の中にカギかっこ（セリフと読まれる）: {label} ページ{i}: {l}')
                 elif l[:l.index('「')] not in NAMES: print(f'★知らない名前: {label} ページ{i}: {l}')
 
-def render(pages, BG, CG, SCENE_CG, SPECIAL, label):
+def render(pages, BG, CG, SCENE_CG, SPECIAL, label, heads=None):
+    """heads = {何ページ目（0から）: 見出しの行}。そのページの前に、チャプターの見出しを入れる（2章を話ごとに分けるため）"""
     used = set(); bg = tone = scene_cg = None; out = []
     for i, p in enumerate(pages, 1):
+        if heads and (i - 1) in heads: out += [heads[i - 1]]
         txt = '\n'.join(p); meta = []
         for key, b, t in BG:  # 場面が変わるページ。次の目印まで、同じ背景と色が続く
             if key in txt: bg, tone = b, t; used.add(key); scene_cg = SCENE_CG.get(key)
@@ -157,6 +161,9 @@ pro, c1, c2 = load('プロローグ'), load('1章'), load('2章')
 check(pro, 'プロローグ'); check(c1, '1章'); check(c2, '2章')
 out = ['# プロローグ「スマホ断ちの島」', '', '## プロローグ'] + render(pro, P_BG, P_CG, P_SCENE_CG, P_SP, 'プロローグ')
 out += ['## チャプター1「1章」'] + render(c1, C_BG, C_CG, {}, C_SP, '1章')
-out += ['', '## チャプター2「2章」'] + render(c2, C2_BG, C2_CG, {}, C2_SP, '2章')
+# 2章は、midplot の話ごとに、チャプターを分ける（ゲームが「カフェ」のあとにリビングの画面をはさむため）。ページの番号は、2章の通し
+C2_NAME = {'【分岐】自供する（狂人END）': '自供する'}
+heads = {at: f'## チャプター{n}「2章 {C2_NAME.get(title, title)}」' for n, (at, title) in enumerate(sorted(STARTS['2章'].items()), 2)}
+out += [''] + render(c2, C2_BG, C2_CG, {}, C2_SP, '2章', heads)
 open(OUT, 'w', encoding='utf-8').write('\n'.join(out).rstrip('\n') + '\n')
 print('書いた:', OUT)

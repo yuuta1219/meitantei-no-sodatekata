@@ -1,16 +1,24 @@
 /**
  * 画面の流れ:
- *   タイトル → プロローグ（紙芝居）→ 1章（紙芝居）→ タイトルが出る → 遊び方 → [1時間ごとの場面（紙芝居）→ 調査] ×9 → エンディング（紙芝居）→ タイトル
+ *   タイトル → プロローグ（紙芝居）→ 1章（紙芝居）→ タイトルが出る → 2章の頭の回想（カフェ）→ リビングの画面（育てるパートの土台。12/6 から）
+ *   前の形（遊び方 → [1時間ごとの場面 → 調査] ×9 → エンディング）は、コードは残してあるが、流れからは外した（タイトルの「あの夜へ」と、開発用の __dev.go('howto') で入れる）
  * 進み具合（周回数・見たエンディング）は localStorage に残す。
  */
 import { useEffect, useState } from 'react';
 import { Kamishibai } from '../story/Kamishibai';
-import { CHAPTER1, ENDINGS, HOWTO, NIGHT, PROLOGUE } from '../story';
+import { CAFE, CHAPTER1, ENDINGS, HOWTO, NIGHT, PROLOGUE } from '../story';
 import { ENDING_CHAPTER, ending, newGame, type Ending, type GameState } from '../game/mystery';
+import { Hub } from './Hub';
 import { Investigate } from './Investigate';
 import { TitleDrop, TitleText } from './TitleDrop';
 
-type Screen = 'title' | 'prologue' | 'chapter1' | 'titledrop' | 'howto' | 'night' | 'turn' | 'ending';
+type Screen = 'title' | 'prologue' | 'chapter1' | 'titledrop' | 'cafe' | 'hub' | 'howto' | 'night' | 'turn' | 'ending';
+/** リビングの画面の「ログ」に出す、これまでに読んだ話 */
+const HUB_LOG = [
+  { name: 'プロローグ', pages: PROLOGUE },
+  { name: '1章', pages: CHAPTER1 },
+  { name: '2章', pages: CAFE },
+];
 const SAVE_KEY = 'smaho.progress';
 const ENDING_NAME: Record<Ending, string> = { kamishiro: '雨宮の答え', kiryu: '霧生の答え', tsukishiro: '月城の答え', true: 'TRUE END　三人の答え', bad: 'BAD END' };
 
@@ -72,7 +80,9 @@ export function App() {
 
   if (screen === 'prologue') return <Kamishibai key="prologue" pages={PROLOGUE} onDone={() => setScreen(CHAPTER1.length ? 'chapter1' : 'titledrop')} />;
   if (screen === 'chapter1') return <Kamishibai key="chapter1" pages={CHAPTER1} onDone={() => setScreen('titledrop')} />;
-  if (screen === 'titledrop') return <TitleDrop onDone={() => setScreen('howto')} />;
+  if (screen === 'titledrop') return <TitleDrop onDone={() => setScreen(CAFE.length ? 'cafe' : 'hub')} />;
+  if (screen === 'cafe') return <Kamishibai key="cafe" pages={CAFE} onDone={() => setScreen('hub')} />;
+  if (screen === 'hub') return <Hub log={HUB_LOG} />;
   if (screen === 'howto') return <Kamishibai pages={HOWTO} onDone={() => setScreen('night')} />;
   if (screen === 'night') return <Kamishibai key={`n${hour}`} pages={NIGHT[hour]} onDone={() => setScreen('turn')} />;
   if (screen === 'turn')
