@@ -43,6 +43,12 @@ export const CAST: CastMember[] = [
     look: '灰色のオールバック、太い眉、紫の三つぞろいのスーツ、金の腕時計、襟に議員バッジ',
     lines: ['おい今、炎上って言いかけただろ', 'まあいい。昔の話だ。いまは国民のために働いてるんでな', 'おい！　誰か！　オレじゃねえって言ってんだろ！'],
     tries: [99, 13, 21],
+    // ElevenLabs の候補（声のライブラリから、みこが説明文で選んだ案。本人が聞いて決める）
+    eleven: [
+      { voiceId: 'YkUoVuNq2782tso28g8Q', name: 'ElevenLabs: PiropiroRX（50代・しゃがれ声）' },
+      { voiceId: '2UGDsJpBJAiAlF0jQQ7x', name: 'ElevenLabs: Henry（40代・悪役の低い声）' },
+      { voiceId: 'QPtBgsg1dxKTQHNpHrHt', name: 'ElevenLabs: odanobuVT（悪ガキっぽいおじさん）' },
+    ],
   },
   {
     id: 'tsukishiro', name: '月城', kana: 'つきしろ', profile: '28歳／??性／暴露系インフルエンサー', role: '育てる三人（本当はホワイ型）',
@@ -55,6 +61,12 @@ export const CAST: CastMember[] = [
     look: '茶色のぼさぼさ髪に、白い笑い顔の仮面（ぜったいに外さない）。黄緑のつなぎに大きな赤い蝶ネクタイ、スライムのしみ',
     lines: ['雨宮です！　実験の動画をやってます。船酔いはもう治りました。よろしくお願いします！', '……外しません。ぜったいに', '……ほんとに、黒田さんなんですかね'],
     tries: [100, 12, 73, 11],
+    // ElevenLabs の候補（声のライブラリから、みこが説明文で選んだ案。本人が聞いて決める）
+    eleven: [
+      { voiceId: 'lfG6BR3yQRoBrnUm4Z8N', name: 'ElevenLabs: Minto（明るい・高め）' },
+      { voiceId: 'CtUbzbpXB2NakSL8sYID', name: 'ElevenLabs: Akira（明るい・親しみやすい）' },
+      { voiceId: 'XyteuzpsRwhuNEnFiQlX', name: 'ElevenLabs: Nagi（元気・はきはき）' },
+    ],
   },
   {
     id: 'kiryu', name: '霧生', kana: 'きりゅう', profile: '37歳／女性／占い系インフルエンサー（元マジシャン）', role: '育てる三人（本当はハウ型）',
