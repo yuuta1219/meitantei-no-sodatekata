@@ -1,15 +1,16 @@
 /**
- * リビングの画面（「育てなきゃ」のあと。育てるパートの前半戦）。
+ * リビングの画面（「育てなきゃ」のあと。育てるパートの前半戦と、ミッドポイントのあとの後半戦）。
  * - リビングに、やにかわ・月城・霧生・雨宮の4人がいる。人を押すと、短い雑談をする（ターンは使わない）
  * - 上の帯: 場所の名前。左上: 針の時計と、のこりの時間。下の帯: 手持ちの手がかり（押すと、絵つきの説明）、地図、これまでの会話のログ
  * - 手がかりを渡す（12/7 本人: アイテムから始める形）:
  *     手がかりを押す → 説明の箱の「だれかに渡す」→ 相手をえらぶ → 確かめる → ターンを1つ使って、会話
  *   決まり（当たり・外れ・ターン）は src/game/raise.ts。渡したあとの会話は、まだ仮（src/game/hub.ts）
- * ミッドポイントのあと（後半戦）は、まだ無い。
+ * - 後半戦（raise.mid）: 入りのセリフのあと、決定的な手がかり3つがふえる。そろっている人に、得意の合う決定的な手がかりを渡すと、
+ *   その人が真の探偵になる。1人以上いれば「真実を、まかせる」が出て、まかせる相手をえらぶ → エンディング（onEnding）
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { HUB_ALL, HUB_HIT, HUB_ITEMS, HUB_MAPS, HUB_MISS, HUB_PEOPLE, type HubItem } from '../game/hub';
-import { TURNS, anyHit, canGive, clock, give, hand, newRaise, ready, type RaiseState } from '../game/raise';
+import { HUB_ALL, HUB_FINAL, HUB_HIT, HUB_ITEMS, HUB_MAPS, HUB_MISS, HUB_NEAR, HUB_PEOPLE, HUB_SECOND_START, type HubItem } from '../game/hub';
+import { TURNS, anyHit, canEnd, canGive, clock, give, hand, mustEnd, newRaise, ready, truthChoices, type RaiseState, type Truth } from '../game/raise';
 import type { StoryLine, StoryPage } from '../story/script';
 import { GameFrame, IconLog, LogLine, Panel } from './Frame';
 
@@ -21,7 +22,7 @@ export interface LogSection {
   name: string;
   pages: StoryPage[];
 }
-type Modal = { kind: 'map' } | { kind: 'log' } | { kind: 'item'; item: HubItem } | { kind: 'confirm'; item: HubItem; person: string } | { kind: 'midpoint' } | null;
+type Modal = { kind: 'map' } | { kind: 'log' } | { kind: 'item'; item: HubItem } | { kind: 'confirm'; item: HubItem; person: string } | { kind: 'midpoint' } | { kind: 'truth' } | null;
 
 function IconMap() {
   return (
@@ -72,7 +73,7 @@ function HubClock({ turn }: { turn: number }) {
   );
 }
 
-export function Hub({ log, raise, setRaise, onMidpoint }: { log: LogSection[]; raise: RaiseState; setRaise: (s: RaiseState) => void; onMidpoint: () => void }) {
+export function Hub({ log, raise, setRaise, onMidpoint, onEnding }: { log: LogSection[]; raise: RaiseState; setRaise: (s: RaiseState) => void; onMidpoint: () => void; onEnding: (t: Truth) => void }) {
   /** いま出している会話（雑談か、手がかりを渡したあとの会話）。id = 明るく残す相手 */
   const [talk, setTalk] = useState<{ id: string; lines: StoryLine[]; line: number } | null>(null);
   /** 人ごとに、次に出す雑談の番号 */
@@ -115,15 +116,21 @@ export function Hub({ log, raise, setRaise, onMidpoint }: { log: LogSection[]; r
 
   const items = hand(raise, HUB_ITEMS);
   const readyNow = ready(raise);
-  const playing = !raise.over && !raise.mid;
+  const playing = !raise.over;
+  /** 前半戦で、だれかの手がかりがそろった（ミッドポイントへ進む選択肢を出す） */
+  const toMidpoint = !raise.mid && readyNow.length > 0;
+  /** 後半戦で、真の探偵が1人以上いる（まかせる相手をえらべる） */
+  const toTruth = canEnd(raise);
+  /** ターンが尽きた。まかせる相手を、えらぶしかない */
+  const forcedTruth = mustEnd(raise);
   const person = talk ? HUB_PEOPLE.find((p) => p.id === talk.id)! : null;
   const line = talk ? talk.lines[talk.line] : null;
 
   /** たて長の画面では、相手が見えるところまで、絵を動かす */
   const lookAt = (id: string) => {
-    const p = HUB_PEOPLE.find((x) => x.id === id)!;
+    const p = HUB_PEOPLE.find((x) => x.id === id);
     const el = scroll.current;
-    if (el && el.scrollWidth > el.clientWidth) {
+    if (p && el && el.scrollWidth > el.clientWidth) {
       const center = ((p.box[0] + p.box[2] / 2) / 100) * el.scrollWidth;
       el.scrollTo({ left: center - el.clientWidth / 2, behavior: 'smooth' });
     }
@@ -149,13 +156,15 @@ export function Hub({ log, raise, setRaise, onMidpoint }: { log: LogSection[]; r
   const handOver = (item: HubItem, id: string) => {
     const p = HUB_PEOPLE.find((x) => x.id === id)!;
     const { state, result } = give(raise, item, id);
-    const news: string[] = [result === 'hit' ? `${p.name}の推理が、進んだ` : result === 'all' ? '1時間、たった' : '何も、起きなかった'];
+    const news: string[] = [
+      result === 'hit' ? `${p.name}の推理が、進んだ` : result === 'final' ? `${p.name}が、答えにたどりついた` : result === 'near' ? 'あと少しで、届きそうだった' : result === 'all' ? '1時間、たった' : '何も、起きなかった',
+    ];
     if (!anyHit(raise) && anyHit(state)) news.push('あたらしい手がかりが、3つふえた');
     if (ready(state).length > ready(raise).length) news.push(`${p.name}の手がかりが、そろった`);
     pending.current = { state, notice: news };
     setModal(null);
     setGiving(null);
-    say(id, result === 'hit' ? HUB_HIT[item.id] : result === 'all' ? HUB_ALL : HUB_MISS[id]);
+    say(id, result === 'hit' ? HUB_HIT[item.id] : result === 'final' ? HUB_FINAL[item.id] : result === 'near' ? HUB_NEAR[id] : result === 'all' ? HUB_ALL : HUB_MISS[id]);
   };
   const advance = () => {
     if (!talk) return;
@@ -167,6 +176,15 @@ export function Hub({ log, raise, setRaise, onMidpoint }: { log: LogSection[]; r
       pending.current = null;
     }
   };
+  // 後半戦の入り: 氷室のセリフのあと、決定的な手がかり3つがふえる（1回だけ。開発中は effect が2回動くので、ref で止める）
+  const introShown = useRef(false);
+  useEffect(() => {
+    if (!raise.mid || raise.intro2 || introShown.current) return;
+    introShown.current = true;
+    pending.current = { state: { ...raise, intro2: true }, notice: ['決定的な手がかりが、3つふえた'] };
+    say('', HUB_SECOND_START);
+  }, [raise.mid, raise.intro2]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // 会話は、Enter / Space でも進む
   useEffect(() => {
     if (!talk || modal) return;
@@ -196,10 +214,11 @@ export function Hub({ log, raise, setRaise, onMidpoint }: { log: LogSection[]; r
           {HUB_PEOPLE.map((p) => {
             const done = !!giving && !canGive(raise, giving.id, p.id);
             const hits = raise.hits[p.id]?.length ?? 0;
+            const isFinal = raise.finals.includes(p.id);
             return (
               <button
                 key={p.id}
-                className={`hub-spot${talk?.id === p.id ? ' on' : ''}${done ? ' done' : ''}`}
+                className={`hub-spot${talk?.id === p.id ? ' on' : ''}${done ? ' done' : ''}${isFinal ? ' final' : ''}`}
                 style={{ left: `${p.box[0]}%`, top: `${p.box[1]}%`, width: `${p.box[2]}%`, height: `${p.box[3]}%` }}
                 onClick={() => pick(p.id)}
                 disabled={done}
@@ -208,6 +227,7 @@ export function Hub({ log, raise, setRaise, onMidpoint }: { log: LogSection[]; r
                 <span className="hub-name">
                   {p.name}
                   {hits > 0 && <em className="hub-pips">{'◆'.repeat(hits)}</em>}
+                  {isFinal && <em className="hub-pips final">◆</em>}
                 </span>
                 {done && <span className="hub-done">渡した</span>}
               </button>
@@ -235,7 +255,7 @@ export function Hub({ log, raise, setRaise, onMidpoint }: { log: LogSection[]; r
           </span>
           <span className="hub-dock-label">地図</span>
         </button>
-        <div className={`hub-tray${items.length > 3 ? ' many' : ''}`} aria-label="手持ちの手がかり">
+        <div className={`hub-tray${items.length > 6 ? ' many full' : items.length > 3 ? ' many' : ''}`} aria-label="手持ちの手がかり">
           <i className="hub-corner tl" />
           <i className="hub-corner tr" />
           <i className="hub-corner bl" />
@@ -243,7 +263,7 @@ export function Hub({ log, raise, setRaise, onMidpoint }: { log: LogSection[]; r
           <div className="hub-tray-cap">手持ち</div>
           <div className="hub-tray-items">
             {items.map((it) => (
-              <button key={it.id} className="hub-item" onClick={() => setModal({ kind: 'item', item: it })} aria-label={it.name}>
+              <button key={it.id} className={`hub-item${it.stage === 3 ? ' key' : ''}`} onClick={() => setModal({ kind: 'item', item: it })} aria-label={it.name}>
                 <span className="hub-item-pic">
                   <img src={`${PUB}${it.img}`} alt="" />
                 </span>
@@ -260,14 +280,18 @@ export function Hub({ log, raise, setRaise, onMidpoint }: { log: LogSection[]; r
         </button>
       </footer>
 
-      {/* 下の帯の上に出す、ひとことの案内。だれかがそろったら、ミッドポイントへ進む選択肢に変わる */}
-      {!talk && !giving && playing && readyNow.length === 0 && <div className="hub-tip">{wide ? '◀　横に動かして、話したい人をえらぶ　▶' : '話したい人を、えらぶ'}</div>}
-      {!talk && !giving && playing && readyNow.length > 0 && (
+      {/* 下の帯の上に出す、ひとことの案内。前半戦でだれかがそろったら、ミッドポイントへ進む選択肢に。後半戦で真の探偵がいれば、「真実を、まかせる」に変わる */}
+      {!talk && !giving && playing && !toMidpoint && !toTruth && <div className="hub-tip">{wide ? '◀　横に動かして、話したい人をえらぶ　▶' : '話したい人を、えらぶ'}</div>}
+      {!talk && !giving && playing && toMidpoint && (
         <button className="hub-option" onClick={() => setModal({ kind: 'midpoint' })}>
           廊下の記録を、やにかわに見せる
         </button>
       )}
-      {!talk && raise.mid && <div className="hub-tip">ここから先（後半戦）は、まだ作っていません</div>}
+      {!talk && !giving && playing && toTruth && (
+        <button className="hub-option" onClick={() => setModal({ kind: 'truth' })}>
+          真実を、まかせる
+        </button>
+      )}
 
       {/* 渡す相手をえらんでいるあいだの帯 */}
       {giving && !talk && (
@@ -306,7 +330,7 @@ export function Hub({ log, raise, setRaise, onMidpoint }: { log: LogSection[]; r
       )}
 
       {modal?.kind === 'item' && (
-        <Panel title={modal.item.name} sub="手がかり" onClose={() => setModal(null)}>
+        <Panel title={modal.item.name} sub={modal.item.stage === 3 ? '決定的な手がかり' : '手がかり'} onClose={() => setModal(null)}>
           <div className="hub-item-img">
             <img src={`${PUB}${modal.item.img}`} alt={modal.item.name} />
           </div>
@@ -356,13 +380,45 @@ export function Hub({ log, raise, setRaise, onMidpoint }: { log: LogSection[]; r
           </div>
         </Panel>
       )}
-      {raise.over && !talk && (
+      {raise.over && !raise.mid && !talk && (
         <Panel title="朝 7:00" sub="時間切れ">
           <p className="hub-item-text">船が来た。{'\n'}黒田さんが、つれていかれる。{'\n'}（この終わり方の話は、まだ作っていません）</p>
           <div className="hub-actions">
             <button className="hub-btn primary" onClick={() => setRaise(newRaise())}>
               夜のはじめに、もどる
             </button>
+          </div>
+        </Panel>
+      )}
+      {/* 後半戦: ターンが尽きて、真の探偵がいない → バッドエンドの話へ */}
+      {raise.over && raise.mid && !talk && (
+        <Panel title="朝 7:00" sub="時間切れ">
+          <p className="hub-item-text">船が来た。{'\n'}だれも、本当のことに、届かなかった。</p>
+          <div className="hub-actions">
+            <button className="hub-btn primary" onClick={() => onEnding('bad')}>
+              朝を、むかえる
+            </button>
+          </div>
+        </Panel>
+      )}
+      {/* 後半戦: だれに真実をまかせるか。ターンが尽きたら、えらぶしかない */}
+      {(modal?.kind === 'truth' || forcedTruth) && toTruth && !talk && (
+        <Panel title="だれに、真実をまかせる？" sub={forcedTruth ? '朝 7:00' : 'えらぶ'} onClose={forcedTruth ? undefined : () => setModal(null)}>
+          <p className="hub-item-text">
+            {forcedTruth ? '船が来る。' : 'まだ、時間は残っています。'}
+            {'\n'}まかせた人が、みんなの前で話します。
+          </p>
+          <div className="hub-actions hub-truths">
+            {truthChoices(raise).map((t) => (
+              <button key={t} className="hub-btn primary" onClick={() => onEnding(t)}>
+                {t === 'all' ? '3人、全員に' : nameOf(t)}
+              </button>
+            ))}
+            {!forcedTruth && (
+              <button className="hub-btn" onClick={() => setModal(null)}>
+                まだ、まかせない
+              </button>
+            )}
           </div>
         </Panel>
       )}
