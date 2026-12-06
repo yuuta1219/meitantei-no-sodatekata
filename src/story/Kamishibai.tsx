@@ -207,6 +207,23 @@ export function Kamishibai({ pages, onDone, onChoice }: { pages: StoryPage[]; on
   // ここまでに読んだ行（ログ用）
   const readLines = logOpen ? [...pages.slice(0, pageIdx).flatMap((p) => p.lines), ...page.lines.slice(0, lineIdx + 1)] : [];
 
+  // ボタン（ログ・音・スキップ）。会話の箱の上のふちの右がわに、のせる（12/7 本人）。音は、しるしだけ
+  const tools = (
+    <span className="ks-tools" onClick={(e) => e.stopPropagation()}>
+      <button className="ks-tool" onClick={() => setLogOpen(true)} title="ここまでの会話を見る">
+        <IconLog />
+        <span>ログ</span>
+      </button>
+      <button className="ks-tool icon" onClick={toggleSound} title={soundOn ? '音あり（押すと、音なしにする）' : '音なし（押すと、音ありにする）'} aria-label={soundOn ? '音あり' : '音なし'}>
+        <IconSound on={soundOn} />
+      </button>
+      <button className="ks-tool" onClick={skip} title="この場面を飛ばす">
+        <IconSkip />
+        <span>スキップ</span>
+      </button>
+    </span>
+  );
+
   return (
     <div className={`ks ks-${page.tone ?? 'plain'}${page.title ? ' ks-titlepage' : ''}`} role="dialog" aria-label="ストーリー" onClick={next}>
       {/* 絵の場所。画面いっぱい（12/7 本人: 一回り小さくすると没入感が消えるので、やめた） */}
@@ -255,37 +272,27 @@ export function Kamishibai({ pages, onDone, onChoice }: { pages: StoryPage[]; on
         )}
       </div>
 
-      {/* 台座: 上のふちに飾り。下の段に、ログ・音・スキップのボタン */}
+      {/* 台座: 上のふちに飾り。下の段に、案内と声のクレジット（ボタンは、会話の箱の上のふちへ移した） */}
       <div className="ks-base">
-        <div className="ks-bar" onClick={(e) => e.stopPropagation()}>
+        <div className="ks-bar">
           <span className="ks-hint">クリック / Enter で次へ</span>
           <span className="ks-credit">{VOICE_CREDIT}</span>
-          <span className="ks-tools">
-            <button className="ks-tool" onClick={() => setLogOpen(true)} title="ここまでの会話を見る">
-              <IconLog />
-              <span>ログ</span>
-            </button>
-            <button className="ks-tool" onClick={toggleSound} title="声と効果音の ON / OFF">
-              <IconSound on={soundOn} />
-              <span>{soundOn ? '音あり' : '音なし'}</span>
-            </button>
-            <button className="ks-tool" onClick={skip} title="この場面を飛ばす">
-              <IconSkip />
-              <span>スキップ</span>
-            </button>
-          </span>
         </div>
       </div>
 
-      {!page.title && shown ? (
+      {page.title ? null : shown ? (
         <div className={`ks-box ${shown.who === undefined || shown.who === 'ナレーション' ? 'narr' : ''}`}>
           {shown.who && shown.who !== 'ナレーション' ? <div className="ks-who">{shown.who}</div> : null}
+          {tools}
           <div className={`ks-text ${shown.who === '' ? 'sfx' : ''}`}>
             {shown === line ? (choosing ? line.text : line.text.slice(0, typed)) : shown.text}
             {!typing && !isComment && !choosing && <span className="ks-next">▼</span>}
           </div>
         </div>
-      ) : null}
+      ) : (
+        // 会話の箱が出ていないとき（ページの最初がコメントの行のとき）も、ボタンは押せるようにしておく
+        <div className="ks-tools-free">{tools}</div>
+      )}
 
       <GameFrame />
       {/* 枠の上のまん中の飾り */}

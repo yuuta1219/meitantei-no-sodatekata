@@ -66,10 +66,11 @@ button:disabled { cursor: not-allowed; opacity: 0.4; }
 /* ================================================ ストーリー（紙芝居） */
 /* 画面は「ゲームの枠」の形（12/7 本人）。
    - 絵は、画面いっぱい（.ks-stage）。はしっこだけ、ふわっとぼかす（.gf-blur）。枠の線は、その上に、くっきり出る
-   - 下に、半透明の細い台座（.ks-base）。ボタン（ログ・音・スキップ）が入る。絵は、台座のうしろまで続く
-   - 会話の箱（.ks-box）は、台座のすぐ上。--ks-box-bottom = 会話の箱の下のすきま
+   - 下に、半透明の細い台座（.ks-base）。絵は、台座のうしろまで続く。台座の下の段に、案内と声のクレジットを1行
+   - 会話の箱（.ks-box）は、台座に重ねて、下まで下げる（12/7 本人: 箱の下を、前のボタンの下の位置に合わせる）。--ks-box-bottom = 会話の箱の下のすきま（クレジットの1行ぶん）
+   - ボタン（ログ・音・スキップ）は、会話の箱の上のふちの右がわに、名前の札と同じように、のせる（12/7 本人）。音のボタンは、しるしだけ
    （「絵を、枠より一回り小さくして、切らずにまん中に置く」形も作ったが、没入感が消えるので、やめた） */
-.ks { position: fixed; inset: 0; z-index: 60; background: #000; overflow: hidden; cursor: pointer; user-select: none; animation: ks-in 0.5s ease-out; container: ks / size; --ks-box-bottom: 74px; }
+.ks { position: fixed; inset: 0; z-index: 60; background: #000; overflow: hidden; cursor: pointer; user-select: none; animation: ks-in 0.5s ease-out; container: ks / size; --ks-box-bottom: 38px; }
 .ks-stage { position: absolute; inset: 0; overflow: hidden; background: #000; }
 .ks-canvas { position: absolute; inset: 0; }
 /* 画面のはしっこだけを、ぼかす層。まん中は、そのまま。はしへ行くほど、ぼけて、少し暗くなる */
@@ -196,12 +197,20 @@ button:disabled { cursor: not-allowed; opacity: 0.4; }
 .ks-base::before { content: ''; position: absolute; left: 0; right: 0; top: 4px; height: 1px; background: rgba(217, 181, 106, 0.2); }
 /* 台座の上の線の、左右のはしに、小さなひし形（会話の箱の両わきに見える） */
 .ks-base::after { content: ''; position: absolute; left: 18px; right: 18px; top: -6px; height: 11px; pointer-events: none; --d: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11'%3E%3Crect x='2.5' y='2.5' width='6' height='6' transform='rotate(45 5.5 5.5)' fill='%23c0394f' stroke='%23ecd39a' stroke-width='0.9'/%3E%3C/svg%3E"); background: var(--d) left center / 11px 11px no-repeat, var(--d) right center / 11px 11px no-repeat; }
-.ks-bar { position: absolute; left: 54px; right: 54px; bottom: 9px; display: flex; align-items: center; gap: 16px; min-height: 32px; }
+.ks-bar { position: absolute; left: 54px; right: 54px; bottom: 5px; display: flex; align-items: center; justify-content: center; gap: 16px; }
 .ks-hint { flex: none; font-size: 0.7rem; letter-spacing: 0.12em; color: rgba(243, 230, 196, 0.5); white-space: nowrap; }
-.ks-credit { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.6rem; color: rgba(255, 255, 255, 0.38); }
-.ks-tools { flex: none; display: flex; gap: 8px; margin-left: auto; }
+.ks-credit { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.6rem; color: rgba(255, 255, 255, 0.38); }
+/* ボタン（ログ・音・スキップ）: 会話の箱の上のふちの右がわに、のせる。箱が出ていないときは、右下に置く（.ks-tools-free） */
+.ks-tools { display: flex; gap: 8px; cursor: default; }
+.ks-box .ks-tools { position: absolute; top: 0; right: 24px; transform: translateY(-58%); }
+.ks-tools-free { position: absolute; right: 54px; bottom: 44px; z-index: 1; }
 .ks-tool { display: inline-flex; align-items: center; gap: 6px; padding: 5px 13px 6px 9px; border-radius: 0; font-family: 'Noto Serif JP', serif; font-size: 0.78rem; letter-spacing: 0.18em; white-space: nowrap; color: #f3e6c4; background: linear-gradient(180deg, rgba(44, 33, 58, 0.95), rgba(16, 12, 26, 0.95)); border: 1px solid rgba(217, 181, 106, 0.45); box-shadow: inset 0 0 0 2px rgba(8, 6, 14, 0.7); transition: color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease; }
 .ks-tool svg { width: 17px; height: 17px; color: var(--gold); }
+/* 箱のふちの線が、ボタンのうしろに透けないように、まわりを暗くふちどる（名前の札と同じ） */
+.ks-box .ks-tool, .ks-tools-free .ks-tool { padding: 4px 12px 5px 9px; font-size: 0.74rem; box-shadow: inset 0 0 0 2px rgba(8, 6, 14, 0.7), 0 0 0 3px rgba(10, 8, 18, 0.9), 0 6px 16px rgba(0, 0, 0, 0.55); }
+.ks-box .ks-tool:hover, .ks-box .ks-tool:focus-visible, .ks-tools-free .ks-tool:hover, .ks-tools-free .ks-tool:focus-visible { box-shadow: inset 0 0 0 2px rgba(8, 6, 14, 0.7), 0 0 0 3px rgba(10, 8, 18, 0.9), 0 0 14px rgba(217, 181, 106, 0.4); }
+/* しるしだけのボタン（音） */
+.ks-tool.icon { padding: 4px 8px 5px; }
 .ks-tool:hover, .ks-tool:focus-visible { outline: none; color: #fff; border-color: var(--gold); box-shadow: inset 0 0 0 2px rgba(8, 6, 14, 0.7), 0 0 14px rgba(217, 181, 106, 0.3); }
 /* 枠の上のまん中の飾り */
 .ks > .gf-emblem { position: absolute; left: 50%; top: 10px; z-index: 2; width: clamp(170px, 24cqw, 250px); height: auto; transform: translate(-50%, -50%); pointer-events: none; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.8)); }
@@ -222,15 +231,17 @@ button:disabled { cursor: not-allowed; opacity: 0.4; }
 .gf-corner.br { right: 0; bottom: 0; transform: scale(-1, -1); }
 .hub > .gf { z-index: 3; }
 
-/* せまい画面（スマホのたて）: 文が3行になるので、箱を少し高くする。案内は消して、クレジットは下の段へ（そのぶん、台座を少し高くする） */
+/* せまい画面（スマホのたて）: 文が3行になるので、箱を少し高くする。案内は消して、クレジットは2行で箱の下へ。ボタンは、しるしだけにする（名前の札とぶつからないように） */
 @container ks (max-width: 640px) {
-  .ks-box { min-height: 142px; padding: 24px 20px 18px; width: calc(100% - 36px); bottom: 104px; }
-  .ks-base { left: 10px; right: 10px; bottom: 10px; height: 98px; }
-  .ks-bar { left: 30px; right: 30px; bottom: 8px; flex-wrap: wrap; gap: 5px 8px; justify-content: center; }
-  .ks-tools { margin-left: 0; }
+  .ks-box { min-height: 142px; padding: 24px 20px 18px; width: calc(100% - 36px); bottom: 52px; }
+  .ks-base { left: 10px; right: 10px; bottom: 10px; height: 88px; }
+  .ks-bar { left: 24px; right: 24px; bottom: 5px; }
   .ks-hint { display: none; }
-  .ks-credit { order: 2; flex: 0 0 100%; white-space: normal; text-align: center; line-height: 1.45; }
-  .ks-tool { padding: 5px 10px 6px 8px; letter-spacing: 0.1em; }
+  .ks-credit { white-space: normal; text-align: center; line-height: 1.4; }
+  .ks-box .ks-tools { right: 14px; gap: 6px; }
+  .ks-tools-free { right: 24px; bottom: 56px; }
+  .ks-box .ks-tool, .ks-tools-free .ks-tool { padding: 4px 8px 5px; }
+  .ks-box .ks-tool > span, .ks-tools-free .ks-tool > span { display: none; }
   .ks-base::after { display: none; }
 }
 @container ks (max-width: 640px) { .gf { inset: 4px; --k: 0.7; } }

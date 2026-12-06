@@ -46,7 +46,7 @@ PROMPT MAGIC（声で唱える魔法バトル）を作ったときのやり方�
 - 画面: ワールドマップ（話を選ぶ）→ すごろくマップ（チャプターを選ぶ）→ 紙芝居 → 戦闘 → 紙芝居。最後の話の最後のマスはエンドロール
 - 進み具合は localStorage。Safari は7日開かないと消えることがある（引き継ぎコードを用意するとよい）
 - LP（紹介ページ）を `/`、ゲームを `/play/` に分ける
-- リビングの画面（育てるパートの前半戦）: `src/ui/Hub.tsx`、中身（人を押す場所・雑談・手がかり6つ・渡したあとの会話・地図）は `src/game/hub.ts`、決まり（当たり・外れ・ターン。midplot のビート8）は `src/game/raise.ts`（テストは `tests/raise.test.ts`）。開発サーバーで `__dev.go('hub')`。会話の立ち絵は2人まで（`src/story/script.ts` の `stageAt`）
+- リビングの画面（育てるパートの前半戦）: `src/ui/Hub.tsx`、中身（人を押す場所・雑談・手がかり6つ・渡したあとの会話・地図）は `src/game/hub.ts`、決まり（当たり・外れ・ターン。midplot のビート8）は `src/game/raise.ts`（テストは `tests/raise.test.ts`）。開発サーバーで `__dev.go('hub')`。会話の立ち絵は2人まで（`src/story/script.ts` の `stageAt`）。台本のページ見出しに `立ち絵:氷室=himuro-laugh` と書くと、そのページだけ、その人の立ち絵を別の絵（`public/sprite/<名前>.webp`。表情ちがい）にできる（書き出しは `scripts/midplot-to-ep1.py` の `E_SPRITES`）
 
 ## midplot（プロット・本文・伏線の管理）
 

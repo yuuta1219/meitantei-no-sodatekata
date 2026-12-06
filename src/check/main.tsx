@@ -166,16 +166,16 @@ function Screen({ page, lineIdx, tall }: { page: StoryPage; lineIdx: number; tal
           <div className="ks-bar">
             <span className="ks-hint">クリック / Enter で次へ</span>
             <span className="ks-credit">{VOICE_CREDIT}</span>
-            <span className="ks-tools">
-              <span className="ks-tool"><IconLog /><span>ログ</span></span>
-              <span className="ks-tool"><IconSound on /><span>音あり</span></span>
-              <span className="ks-tool"><IconSkip /><span>スキップ</span></span>
-            </span>
           </div>
         </div>
         {!page.title && shown ? (
           <div className={`ks-box ${shown.who === undefined || shown.who === NARRATOR ? 'narr' : ''}`}>
             {shown.who && shown.who !== NARRATOR ? <div className="ks-who">{shown.who}</div> : null}
+            <span className="ks-tools">
+              <span className="ks-tool"><IconLog /><span>ログ</span></span>
+              <span className="ks-tool icon"><IconSound on /></span>
+              <span className="ks-tool"><IconSkip /><span>スキップ</span></span>
+            </span>
             <div className={`ks-text ${shown.who === '' ? 'sfx' : ''}`}>{shown.text}</div>
           </div>
         ) : null}

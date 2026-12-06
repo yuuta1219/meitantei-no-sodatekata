@@ -49,6 +49,8 @@ export interface StageSprite {
 export function stageAt(page: StoryPage, lineIdx: number, broken: Record<string, boolean> = {}): { img?: string; bg?: string; spriteId?: string; sprites: StageSprite[] } {
   const line = page.lines[lineIdx];
   const img = page.img && !broken[page.img] ? page.img : undefined;
+  // 立ち絵の名前。ページに「立ち絵:氷室=himuro-laugh」とあれば、そのページだけ、その絵にする（表情ちがい）
+  const idOf = (who: string): string | undefined => page.sprites?.[who] ?? SPRITE_ID[who];
   // いま画面にいる人: いちばん最近しゃべった人。まだだれもしゃべっていなければ、次にしゃべる人
   const isPerson = (l: StoryLine) => !!l.who && !!SPRITE_ID[l.who];
   const speaker = ([...page.lines.slice(0, lineIdx + 1)].reverse().find(isPerson) ?? page.lines.slice(lineIdx + 1).find(isPerson))?.who;
@@ -79,12 +81,12 @@ export function stageAt(page: StoryPage, lineIdx: number, broken: Record<string,
   const two = !!seats[0] && !!seats[1];
   const sprites: StageSprite[] = show
     ? seats.flatMap((who, i) => {
-        const id = who ? SPRITE_ID[who] : undefined;
+        const id = who ? idOf(who) : undefined;
         return id && !broken[`sprite/${id}`] ? [{ id, pos: two ? (i === 0 ? ('left' as const) : ('right' as const)) : ('center' as const), speaking: line.who === who }] : [];
       })
     : [];
   // spriteId は、いちばん最近しゃべった人（前からある形。確認ページの「足りない絵」などで使う）
-  const sid = show && speaker ? SPRITE_ID[speaker] : undefined;
+  const sid = show && speaker ? idOf(speaker) : undefined;
   return { img, bg, spriteId: sid && !broken[`sprite/${sid}`] ? sid : undefined, sprites };
 }
 

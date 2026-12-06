@@ -10,6 +10,7 @@
  *   ### 戦闘の前 / ### 勝ったあと（負けイベントは ### 負けたあと）
  *   --- ページ1（絵:ep1/01-pod / 色:alarm / 演出:shake）   ← 絵・色・演出は省略できる
  *   --- ページ2（背景:bg/living / 色:night）              ← 背景だけのページは、話している人の立ち絵を重ねる
+ *   --- ページ2（背景:bg/living / 立ち絵:氷室=himuro-laugh） ← このページだけ、その人の立ち絵を別の絵（public/sprite/<名前>.webp）にする。2人以上は「、」で区切る
  *                                                          絵（一枚絵）があるページは、絵を画面いっぱいに出す
  *   --- ページ3（背景:bg/living-night / 配信:bg/stream / 色:live） ← 配信を見ている場面。ミナト（画面の中の人）の行は、配信の絵に切りかわる
  *   名前「セリフ」          ← 行の最後の 」 までがセリフ
@@ -34,6 +35,8 @@ export interface StoryPage {
   stream?: string;
   tone?: string;
   fx?: string;
+  /** このページだけ、立ち絵を別の絵にする人（話す人 → 立ち絵の名前）。表情ちがいの絵に使う */
+  sprites?: Record<string, string>;
   title?: boolean;
   /** 選択肢（【選択】の行）。このページを最後まで読んだら、画面のまん中に出す */
   choices?: string[];
@@ -68,6 +71,10 @@ function parseMeta(meta: string): Omit<StoryPage, 'lines'> {
     if (k === '配信' && v && v !== 'なし') page.stream = v;
     if (k === '色' && v) page.tone = v;
     if (k === '演出' && v) page.fx = v;
+    if (k === '立ち絵' && v) {
+      const map = Object.fromEntries(v.split(/[、,]/).map((x) => x.split('=').map((y) => y.trim())).filter((a) => a.length === 2 && a[0] && a[1]));
+      if (Object.keys(map).length) page.sprites = map;
+    }
   }
   return page;
 }

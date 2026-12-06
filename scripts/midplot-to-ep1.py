@@ -76,8 +76,9 @@ def check(pages, label):
                 if not l.rstrip().endswith('」'): print(f'★地の文の中にカギかっこ（セリフと読まれる）: {label} ページ{i}: {l}')
                 elif l[:l.index('「')] not in NAMES: print(f'★知らない名前: {label} ページ{i}: {l}')
 
-def render(pages, BG, CG, SCENE_CG, SPECIAL, label, heads=None):
-    """heads = {何ページ目（0から）: 見出しの行}。そのページの前に、チャプターの見出しを入れる（2章を話ごとに分けるため）"""
+def render(pages, BG, CG, SCENE_CG, SPECIAL, label, heads=None, sprites=None):
+    """heads = {何ページ目（0から）: 見出しの行}。そのページの前に、チャプターの見出しを入れる（2章を話ごとに分けるため）
+    sprites = {目印: '氷室=himuro-laugh'}。そのページだけ、立ち絵を別の絵（表情ちがい）にする"""
     used = set(); bg = tone = scene_cg = None; out = []
     for i, p in enumerate(pages, 1):
         if heads and (i - 1) in heads: out += [heads[i - 1]]
@@ -96,8 +97,10 @@ def render(pages, BG, CG, SCENE_CG, SPECIAL, label, heads=None):
             if cg or scene_cg: meta.append(f'絵:{cg or scene_cg}')
             if tone: meta.append(f'色:{tone}')
             if fx: meta.append(f'演出:{fx}')
+            for key, v in (sprites or {}).items():
+                if key in txt: meta.append(f'立ち絵:{v}'); used.add(key)
         out.append(f'--- ページ{i}' + (f'（{" / ".join(meta)}）' if meta else '')); out += p; out.append('')
-    miss = [k for k in [x[0] for x in BG + CG] + list(SPECIAL) if k not in used]
+    miss = [k for k in [x[0] for x in BG + CG] + list(SPECIAL) + list(sprites or {}) if k not in used]
     print(f'{label}: {len(pages)}ページ／目印が見つからなかったもの: {miss}')
     return out
 
@@ -195,6 +198,8 @@ out += [''] + render(c2, C2_BG, C2_CG, {}, C2_SP, '2章', heads)
 # エンディングも、話ごとにチャプターを分ける（「## チャプター8「エンディング 霧生の答え」」など）。ページの番号は、エンディングの通し
 n0 = 2 + len(STARTS['2章'])
 heads = {at: f'## チャプター{n}「エンディング {title}」' for n, (at, title) in enumerate(sorted(STARTS['エンディング'].items()), n0)}
-out += [''] + render(en, E_BG, E_CG, {}, E_SP, 'エンディング', heads)
+# 立ち絵の表情ちがい（そのページだけ）。12/7 本人: 「やっと、やっと、おわった」は、一枚絵ではなく、笑いをこらえている立ち絵で
+E_SPRITES = {'氷室「……やっと、やっと、おわった」': '氷室=himuro-laugh'}
+out += [''] + render(en, E_BG, E_CG, {}, E_SP, 'エンディング', heads, E_SPRITES)
 open(OUT, 'w', encoding='utf-8').write('\n'.join(out).rstrip('\n') + '\n')
 print('書いた:', OUT)
