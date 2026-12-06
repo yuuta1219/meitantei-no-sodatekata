@@ -13,6 +13,8 @@ import { hasVoice } from '../../harness.config.mts';
 import { CAST } from '../cast/cast';
 import speakers from '../cast/speakers.json';
 import { pageSfx, parseScript, sfxFor, splitComments, stageAt, type StoryLine, type StoryPage } from '../story/script';
+import { VOICE_CREDIT } from '../story/credit';
+import { BaseEmblem, GameFrame, IconLog, IconSkip, IconSound } from '../ui/Frame';
 import { voiceKey } from '../story/voiceKey';
 import voiceList from '../story/voices.json';
 import '../ui/styles.css';
@@ -126,39 +128,56 @@ function Screen({ page, lineIdx, tall }: { page: StoryPage; lineIdx: number; tal
   } as CSSProperties;
   return (
     <div ref={ref} className={`ck-screen ${tall ? 'tall' : ''}`} style={{ aspectRatio: `${W} / ${H}` }}>
-      <div className={`ks ks-${page.tone ?? 'plain'}`} style={style}>
-        {st.img && !broken[st.img] && <img key={st.img} className="ks-img" src={`${IMG}${st.img}.jpg`} alt="" onError={bad(st.img)} />}
-        {st.bg && !broken[st.bg] && <img key={st.bg} className="ks-img ks-bg" src={`${IMG}${st.bg}.jpg`} alt="" onError={bad(st.bg)} />}
-        <div className="ks-sprites">
-          {st.sprites
-            .filter((sp) => !broken[`sprite/${sp.id}`])
-            .map((sp) => (
-              <img key={sp.id} className={`ks-sprite ks-sprite-${sp.id} pos-${sp.pos}${someoneSpeaks && !sp.speaking ? ' dim' : ''}${sp.speaking ? ' speaking' : ''}`} src={`${SPRITE}${sp.id}.webp`} alt="" onError={bad(`sprite/${sp.id}`)} />
-            ))}
+      <div className={`ks ks-${page.tone ?? 'plain'}${page.title ? ' ks-titlepage' : ''}`} style={style}>
+        {/* ゲーム（src/story/Kamishibai.tsx）と同じ形: 絵の場所 → 台座 → 会話の箱 → ふちの枠 */}
+        <div className="ks-stage">
+          {st.img && !broken[st.img] && <img key={st.img} className="ks-img" src={`${IMG}${st.img}.jpg`} alt="" onError={bad(st.img)} />}
+          {st.bg && !broken[st.bg] && <img key={st.bg} className="ks-img ks-bg" src={`${IMG}${st.bg}.jpg`} alt="" onError={bad(st.bg)} />}
+          <div className="ks-sprites">
+            {st.sprites
+              .filter((sp) => !broken[`sprite/${sp.id}`])
+              .map((sp) => (
+                <img key={sp.id} className={`ks-sprite ks-sprite-${sp.id} pos-${sp.pos}${someoneSpeaks && !sp.speaking ? ' dim' : ''}${sp.speaking ? ' speaking' : ''}`} src={`${SPRITE}${sp.id}.webp`} alt="" onError={bad(`sprite/${sp.id}`)} />
+              ))}
+          </div>
+          <div className="ks-tint" />
+          {page.tone === 'live' && <div className="ks-live-badge">● LIVE</div>}
+          {isComment && (
+            <div className="ck-flows">
+              {splitComments(line.text).map((t, i) => (
+                <div key={i} className="ck-flow" style={{ top: `${14 + i * 9}%`, right: `${4 + (i % 3) * 12}%` }}>
+                  {t}
+                </div>
+              ))}
+            </div>
+          )}
+          {page.title && (
+            <div className="ks-title">
+              {page.lines.slice(0, lineIdx + 1).map((l, i) => (
+                <div key={i} className={i === 0 ? 'big' : 'small'}>{l.text}</div>
+              ))}
+            </div>
+          )}
         </div>
-        <div className="ks-tint" />
-        {page.tone === 'live' && <div className="ks-live-badge">● LIVE</div>}
-        {isComment && (
-          <div className="ck-flows">
-            {splitComments(line.text).map((t, i) => (
-              <div key={i} className="ck-flow" style={{ top: `${14 + i * 9}%`, right: `${4 + (i % 3) * 12}%` }}>
-                {t}
-              </div>
-            ))}
+        <div className="ks-base">
+          <div className="ks-bar">
+            <span className="ks-hint">クリック / Enter で次へ</span>
+            <span className="ks-credit">{VOICE_CREDIT}</span>
+            <span className="ks-tools">
+              <span className="ks-tool"><IconLog /><span>ログ</span></span>
+              <span className="ks-tool"><IconSound on /><span>音あり</span></span>
+              <span className="ks-tool"><IconSkip /><span>スキップ</span></span>
+            </span>
           </div>
-        )}
-        {page.title ? (
-          <div className="ks-title">
-            {page.lines.slice(0, lineIdx + 1).map((l, i) => (
-              <div key={i} className={i === 0 ? 'big' : 'small'}>{l.text}</div>
-            ))}
-          </div>
-        ) : shown ? (
+        </div>
+        {!page.title && shown ? (
           <div className={`ks-box ${shown.who === undefined || shown.who === NARRATOR ? 'narr' : ''}`}>
             {shown.who && shown.who !== NARRATOR ? <div className="ks-who">{shown.who}</div> : null}
             <div className={`ks-text ${shown.who === '' ? 'sfx' : ''}`}>{shown.text}</div>
           </div>
         ) : null}
+        <GameFrame />
+        <BaseEmblem />
       </div>
       {missing.length > 0 && <div className="ck-miss">絵のファイルがない: {missing.join('、')}</div>}
     </div>

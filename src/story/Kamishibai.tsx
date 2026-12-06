@@ -253,7 +253,6 @@ export function Kamishibai({ pages, onDone, onChoice }: { pages: StoryPage[]; on
 
       {/* 台座: 上のふちに飾り。下の段に、ログ・音・スキップのボタン */}
       <div className="ks-base">
-        <BaseEmblem />
         <div className="ks-bar" onClick={(e) => e.stopPropagation()}>
           <span className="ks-hint">クリック / Enter で次へ</span>
           <span className="ks-credit">{VOICE_CREDIT}</span>
@@ -285,6 +284,8 @@ export function Kamishibai({ pages, onDone, onChoice }: { pages: StoryPage[]; on
       ) : null}
 
       <GameFrame />
+      {/* 枠の上のまん中の飾り */}
+      <BaseEmblem />
 
       {/* 選択肢: 画面のまん中にボタンでならべる（12/7 本人）。えらぶまで、ほかのところを押しても進まない */}
       {choosing && page.choices && (

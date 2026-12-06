@@ -22,8 +22,7 @@
 .ck-screen .ks *, .ck-thumb * { animation: none !important; }
 /* 一枚絵は、ゲームではゆっくり寄っていく（1.02倍 → 1.12倍）。ここでは、出たときの大きさで止める */
 .ck-screen .ks-img:not(.ks-bg) { transform: scale(1.02); }
-.ck-screen .ks-box { bottom: var(--ck-box-bottom); }
-.ck-screen .ks-text { font-size: var(--ck-text); }
+/* 文字の大きさは、ゲームの CSS が画面（.ks）の幅で決める（cqw）。ここでは決めなおさない */
 .ck-screen .ks-title .big { font-size: var(--ck-big); }
 .ck-flows { position: absolute; inset: 0; pointer-events: none; }
 .ck-flow { position: absolute; white-space: nowrap; font-weight: 700; font-size: var(--ck-flow); color: #fff; text-shadow: 0 0 4px #000, 0 0 2px #000; }
