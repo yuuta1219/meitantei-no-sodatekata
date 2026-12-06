@@ -166,6 +166,7 @@ E_BG = [('わたしは、霧生さんのほうを見た', 'bg/living-night', 'ni
         ('わたしは、3人を見た', 'bg/living-night', 'night'), ('離れの床が、開いた。', 'bg/studio', None),
         ('氷室「月城さん。金庫に、3年前の映像があります', 'bg/living-night', 'night'),
         ('黒田さんは、物置から出て、リビングの画面の前に立った', 'bg/living-night', 'night'),  # 三人の答え: 地下からもどったあと
+        ('ミナトさんは、毛布をかけられて、床に寝かされていた', 'bg/basement', None),  # 三人の答え: 配信を切ったあと、みんなで地下の部屋へ
         ('物置のドアが、開けられる', 'bg/storage', None), ('やにかわ「犯人は、あの人だよ。ぼくが解いたんだ」', 'bg/pier-dawn', None),
         ('地下の部屋には、最後まで、だれも、おりなかった', 'bg/basement', None), ('船が、桟橋をはなれる', 'bg/pier-dawn', None)]
 E_CG = [('離れの床が、開いていた', 'c2/cg-pit', None), ('手袋を外した', 'end/cg-pulse', None), ('霧生「脈があります。息も、しています」', 'end/cg-pulse', None),
@@ -177,9 +178,10 @@ E_CG = [('離れの床が、開いていた', 'c2/cg-pit', None), ('手袋を外
         ('氷室「ばかばっかり。', 'end/cg-himuro-smile', None), ('氷室「月城さん。あの子の話で', 'end/cg-himuro-smile', None),
         ('氷室「でも、はじめたのは、ミナトさんです」', 'end/cg-himuro-smile', None), ('氷室「盾は、重いんですよ', 'end/cg-himuro-smile', None),
         ('ミナトは、こうなるべきだったんだよ」', 'end/cg-himuro-smile', None),
-        # 三人の答えの桟橋（12/7 本人: ミナトが意識をとりもどして、あやまる。編集を頼んだのは、ひなの自身）。担架の4ページは、担架の絵
-        ('ミナトさんの担架が、桟橋を運ばれてきた', 'end/cg-stretcher', None), ('ミナト「これは、君が知っておいたほうがいいと思う」', 'end/cg-stretcher', None),
-        ('びっくりマークの多い、あの子の文だった', 'end/cg-stretcher', None), ('ミナト「僕は、おもしろいって、言ったんだ', 'end/cg-stretcher', None)]
+        # 三人の答えの地下（12/7 本人: ミナトが意識をとりもどして、あやまる。編集を頼んだのは、ひなの自身。桟橋では氷室はもう捕まっているので、地下で）
+        ('ミナトさんは、毛布をかけられて、床に寝かされていた', 'end/cg-basement-sleep', None), ('ミナトさんの目が、開いた', 'end/cg-basement-wake', None),
+        ('ミナト「これは、君が知っておいたほうがいいと思う」', 'end/cg-basement-wake', None), ('びっくりマークの多い、あの子の文だった', 'end/cg-basement-wake', None),
+        ('ミナト「僕は、おもしろいって、言ったんだ', 'end/cg-basement-wake', None)]
 # 写真と映像は、夜の色をかけずに、そのまま見せる
 E_SP = {'机に、パソコンが2台。わたしの肩に': ['絵:c2/cg-edit-photo'], '月城「……ひなのさんですね」': ['絵:c2/cg-edit-photo'], 'かばんの中から、写真が1枚、出てきた': ['絵:c2/cg-edit-photo'],
         'ひなの「だいじょうぶ。いっしょに行こ」': ['絵:end/cg-footage'],
