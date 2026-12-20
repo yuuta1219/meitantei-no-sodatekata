@@ -1,51 +1,26 @@
 /**
  * 討論パートの試作（12/21 本人: 「やにかわの黒田犯人説を崩す一つの討論パートを、5〜10分で遊べるプロトタイプとして」）。
- * 開発サーバーの /debate/ で開く（本番には出ない。PC だけ。スマホには合わせていない）。いまのリビングの画面（src/ui/Hub.tsx）と /live/ には、さわっていない。
+ * 開発サーバーの /debate/ で開く（本番には出ない。PC だけ）。いまのリビングの画面（src/ui/Hub.tsx）と /live/ には、さわっていない。
  *
  * 画面（12/21 本人）:
  * - 配信の画面そのものを全画面で。外枠はシナリオ編と同じ（src/ui/Frame.tsx の GameFrame・EdgeBlur・BaseEmblem）
- * - まん中は three.js の舞台（Stage3D.tsx）。立ち絵が輪になってならび、話す人へカメラが回りこむ
- * - コメントだけ、背景を半透明にして右はしに。赤い言葉を押すと、そこが「わたす」パネルに入れかわる
- * - 下は、シナリオ編と同じ形の会話の箱。その下に、すけた手持ちの帯
+ * - まん中は three.js の舞台（Stage3D.tsx）。話す人へカメラが回りこむ
+ * - コメントだけ、背景を半透明にして右はしに。赤い言葉を押すと、そこが止めたときのパネルに入れかわる
+ * - 下は、シナリオ編と同じ形の会話の箱。いちばん下に、すけた手持ちの帯（止めたときは、ここから1つ選ぶ）
+ * - 「超シンプルに」: 赤い言葉を押す → 手持ちを1つ選んで「見せる」か「指摘だけ」。それだけ
  *
- * 遊び方（決まりは rounds.ts）: セリフがくり返し流れる。赤い言葉を押すと止まって、右のパネルで「何を・だれにわたすか」か「指摘だけする」を選ぶ。
- * 開発用: window.__debate（state / present / point / pick / open / flush / start）
+ * 決まりは rounds.ts。開発用: window.__debate（state / show / point / open / flush / start）
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BaseEmblem, EdgeBlur, GameFrame } from '../ui/Frame';
-import { CARDS, CHATTER, DETS, MISSING, NAME, OP_LABEL, type Det, type Line, type Op } from './data';
-import {
-  COST,
-  MAX_MISS,
-  ROUNDS,
-  STAGE_LABEL,
-  VIA_LABEL,
-  canSpeakUp,
-  clockText,
-  current,
-  insight,
-  lap,
-  liveComments,
-  loopOf,
-  newGame,
-  ownRounds,
-  pick,
-  pillarState,
-  point,
-  present,
-  redOf,
-  stage,
-  type GState,
-  type Red,
-  type Step,
-  type Stmt,
-} from './rounds';
-import Stage3D, { type StageLabel, type StageWho, type Tone } from './Stage3D';
+import { CARDS, CHATTER, NAME, type Line, type Op } from './data';
+import { COST, MAX_MISS, ROUNDS, clockText, current, insight, lap, loopOf, newGame, point, redOf, show, solvedBy, type GState, type Red, type Step, type Stmt } from './rounds';
+import Stage3D, { type StageWho, type Tone } from './Stage3D';
 import './debate.css';
 
 const A = (p: string) => `../${p}`;
-const KIND_LABEL: Record<string, string> = { evidence: '証拠', record: '記録', word: '発言', claim: 'やにかわの発言', reason: '推理', comment: 'コメント' };
+const KIND_LABEL: Record<string, string> = { evidence: '証拠', record: '記録', word: '発言', reason: '推理' };
 const OP_KEYS: (keyof Op)[] = ['kuroda', 'fan', 'unsure', 'evidence', 'himuro'];
 const WHO_ID: Record<string, StageWho> = { 氷室: 'himuro', 霧生: 'kiryu', 雨宮: 'kamishiro', 月城: 'tsukishiro', やにかわ: 'yanikawa' };
 
@@ -54,20 +29,11 @@ interface Chat {
   id: number;
   text: string;
   user: string;
-  color: string;
-  group?: keyof Op | 'burst';
-  card?: string;
-  sc?: { c: string; yen: string };
+  burst?: boolean;
 }
 let chatId = 0;
 const rand = <T,>(a: T[]): T => a[Math.floor(Math.random() * a.length)];
 const USERS = ['たぬき寝入り', 'user-8k2qz', '夜ふかし部', 'ミナト民', 'みかん箱', 'ねこじゃらし', '考察班', '名無しの視聴者', 'ゆうれい部員', 'ぺんぎん', '終電のがした', 'かもめ', '切り抜き職人', '眠れない人', 'ソースおじさん', 'うさぎ好き'];
-const AV = ['#e06c75', '#61afef', '#98c379', '#c678dd', '#e5c07b', '#56b6c2', '#d19a66', '#be5046'];
-const SC = [
-  { c: 'blue', yen: '¥200' },
-  { c: 'yellow', yen: '¥500' },
-  { c: 'red', yen: '¥2,000' },
-];
 function weighted(op: Op): keyof Op {
   let r = Math.random() * 100;
   for (const k of OP_KEYS) {
@@ -76,7 +42,7 @@ function weighted(op: Op): keyof Op {
   }
   return 'unsure';
 }
-const chatOf = (x: Omit<Chat, 'id' | 'user' | 'color'>): Chat => ({ ...x, id: ++chatId, user: rand(USERS), color: rand(AV) });
+const chatOf = (text: string, burst = false): Chat => ({ id: ++chatId, text, user: rand(USERS), burst });
 
 function playSfx(name: string) {
   try {
@@ -91,8 +57,8 @@ function playSfx(name: string) {
 function lineMs(text: string, kind?: string): number {
   if (kind === 'record') return 4600;
   if (kind === 'crack') return 2200;
-  if (kind === 'sys') return 1800;
-  return Math.min(5800, Math.max(2200, 1100 + text.length * 85));
+  if (kind === 'sys') return 1600;
+  return Math.min(5600, Math.max(2000, 1000 + text.length * 80));
 }
 
 const toneOf = (l: Line | undefined): Tone =>
@@ -111,7 +77,6 @@ function Said({ text, hl, red, onRed }: { text: string; hl?: string; red?: Red; 
         e.stopPropagation();
         onRed?.(red.id);
       }}
-      title="押すと、討論が止まる"
     >
       {mark}
     </button>
@@ -129,41 +94,35 @@ function Said({ text, hl, red, onRed }: { text: string; hl?: string; red?: Red; 
 
 function Debate() {
   const [ds, setDs] = useState<GState>(() => newGame().s);
+  /** 画面に出す状態。反応のセリフが流れきってから新しくする */
+  const [shown, setShown] = useState<GState>(ds);
   const [queue, setQueue] = useState<Line[]>([]);
   const [seq, setSeq] = useState(0);
   const [li, setLi] = useState(0);
   const [paused, setPaused] = useState<string | null>(null);
-  const [sel, setSel] = useState<string[]>([]);
-  const [to, setTo] = useState<Det | null>(null);
+  const [sel, setSel] = useState<string | null>(null);
   const [peek, setPeek] = useState<string | null>(null);
   const [chat, setChat] = useState<Chat[]>([]);
   const [started, setStarted] = useState(false);
   const [help, setHelp] = useState(false);
-  const [notes, setNotes] = useState(false);
   const dsRef = useRef(ds);
   dsRef.current = ds;
   const chatBox = useRef<HTMLDivElement>(null);
-  /** 画面に出す状態。反応のセリフが流れきってから新しくする（論点・時計・世論が、先に変わって見えないように） */
-  const [shown, setShown] = useState<GState>(ds);
 
   const cur = queue[0];
   const busy = queue.length > 0;
   const looping = started && !busy && !ds.result && !paused;
   const loop = loopOf(ds);
-  const stmt: Stmt | undefined = looping || (paused && !busy) ? loop[li % loop.length] : undefined;
+  const stmt: Stmt | undefined = !busy && started && !ds.result ? loop[li % loop.length] : undefined;
   const over = !!ds.result && !busy;
 
-  const pushChat = useCallback((items: Chat[]) => {
-    const again = new Set(items.map((x) => x.card).filter(Boolean));
-    setChat((c) => [...c.filter((x) => !x.card || !again.has(x.card)), ...items].slice(-50));
-  }, []);
+  const pushChat = useCallback((items: Chat[]) => setChat((c) => [...c, ...items].slice(-50)), []);
 
   const act = useCallback((step: Step) => {
     setDs(step.s);
     setQueue((q) => [...q, ...step.lines]);
     setSeq((n) => n + 1);
-    setSel([]);
-    setTo(null);
+    setSel(null);
     setPaused(null);
     setLi(0);
   }, []);
@@ -175,7 +134,7 @@ function Debate() {
   // ---- 反応のセリフを1行ずつ
   useEffect(() => {
     if (!cur) return;
-    if (cur.comments) pushChat(cur.comments.map((text) => chatOf({ text, group: 'burst' })));
+    if (cur.comments) pushChat(cur.comments.map((t) => chatOf(t, true)));
     if (cur.sfx) playSfx(cur.sfx);
     else if (cur.kind === 'good') playSfx('chime');
     const t = setTimeout(() => {
@@ -186,9 +145,10 @@ function Debate() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seq, !!cur]);
 
-  // ---- 討論のセリフを、くり返し流す。1周したら時間が進む
+  // ---- 討論の会話を、くり返し流す。1周したら時間が進む
   useEffect(() => {
     if (!looping || !stmt) return;
+    if (stmt.comments) pushChat(stmt.comments.map((t) => chatOf(t, true)));
     const t = setTimeout(() => {
       if (li + 1 >= loop.length) {
         const step = lap(dsRef.current);
@@ -197,30 +157,20 @@ function Debate() {
         setLi(0);
       } else setLi(li + 1);
       setSeq((n) => n + 1);
-    }, lineMs(stmt.text) + (stmt.red ? 900 : 0));
+    }, lineMs(stmt.text) + (stmt.red ? 1000 : 0));
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [looping, li, ds.round, seq]);
 
-  // ---- コメント
+  // ---- 流れるコメント
   useEffect(() => {
     if (!started) return;
     let alive = true;
-    let n = 0;
     let timer = 0;
     const tick = () => {
       if (!alive) return;
-      n++;
-      const s = dsRef.current;
-      const live = liveComments(s);
-      if (live.length && n % 7 === 0) {
-        const id = rand(live);
-        pushChat([chatOf({ text: CARDS[id].title, card: id, sc: rand(SC) })]);
-      } else {
-        const g = weighted(s.op);
-        pushChat([chatOf({ text: rand(CHATTER[g]), group: g })]);
-      }
-      timer = window.setTimeout(tick, 650 + Math.random() * 900);
+      pushChat([chatOf(rand(CHATTER[weighted(dsRef.current.op)]))]);
+      timer = window.setTimeout(tick, 700 + Math.random() * 1000);
     };
     timer = window.setTimeout(tick, 600);
     return () => {
@@ -237,12 +187,12 @@ function Debate() {
   const begin = useCallback(() => {
     const g = newGame();
     setDs(g.s);
+    setShown(g.s);
     setQueue(g.lines);
     setSeq((n) => n + 1);
     setLi(0);
     setPaused(null);
-    setSel([]);
-    setTo(null);
+    setSel(null);
     setChat([]);
     setStarted(true);
     setHelp(false);
@@ -252,32 +202,23 @@ function Debate() {
   const openRed = (id: string) => {
     if (busy || ds.result || !redOf(ds, id)) return;
     setPaused(id);
-    setSel([]);
-    setTo(null);
+    setSel(null);
   };
-  const onPresent = () => {
-    if (paused && to && sel.length) act(present(ds, paused, sel, to));
+  const onShow = () => {
+    if (paused && sel) act(show(ds, paused, sel));
   };
   const onPoint = () => {
     if (paused) act(point(ds, paused));
   };
-  const onPick = (id: string) => {
-    setDs((s) => pick(s, id));
-    setShown((s) => pick(s, id));
-    setChat((c) => c.map((x) => (x.card === id ? { ...x, card: undefined, text: `${x.text}　← 拾った` } : x)));
-  };
-  const toggle = (id: string) => setSel(sel.includes(id) ? sel.filter((x) => x !== id) : [...sel, id].slice(-2));
 
   useEffect(() => {
     (window as unknown as { __debate: unknown }).__debate = {
       state: () => dsRef.current,
-      present: (red: string, cards: string[], who: Det) => act(present(dsRef.current, red, cards, who)),
+      show: (red: string, card: string) => act(show(dsRef.current, red, card)),
       point: (red: string) => act(point(dsRef.current, red)),
-      pick: (id: string) => onPick(id),
-      open: (red: string, cards: string[] = [], who: Det | null = null) => {
+      open: (red: string, card: string | null = null) => {
         setPaused(red);
-        setSel(cards);
-        setTo(who);
+        setSel(card);
       },
       flush: () => {
         setQueue([]);
@@ -291,43 +232,22 @@ function Debate() {
   const speakerName = cur ? (cur.kind === 'inner' ? '氷室' : ['sys', 'record', 'crack'].includes(cur.kind ?? '') ? '' : cur.who) : (stmt?.who ?? '');
   const speaker: StageWho | null = WHO_ID[speakerName] ?? null;
   const tone: Tone = cur ? toneOf(cur) : stmt ? (stmt.red ? 'claim' : 'say') : 'idle';
-  const float = cur
-    ? cur.hl && cur.text.includes(cur.hl)
-      ? { text: cur.hl, gold: true }
-      : null
-    : stmt?.red && !paused
-      ? { text: stmt.red.phrase, claim: stmt.red.id }
-      : null;
-  const labels = useMemo(() => {
-    const out: Partial<Record<StageWho, StageLabel>> = {};
-    for (const d of DETS) out[d] = { pips: stage(shown, d), chip: !busy && canSpeakUp(shown, d) ? { t: '言いたそう', c: 'gold' } : null };
-    return out;
-  }, [shown, busy]);
+  const float = cur ? (cur.hl && cur.text.includes(cur.hl) ? { text: cur.hl, gold: true } : null) : stmt?.red && !paused ? { text: stmt.red.phrase, claim: stmt.red.id } : null;
 
   const round = current(shown);
-  const pillars = pillarState(shown);
   const left = Math.max(0, shown.deadline - shown.t);
   const pausedRed = paused ? redOf(ds, paused) : undefined;
   const pausedWho = paused ? loop.find((x) => x.red?.id === paused)?.who : undefined;
-  const peekCard = peek ? CARDS[peek] : null;
+  const selCard = sel ? CARDS[sel] : null;
+  const peekCard = peek && !paused ? CARDS[peek] : null;
 
   return (
     <div className={`dg${paused ? ' paused' : ''}`}>
-      <Stage3D
-        speaker={speaker}
-        cue={seq * 100 + li}
-        tone={tone}
-        float={float}
-        labels={labels}
-        targeting={false}
-        clickable={false}
-        onPick={() => undefined}
-        onFloat={openRed}
-      />
+      <Stage3D speaker={speaker} cue={seq * 100 + li} tone={tone} float={float} labels={{}} targeting={false} clickable={false} onPick={() => undefined} onFloat={openRed} />
       <EdgeBlur />
       <div className={`dg-tint tone-${tone}${paused ? ' paused' : ''}`} />
 
-      {/* ================= 左上: LIVE・時計・やにかわの説 */}
+      {/* ================= 左上 */}
       <div className="dg-hud">
         <div className="dg-live">
           <span className="dg-live-tag">● LIVE</span>
@@ -337,79 +257,39 @@ function Debate() {
             <i style={{ width: `${Math.min(100, (shown.t / shown.deadline) * 100)}%` }} />
           </span>
         </div>
-        <div className="dg-theory" key={shown.round}>
-          <small>やにかわの説</small>
-          <ol>
-            {pillars.map((p) => (
-              <li key={p.id} className={p.state}>
-                {p.state === 'hidden' ? '？' : `「${p.claim}」`}
-              </li>
-            ))}
-          </ol>
-          {!shown.result && (
-            <div className="dg-round">
-              <span>
-                論点 {Math.min(shown.round + 1, ROUNDS.length)}/{ROUNDS.length}
-              </span>
-              <b>「{round.title}」</b>
-              <span className="dg-tries" title="この論点で、まちがえてよい回数">
-                {Array.from({ length: MAX_MISS }, (_, i) => (
-                  <i key={i} className={i < MAX_MISS - shown.misses ? 'on' : ''} />
-                ))}
-              </span>
-            </div>
-          )}
-        </div>
-        <div className="dg-tools">
-          <button type="button" onClick={() => setNotes(true)}>
-            手帳
-          </button>
-          <button type="button" onClick={() => setHelp(true)}>
-            遊び方
-          </button>
-        </div>
+        {!shown.result && (
+          <div className="dg-round" key={shown.round}>
+            <small>論点 {Math.min(shown.round + 1, ROUNDS.length)} / {ROUNDS.length}</small>
+            <b>「{round.title}」</b>
+            <span className="dg-tries" title="この論点で、まちがえてよい回数">
+              {Array.from({ length: MAX_MISS }, (_, i) => (
+                <i key={i} className={i < MAX_MISS - shown.misses ? 'on' : ''} />
+              ))}
+            </span>
+          </div>
+        )}
+        <button type="button" className="dg-help" onClick={() => setHelp(true)}>
+          遊び方
+        </button>
       </div>
 
-      {/* ================= 右はし: コメント（止めたときは、わたすパネル） */}
+      {/* ================= 右はし: コメント／止めたときのパネル */}
       {!paused ? (
         <aside className="dg-chat">
-          <div className="dg-poll">
-            <div className="dg-poll-h">
-              <b>コメントの空気</b>
-              <small>勝ち負けは決めない</small>
-            </div>
-            <div className="dg-poll-bar">
-              {OP_KEYS.map((k) => (
-                <i key={k} className={`g-${k}`} style={{ width: `${shown.op[k]}%` }} title={`${OP_LABEL[k]} ${shown.op[k]}%`} />
-              ))}
-            </div>
-            <ul>
-              {OP_KEYS.map((k) => (
-                <li key={k} className={`g-${k}`}>
-                  {OP_LABEL[k]} <b>{shown.op[k]}%</b>
-                </li>
-              ))}
-            </ul>
+          <div className="dg-meter">
+            <span>黒田が犯人</span>
+            <i>
+              <b style={{ width: `${shown.op.kuroda}%` }} />
+            </i>
+            <strong>{shown.op.kuroda}%</strong>
           </div>
           <div className="dg-msgs" ref={chatBox}>
-            {chat.map((c) =>
-              c.sc ? (
-                <button type="button" key={c.id} className={`dg-sc ${c.sc.c}${c.card ? '' : ' used'}`} onClick={() => c.card && onPick(c.card)} disabled={!c.card}>
-                  <span className="dg-sc-h">
-                    <i style={{ background: c.color }} />
-                    <b>{c.user}</b>
-                    <strong>{c.sc.yen}</strong>
-                    {c.card && <em>押して拾う</em>}
-                  </span>
-                  <span className="dg-sc-b">{c.text}</span>
-                </button>
-              ) : (
-                <div key={c.id} className={`dg-m g-${c.group}`}>
-                  <b>{c.user}</b>
-                  <span>{c.text}</span>
-                </div>
-              ),
-            )}
+            {chat.map((c) => (
+              <div key={c.id} className={`dg-m${c.burst ? ' burst' : ''}`}>
+                <b>{c.user}</b>
+                <span>{c.text}</span>
+              </div>
+            ))}
           </div>
         </aside>
       ) : (
@@ -418,38 +298,24 @@ function Debate() {
           <p className="dg-panel-q">
             {pausedWho}「<b>{pausedRed?.phrase}</b>」
           </p>
-          <div className="dg-panel-tries">
-            やりなおし あと <b>{MAX_MISS - ds.misses}</b> 回
-          </div>
-          <h3>何をわたす？（2つまで）</h3>
-          <div className="dg-items">
-            {ds.hand.map((id) => {
-              const c = CARDS[id];
-              return (
-                <button type="button" key={id} className={`dg-item k-${c.kind}${sel.includes(id) ? ' sel' : ''}`} onClick={() => toggle(id)}>
-                  {c.img ? <img src={A(c.img)} alt="" /> : <span className="dg-item-q">{c.kind === 'comment' ? '💬' : '◆'}</span>}
-                  <span>
-                    <small>{c.by && c.kind === 'reason' ? `${NAME[c.by]}の推理` : KIND_LABEL[c.kind]}</small>
-                    {c.title}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          {sel.length > 0 && <p className="dg-item-text">{sel.map((id) => CARDS[id].text || CARDS[id].title).join('\n\n')}</p>}
-          <h3>だれに気づかせる？</h3>
-          <div className="dg-whos">
-            {DETS.map((d) => (
-              <button type="button" key={d} className={to === d ? 'sel' : ''} onClick={() => setTo(d)}>
-                <img src={A(`sprite/${d}.webp`)} alt="" />
-                <b>{NAME[d]}</b>
-                <small>{STAGE_LABEL[stage(ds, d)]}</small>
-              </button>
-            ))}
+          <p className="dg-panel-tries">
+            まちがえてよいのは、あと <b>{MAX_MISS - ds.misses}</b> 回
+          </p>
+          <div className={`dg-pick${selCard ? ' has' : ''}`}>
+            {selCard ? (
+              <>
+                {selCard.img && <img src={A(selCard.img)} alt="" />}
+                <small>{selCard.by && selCard.kind === 'reason' ? `${NAME[selCard.by]}の推理` : KIND_LABEL[selCard.kind]}</small>
+                <b>{selCard.title}</b>
+                <p>{selCard.text}</p>
+              </>
+            ) : (
+              <span>↓ 下の手持ちから、見せるものを1つ選ぶ</span>
+            )}
           </div>
           <div className="dg-panel-acts">
-            <button type="button" className="go" disabled={!to || sel.length === 0} onClick={onPresent}>
-              わたす<small>{COST.present}分</small>
+            <button type="button" className="go" disabled={!sel} onClick={onShow}>
+              これを見せる<small>{COST.show}分</small>
             </button>
             <button type="button" onClick={onPoint}>
               指摘だけする<small>ヒント・{COST.point}分</small>
@@ -461,7 +327,7 @@ function Debate() {
         </aside>
       )}
 
-      {/* ================= 下: 会話の箱 */}
+      {/* ================= 記録・くずれた */}
       {cur?.kind === 'record' && (
         <div className="dg-rec" key={seq}>
           <img src={A(cur.img ?? '')} alt="" />
@@ -474,6 +340,8 @@ function Debate() {
           <span>くずれた</span>
         </div>
       )}
+
+      {/* ================= 会話の箱 */}
       {(cur || stmt) && (
         <div
           className={`dg-box${cur?.kind ? ` ${cur.kind}` : ''}${!cur && stmt?.red ? ' hasred' : ''}`}
@@ -515,21 +383,28 @@ function Debate() {
               <p className="dg-text">
                 <Said text={stmt.text} red={stmt.red} onRed={openRed} />
               </p>
-              {!paused && <span className="dg-loop">討論中 ― 赤い言葉を押すと、止められる</span>}
+              {!paused && <span className="dg-loop">赤い言葉を押すと、止められる</span>}
             </>
           ) : null}
         </div>
       )}
 
-      {/* ================= いちばん下: 手持ち（すけた帯） */}
-      <div className="dg-hand">
+      {/* ================= 手持ち（すけた帯。止めたときは、ここから選ぶ） */}
+      <div className={`dg-hand${paused ? ' choose' : ''}`}>
         <span className="dg-hand-h">手持ち</span>
         <div className="dg-hand-cards">
           {shown.hand.map((id) => {
             const c = CARDS[id];
             return (
-              <button type="button" key={id} className={`dg-hc k-${c.kind}${peek === id ? ' on' : ''}`} onMouseEnter={() => setPeek(id)} onMouseLeave={() => setPeek(null)} onClick={() => setPeek(peek === id ? null : id)}>
-                {c.img ? <img src={A(c.img)} alt="" /> : <span className="dg-item-q">{c.kind === 'comment' ? '💬' : '◆'}</span>}
+              <button
+                type="button"
+                key={id}
+                className={`dg-hc k-${c.kind}${sel === id ? ' sel' : ''}`}
+                onMouseEnter={() => setPeek(id)}
+                onMouseLeave={() => setPeek(null)}
+                onClick={() => (paused ? setSel(sel === id ? null : id) : setPeek(peek === id ? null : id))}
+              >
+                {c.img ? <img src={A(c.img)} alt="" /> : <span className="dg-hc-q">◆</span>}
                 <span>{c.title}</span>
               </button>
             );
@@ -540,9 +415,9 @@ function Debate() {
         <div className="dg-peek">
           {peekCard.img && <img src={A(peekCard.img)} alt="" />}
           <div>
-            <small>{KIND_LABEL[peekCard.kind]}</small>
+            <small>{peekCard.by && peekCard.kind === 'reason' ? `${NAME[peekCard.by]}の推理` : KIND_LABEL[peekCard.kind]}</small>
             <b>{peekCard.title}</b>
-            {peekCard.text && <p>{peekCard.text}</p>}
+            <p>{peekCard.text}</p>
           </div>
         </div>
       )}
@@ -550,38 +425,6 @@ function Debate() {
       <GameFrame />
       <BaseEmblem />
 
-      {/* ================= パネル */}
-      {notes && (
-        <div className="db-modal" onClick={() => setNotes(false)}>
-          <div className="db-panel" onClick={(e) => e.stopPropagation()}>
-            <h2>手帳</h2>
-            <p className="db-panel-sub">3人が、いまわかっていること</p>
-            <div className="db-notes">
-              {DETS.map((d) => (
-                <section key={d}>
-                  <h3>
-                    {NAME[d]} <small>{STAGE_LABEL[stage(ds, d)]}</small>
-                  </h3>
-                  <ul>
-                    {Object.entries(ds.got)
-                      .filter(([id, g]) => g.by === d && !insight(id)?.noGrow)
-                      .map(([id, g]) => (
-                        <li key={id}>
-                          {insight(id)?.label}
-                          <small>（{VIA_LABEL[g.via]}）</small>
-                        </li>
-                      ))}
-                    {!Object.values(ds.got).some((g) => g.by === d) && <li className="none">まだ、何もない</li>}
-                  </ul>
-                </section>
-              ))}
-            </div>
-            <button type="button" className="db-close" onClick={() => setNotes(false)}>
-              とじる
-            </button>
-          </div>
-        </div>
-      )}
       {(help || !started) && (
         <div className="db-modal">
           <div className="db-panel db-intro">
@@ -589,19 +432,19 @@ function Debate() {
             <h2>やにかわの説を、崩させる</h2>
             <ul>
               <li>
-                <b>答えは、言えない。</b>
-                犯人のわたしが言っても、届かない。3人の探偵に、気づかせる。
-              </li>
-              <li>
                 <b>赤い言葉を押すと、討論が止まる。</b>
-                右に出るパネルで、何を・だれにわたすかを選ぶ。赤い言葉の中には、何もおかしくない言葉もまざっている。
+                手持ちから1つ選んで見せる。合っていれば、それに気づける探偵が、自分の口で言ってくれる。
               </li>
               <li>
                 <b>迷ったら「指摘だけ」。</b>
-                ヒントが聞けるが、時間が{COST.point}分へる。まちがえてよいのは、1つの論点につき{MAX_MISS}回まで。
+                ヒントが聞ける（{COST.point}分へる）。赤い言葉には、本当のことを言っているだけの言葉もまざっている。
+              </li>
+              <li>
+                <b>まちがえてよいのは、1つの論点につき{MAX_MISS}回まで。</b>
+                こえると、わたしが自分で言ってしまう。犯人の言葉は、だれの推理にもならない。
               </li>
             </ul>
-            <p className="db-intro-goal">1時の「まとめの配信」までに、5つの論点を、探偵たちの口で崩させれば成功。</p>
+            <p className="db-intro-goal">1時の「まとめの配信」までに、5つの論点を崩させれば成功。</p>
             <button type="button" className="db-go" onClick={started ? () => setHelp(false) : begin}>
               {started ? 'もどる' : 'はじめる'}
             </button>
@@ -615,94 +458,40 @@ function Debate() {
 
 function Result({ s, onRetry }: { s: GState; onRetry: () => void }) {
   const win = s.result === 'win';
-  const title = win ? 'やにかわの説は、くずれた' : s.result === 'time' ? '1時。まとめの配信が始まった' : '説はくずれた。でも、探偵は育たなかった';
-  const missing = s.result === 'time' ? MISSING.find((m) => !s.got[m.id]) : undefined;
-  const pillars = pillarState(s);
-  const flows = s.flow.filter((f) => f.tone !== 'note');
+  const title = win ? 'やにかわの説は、くずれた' : s.result === 'time' ? '1時。まとめの配信が始まった' : '説はくずれた。でも、だれも気づいていない';
+  const note =
+    s.result === 'time'
+      ? '間に合わなかった。黒田さんは、朝7時に引きわたされる。'
+      : s.result === 'weak'
+        ? '3つ以上の論点で、わたしが自分で言ってしまった。探偵たちは、自分の目では何も見ていない。'
+        : solvedBy(s) === ROUNDS.length
+          ? '5つとも、探偵たちが自分の口で崩した。'
+          : 'いくつかは、わたしが言ってしまった。';
   return (
     <div className="db-modal">
       <div className={`db-panel db-result ${win ? 'win' : 'lose'}`}>
         <small className="db-kicker">{win ? '成功' : '失敗'}</small>
         <h2>{title}</h2>
-
-        <h3>論理 ― やにかわの説</h3>
-        <ul className="db-r-pillars">
-          {pillars.map((p) => (
-            <li key={p.id} className={p.state}>
-              {p.state === 'hidden' ? '（出てこなかった）' : `「${p.claim}」`}
-              <small>{p.state === 'broken' ? 'くずれた' : p.state === 'standing' ? '残った' : ''}</small>
-            </li>
-          ))}
-        </ul>
-
-        <h3>論点と、推理のリレー</h3>
+        <p className="db-r-note">{note}</p>
         <ol className="db-r-chain">
           {ROUNDS.map((r, i) => {
             const l = s.logs[i];
-            const x = insight(r.insight);
+            const ok = l.via && l.via !== 'told';
             return (
-              <li key={r.id} className={l.via && l.via !== 'told' ? 'got' : 'miss'}>
-                <b>
-                  「{r.title}」 → {x.label}
-                </b>
-                <small>{l.by ? `${NAME[l.by]}・${VIA_LABEL[l.via!]}・まちがい${l.misses}回・ヒント${l.hints}回` : '届かなかった'}</small>
+              <li key={r.id} className={ok ? 'got' : 'miss'}>
+                <b>「{r.title}」</b>
+                <small>
+                  {ok ? `${NAME[r.by]}が気づいた：${insight(r.insight).label}` : l.via === 'told' ? 'わたしが言ってしまった' : 'たどりつけなかった'}
+                  {l.misses + l.hints > 0 && `（まちがい${l.misses}・ヒント${l.hints}）`}
+                </small>
               </li>
             );
           })}
         </ol>
-
-        {missing && (
-          <div className="db-r-miss">
-            <b>足りなかったこと</b>
-            <p>{missing.text}</p>
-            <p className="hint">ヒント: {missing.hint}</p>
-          </div>
-        )}
-        {s.result === 'weak' && (
-          <div className="db-r-miss">
-            <b>なぜ失敗？</b>
-            <p>3つ以上の論点で、氷室が自分で答えを言ってしまった。探偵たちは、自分の目では何も見ていない。やにかわさんに「氷室さんの推理だね」と言われて、終わった。</p>
-          </div>
-        )}
-
-        <div className="db-r-grid">
-          <div>
-            <h3>探偵</h3>
-            <ul className="db-r-dets">
-              {DETS.map((d: Det) => (
-                <li key={d}>
-                  <b>{NAME[d]}</b> {STAGE_LABEL[stage(s, d)]}
-                </li>
-              ))}
-            </ul>
-            <p className="db-r-own">
-              探偵たちが崩した論点 <b>{ownRounds(s)}</b> / {ROUNDS.length}　・　氷室が証拠をわたした回数 <b>{s.marks}</b>
-            </p>
-          </div>
-          <div>
-            <h3>世論（勝ち負けとは別）</h3>
-            <div className="db-op-bar">
-              {OP_KEYS.map((k) => (
-                <i key={k} className={`g-${k}`} style={{ width: `${s.op[k]}%` }} />
-              ))}
-            </div>
-            <p className="db-r-op">
-              「黒田が犯人」{s.op.kuroda}%　「スタッフがあやしい」{s.op.himuro}%
-              {s.op.himuro >= 12 && <span>　…… 氷室を疑う声の理由は「スタッフがくわしすぎるから」。正しい理由ではない。</span>}
-            </p>
-          </div>
-        </div>
-
-        <h3>流れ</h3>
-        <ul className="db-r-flow">
-          {flows.map((f, i) => (
-            <li key={i} className={f.tone}>
-              <time>{clockText(f.t)}</time>
-              {f.text}
-            </li>
-          ))}
-        </ul>
-
+        <p className="db-r-op">
+          「黒田が犯人」{s.op.kuroda}%　「スタッフがあやしい」{s.op.himuro}%
+          {s.op.himuro >= 12 && <span>　…… スタッフを疑う声の理由は「くわしすぎるから」。正しい理由ではない。</span>}
+        </p>
         <button type="button" className="db-go" onClick={onRetry}>
           もう一度
         </button>
