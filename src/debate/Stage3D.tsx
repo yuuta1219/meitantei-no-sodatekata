@@ -112,7 +112,6 @@ export default function Stage3D(props: Props) {
     el.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.Fog('#0b0a12', 12, 30);
     const camera = new THREE.PerspectiveCamera(45, 16 / 9, 0.1, 120);
     scene.add(camera);
     const loader = new THREE.TextureLoader();
@@ -153,8 +152,8 @@ export default function Stage3D(props: Props) {
       keep(new THREE.CylinderGeometry(ROOM_R, ROOM_R, BACK_H, 64, 1, true, Math.PI - BACK_SPAN / 2, BACK_SPAN)),
       keep(new THREE.MeshBasicMaterial({ map: bg, side: THREE.BackSide, color: '#b2acc0', fog: false })),
     );
-    // 絵の下の2割（絵の中の床）は、3D の床の下にしずめる
-    backdrop.position.y = BACK_H / 2 - BACK_H * 0.2;
+    // 絵の下の2割ちょっと（ソファの脚より下）は、3D の床の下にしずめる。のこりの絵の中の床は、3D の床と同じ色なので、ひと続きに見える
+    backdrop.position.y = BACK_H / 2 - BACK_H * 0.23;
     scene.add(backdrop);
     const darkWall = new THREE.Mesh(
       keep(new THREE.CylinderGeometry(ROOM_R + 0.01, ROOM_R + 0.01, BACK_H, 64, 1, true, Math.PI + BACK_SPAN / 2, Math.PI * 2 - BACK_SPAN)),
@@ -163,8 +162,10 @@ export default function Stage3D(props: Props) {
     darkWall.position.y = backdrop.position.y;
     scene.add(darkWall);
 
-    // 床: 濃い板張り。円卓の下にだけ、四角いじゅうたん
-    const floor = new THREE.Mesh(keep(new THREE.CircleGeometry(ROOM_R, 72)), keep(new THREE.MeshStandardMaterial({ map: tex('debate/wood.jpg', 7, 7), color: '#6a5058', roughness: 0.55 })));
+    // 床: 壁の絵の中のじゅうたんを切り出して敷く（壁の絵の床と、ひと続きに見えるように。光の当たり方も壁の絵と同じにする）
+    const floorTex = tex('debate/floor.jpg', 8, 17);
+    floorTex.wrapS = floorTex.wrapT = THREE.MirroredRepeatWrapping;
+    const floor = new THREE.Mesh(keep(new THREE.CircleGeometry(ROOM_R, 72)), keep(new THREE.MeshBasicMaterial({ map: floorTex, color: '#b2acc0' })));
     floor.rotation.x = -Math.PI / 2;
     scene.add(floor);
     const rugEdge = new THREE.Mesh(keep(new THREE.PlaneGeometry(16.6, 13.4)), keep(new THREE.MeshStandardMaterial({ color: '#2a1416', roughness: 0.95 })));

@@ -40,7 +40,7 @@ async function eleven(e: { voiceId: string; model?: string }, who: string, text:
 
 mkdirSync(OUT, { recursive: true });
 const want = new Map<string, { who: string; text: string; file: string }>();
-for (const f of CONFIG.scripts) {
+for (const f of [...CONFIG.scripts, ...(CONFIG.voice.extraScripts ?? [])]) {
   for (const p of allPages(parseScript(readFileSync(join(ROOT, f), 'utf8'))))
     for (const l of p.lines) {
       const who = l.who === undefined ? CONFIG.voice.narrator : l.who;

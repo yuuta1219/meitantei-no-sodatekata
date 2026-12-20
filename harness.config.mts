@@ -28,6 +28,8 @@ export const CONFIG = {
     listFile: 'src/story/voices.json',
     /** 名前のないセリフ（【中央】やカギかっこなし）を読む人 */
     narrator: 'ナレーション',
+    /** 声だけ作る台本（ゲームの話には入らない。紹介画像やシーン一覧にも出ない）。討論の試作 /debate/ のセリフ（scripts/debate-lines.ts で書き出す） */
+    extraScripts: ['story/debate.txt'],
   },
 };
 
@@ -66,9 +68,9 @@ export const ELEVEN: Record<string, { voiceId: string; model?: string; scripts?:
   氷室: { voiceId: '5I5dvUIAoHkJi5p41hL1' },
   ミナト: { voiceId: 'A4AyGcPAjb1pHgflyZZp' }, // Ritsuto
   // 前の形のままの台本（night・endings）は、書きなおすまで VOICEVOX のままにする
-  黒田: { voiceId: 'QPtBgsg1dxKTQHNpHrHt', scripts: ['story/ep1.txt'] }, // odanobuVT
-  雨宮: { voiceId: 'CtUbzbpXB2NakSL8sYID', scripts: ['story/ep1.txt'] }, // Akira
-  霧生: { voiceId: 'T7yYq3WpB94yAuOXraRi', scripts: ['story/ep1.txt'] }, // Konoha
+  黒田: { voiceId: 'QPtBgsg1dxKTQHNpHrHt', scripts: ['story/ep1.txt', 'story/debate.txt'] }, // odanobuVT
+  雨宮: { voiceId: 'CtUbzbpXB2NakSL8sYID', scripts: ['story/ep1.txt', 'story/debate.txt'] }, // Akira
+  霧生: { voiceId: 'T7yYq3WpB94yAuOXraRi', scripts: ['story/ep1.txt', 'story/debate.txt'] }, // Konoha
   // ひなの（氷室の妹。回想に出る）は Kurumin。VOICEVOX の配役（VOICE_CAST）は無い。ElevenLabs だけ
   ひなの: { voiceId: 'UiDW9qKjB9LaJDdoINsZ' },
 };
@@ -132,6 +134,7 @@ const READINGS: [RegExp, string][] = [
   [/ドアが開いた/g, 'ドアがあいた'], // 「ひらいた」と読まれる
   [/開かなかった/g, 'あかなかった'],
   [/開かない/g, 'あかない'],
+  [/組んでる人/g, 'くんでるひと'], // 「くんで、るにん」と読まれる（討論の試作のやにかわのセリフ）
   [/2つ開いた/g, 'ふたつあいた'],
   [/〜/g, 'ー'], // VOICEVOX は「〜」を読まずに切る（ふ〜ん →「ふ、ん」）。のばす音にする
   [/[《》（）]/g, ''],

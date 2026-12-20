@@ -65,7 +65,7 @@ button:disabled { cursor: default; }
 @keyframes dg-in { from { opacity: 0; } }
 
 /* ---- 左上: LIVE・時計・やにかわの説 */
-.dg-hud { position: absolute; left: 64px; top: 34px; z-index: 5; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; pointer-events: none; }
+.dg-hud { position: absolute; left: 64px; top: 34px; z-index: 5; display: flex; flex-direction: row; gap: 8px; align-items: stretch; pointer-events: none; }
 .dg-live { display: flex; align-items: center; gap: 12px; padding: 6px 14px 6px 8px; background: var(--glass); border: 1px solid var(--glass-line); backdrop-filter: blur(6px); }
 .dg-live-tag { padding: 2px 8px; border-radius: 3px; background: #e62b3e; color: #fff; font-weight: 700; font-size: 0.74rem; letter-spacing: 0.08em; animation: dg-pulse 1.6s ease-in-out infinite; }
 .dg-live b { font-family: 'Noto Serif JP', serif; font-size: 1.9rem; color: var(--gold); font-variant-numeric: tabular-nums; line-height: 1; }
@@ -79,7 +79,7 @@ button:disabled { cursor: default; }
 .dg-tries { display: flex; gap: 5px; margin-left: 4px; }
 .dg-tries i { width: 9px; height: 9px; transform: rotate(45deg); border: 1px solid #ff8c9b; }
 .dg-tries i.on { background: #e0455e; box-shadow: 0 0 6px rgba(224, 69, 94, 0.8); }
-.dg-help { pointer-events: auto; padding: 5px 14px 6px; font-family: 'Noto Serif JP', serif; font-size: 0.9rem; letter-spacing: 0.16em; color: #f3e6c4; background: linear-gradient(180deg, rgba(44, 33, 58, 0.9), rgba(16, 12, 26, 0.9)); border: 1px solid rgba(217, 181, 106, 0.45); }
+.dg-help { position: absolute; left: 64px; bottom: 40px; z-index: 6; pointer-events: auto; padding: 5px 14px 6px; font-family: 'Noto Serif JP', serif; font-size: 0.9rem; letter-spacing: 0.16em; color: #f3e6c4; background: linear-gradient(180deg, rgba(44, 33, 58, 0.9), rgba(16, 12, 26, 0.9)); border: 1px solid rgba(217, 181, 106, 0.45); }
 .dg-help:hover { border-color: var(--gold); color: #fff; }
 
 /* ---- 右はし: コメント（背景は半透明。討論ターンのあいだは出さない） */
@@ -111,7 +111,7 @@ button:disabled { cursor: default; }
 @keyframes fl-drift-l { 0% { opacity: 0; transform: translateX(18vw) skewX(-8deg); } 10% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0.15; transform: translateX(-6vw) skewX(-8deg); } }
 .fl-drift-r { animation-name: fl-drift-r; }
 @keyframes fl-drift-r { 0% { opacity: 0; transform: translateX(-16vw) skewX(8deg); } 10% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0.15; transform: translateX(8vw) skewX(8deg); } }
-.fl-vert { writing-mode: vertical-rl; max-height: 62vh; max-width: none; animation-name: fl-vert; }
+.fl-vert { writing-mode: vertical-rl; max-height: 70vh; max-width: none; animation-name: fl-vert; }
 .fl-vert .fl-who { margin: 0 0 0 6px; padding: 10px 1px; letter-spacing: 0.3em; }
 .fl-vert .fl-text { font-size: 2.9rem; }
 @keyframes fl-vert { 0% { opacity: 0; transform: translateY(-2vh); } 12% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0.15; transform: translateY(6vh); } }

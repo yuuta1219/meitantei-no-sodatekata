@@ -10,6 +10,7 @@
  * - 正しく気づいたら、推理する人のカットイン
  * - 氷室がアイテムを渡すのは、氷室の論点（いまは論点1）だけ。そのときだけ、右に手持ちが出る。ほかの論点は、探偵が持っているアイテムで自分で気づく
  *
+ * 声は public/voice（scripts/debate-lines.ts → story/debate.txt → scripts/voice.mts）。声があるセリフは、声が終わるまで待って進む。BGM は public/bgm/debate-temp.mp3（仮）。
  * 決まりは rounds.ts。試すときは ?lack=E3 のように書くと「討論の前に、そのアイテムを渡せていなかった」にできる。
  * 開発用: window.__debate（state / click / give / retry / flush / start）
  */
@@ -19,6 +20,8 @@ import { BaseEmblem, EdgeBlur, GameFrame } from '../ui/Frame';
 import { CARDS, CHATTER, NAME, type Line, type Op } from './data';
 import { MAX_MISS, RETRY_TEXT, ROUNDS, clickRed, clockText, current, give, insight, lapEnd, loopOf, newGame, solvedBy, type GState, type Step, type Stmt } from './rounds';
 import Stage3D, { type StageWho, type Tone } from './Stage3D';
+import { voiceKey } from '../story/voiceKey';
+import voiceList from '../story/voices.json';
 import './debate.css';
 
 const A = (p: string) => `../${p}`;
@@ -45,6 +48,66 @@ function weighted(op: Op): keyof Op {
   return 'unsure';
 }
 const chatOf = (text: string, burst = false): Chat => ({ id: ++chatId, text, user: rand(USERS), burst });
+
+// ---------------------------------------------------------------- 声と BGM（12/21 本人: 「このデモ用に、音声を全部作っていい」「BGM は prompt-magic の ep2-battle-2 を、いったん仮で」）
+const VOICES = new Set<string>(voiceList as string[]);
+const audio = window as unknown as { __debateVoice?: HTMLAudioElement | null; __debateBgm?: HTMLAudioElement | null };
+/** セリフの声を鳴らす（前の声は止める）。声が無ければ null */
+function playVoice(who: string, text: string): HTMLAudioElement | null {
+  audio.__debateVoice?.pause();
+  audio.__debateVoice = null;
+  const key = voiceKey(who, text);
+  if (!who || !VOICES.has(key)) return null;
+  const a = new Audio(A(`voice/${key}.mp3`));
+  a.volume = 1;
+  void a.play().catch(() => undefined);
+  audio.__debateVoice = a;
+  return a;
+}
+const stopVoice = () => {
+  audio.__debateVoice?.pause();
+  audio.__debateVoice = null;
+};
+/** BGM（いったん仮）。開発中のホットリロードで2つ鳴らないように、鳴っているものは window に持たせて止める */
+function playBgm() {
+  audio.__debateBgm?.pause();
+  const b = new Audio(A('bgm/debate-temp.mp3'));
+  b.loop = true;
+  b.volume = 0.2;
+  void b.play().catch(() => undefined);
+  audio.__debateBgm = b;
+}
+/**
+ * 1行ぶんの待ち。声があれば、声が終わるまで（＋少し）待つ。短い行でも minMs は待つ。
+ * もどり値で止める（行がとばされたとき）
+ */
+function waitLine(who: string, text: string, minMs: number, done: () => void): () => void {
+  let minOk = false;
+  let voiceOk = false;
+  let fired = false;
+  const finish = () => {
+    if (!fired && minOk && voiceOk) {
+      fired = true;
+      done();
+    }
+  };
+  const a = playVoice(who, text);
+  if (!a) voiceOk = true;
+  else {
+    a.onended = () => window.setTimeout(() => ((voiceOk = true), finish()), 350);
+    a.onerror = () => ((voiceOk = true), finish());
+  }
+  const t = window.setTimeout(() => ((minOk = true), finish()), minMs);
+  const safety = window.setTimeout(() => ((minOk = voiceOk = true), finish()), 16000);
+  return () => {
+    clearTimeout(t);
+    clearTimeout(safety);
+    if (a) {
+      a.onended = null;
+      a.onerror = null;
+    }
+  };
+}
 
 function playSfx(name: string) {
   try {
@@ -149,11 +212,12 @@ function Debate() {
     if (cur.comments) pushChat(cur.comments.map((t) => chatOf(t, true)));
     if (cur.sfx) playSfx(cur.sfx);
     else if (cur.kind === 'good') playSfx('chime');
-    const t = setTimeout(() => {
+    const voiced = cur.kind !== 'sys' && cur.kind !== 'crack' && cur.kind !== 'record';
+    const who = cur.kind === 'inner' ? '氷室' : cur.who;
+    return waitLine(voiced ? who : '', cur.text, cur.kind === 'cutin' ? 2000 : voiced ? 900 : lineMs(cur.text, cur.kind), () => {
       setQueue((q) => q.slice(1));
       setSeq((n) => n + 1);
-    }, lineMs(cur.text, cur.kind));
-    return () => clearTimeout(t);
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seq, !!cur]);
 
@@ -177,17 +241,16 @@ function Debate() {
       id: ++flyId,
       stmt: s,
       v,
-      // 左上の情報（LIVE・論点）と重ならないように、画面の上から27%より下にだけ出す
+      // 左上の情報（LIVE・論点の1行）と重ならないように、画面の上から16%より下にだけ出す
       x: v === 'vert' ? 8 + hash(n + 1) * 70 : 4 + hash(n + 1) * 24,
-      y: v === 'vert' ? 27 : 28 + hash(n + 2) * 26,
+      y: v === 'vert' ? 16 : 17 + hash(n + 2) * 34,
       dur: dur + 2600,
     };
     setFlies((fs) => [...fs.slice(-2), fly]);
-    const t = setTimeout(() => {
+    return waitLine(s.who, s.text, VOICES.has(voiceKey(s.who, s.text)) ? 900 + (s.red ? 1200 : 0) : dur, () => {
       setLi(li + 1);
       setSeq((k) => k + 1);
-    }, dur);
-    return () => clearTimeout(t);
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [looping, li, ds.round]);
 
@@ -226,7 +289,15 @@ function Debate() {
     setChat([]);
     setStarted(true);
     setHelp(false);
+    playBgm();
   }, []);
+  useEffect(
+    () => () => {
+      stopVoice();
+      audio.__debateBgm?.pause();
+    },
+    [],
+  );
 
   // ---- 手
   const onRed = (id: string) => {
@@ -234,6 +305,7 @@ function Debate() {
     const step = clickRed(ds, id);
     // 討論の前に、アイテムを渡せていなかった（何も起きない）
     if (step.s === ds && step.lines.length === 0) return;
+    stopVoice();
     act(step, step.s.round === ds.round ? li + 1 : 0);
   };
   const onGive = (card: string) => {
@@ -241,7 +313,20 @@ function Debate() {
     const step = give(ds, card);
     act(step, step.s.round === ds.round ? li : 0);
   };
+  useEffect(() => {
+    if (!retry || busy || ds.result) return;
+    let stop = waitLine('氷室', RETRY_TEXT[0], 600, () => {
+      stop = waitLine('氷室', RETRY_TEXT[1], 600, () => undefined);
+    });
+    return () => {
+      stop();
+      stopVoice();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [retry, busy]);
+
   const onRetry = () => {
+    stopVoice();
     setRetry(false);
     setLi(0);
     setFlies([]);
@@ -310,10 +395,10 @@ function Debate() {
             </span>
           </div>
         )}
-        <button type="button" className="dg-help" onClick={() => setHelp(true)}>
-          遊び方
-        </button>
       </div>
+      <button type="button" className="dg-help" onClick={() => setHelp(true)}>
+        遊び方
+      </button>
 
       {/* ================= 右はし: コメント（討論のセリフが流れているあいだと、渡すものを選ぶあいだは、かくす） */}
       {showChat && (
@@ -403,6 +488,7 @@ function Debate() {
         <div
           className={`dg-box${cur.kind ? ` ${cur.kind}` : ''}`}
           onClick={() => {
+            stopVoice();
             setQueue((q) => q.slice(1));
             setSeq((n) => n + 1);
           }}
@@ -431,6 +517,7 @@ function Debate() {
             className="dg-skip"
             onClick={(e) => {
               e.stopPropagation();
+              stopVoice();
               setQueue([]);
               setSeq((n) => n + 1);
             }}

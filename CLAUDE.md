@@ -31,6 +31,7 @@ PROMPT MAGIC（声で唱える魔法バトル）を作ったときのやり方�
 |---|---|
 | `scripts/midplot-to-ep1.py` | midplot の本文（プロローグ・1章・2章）を `story/ep1.txt` に書き出す（python3。どのページにどの絵を出すかは、この中の目印で決める） |
 | `scripts/voice.mts` | 台本のセリフを VOICEVOX で mp3 に（変わったものだけ）。氷室・ミナト・黒田・雨宮・霧生は ElevenLabs（`harness.config.mts` の ELEVEN）。地の文は声なし。`SKIP_ELEVEN=1` で VOICEVOX のぶんだけ作る |
+| `scripts/debate-lines.ts` | 討論の試作（/debate/）で鳴る可能性のあるセリフを全部たどって `story/debate.txt` に書き出す（`npx vite-node scripts/debate-lines.ts`）。このファイルは `harness.config.mts` の `voice.extraScripts`（声だけ作る台本。ゲームの話・紹介画像・シーン一覧には入らない）。書き出したら `scripts/voice.mts` で声を作る |
 | `scripts/check-reading.mts` | セリフの読みがなを確かめる（`--new` で未作成のものを全部） |
 | `scripts/scenes.mts` | 紙芝居の一覧ページ `art/scenes.html`（絵のないページは赤） |
 | `scripts/og.mts` | OGP・話ごとのクリア画像・シェア用ページ |

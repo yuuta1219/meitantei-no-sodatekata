@@ -20,7 +20,7 @@ async function kana(who: string, text: string): Promise<string> {
 
 const args = process.argv.slice(2);
 if (args[0] === '--new') {
-  for (const f of CONFIG.scripts)
+  for (const f of [...CONFIG.scripts, ...(CONFIG.voice.extraScripts ?? [])])
     for (const p of allPages(parseScript(readFileSync(join(ROOT, f), 'utf8'))))
       for (const l of p.lines) {
         const who = l.who === undefined ? CONFIG.voice.narrator : l.who;

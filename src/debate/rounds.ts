@@ -278,12 +278,12 @@ export const WRONG: Record<string, Line[]> = {
   E8: [{ who: '霧生', text: 'ボタンを押すところ……。それは、もっとあとの時間の話です' }],
 };
 /** はずれの赤い言葉を押したとき（順に使う） */
-const DECOY: Line[][] = [
+export const DECOY: Line[][] = [
   [{ who: 'やにかわ', text: 'そうだね。それは、本当のことだよ' }, { who: '氷室', kind: 'inner', text: '……ちがう。そこじゃない' }],
   [{ who: '月城', text: '……それは、そのとおりだと思いますけど' }, { who: '氷室', kind: 'inner', text: '……そこを止めても、だれも気づかない' }],
   [{ who: '霧生', text: 'その話に、おかしなところは、ないと思います' }, { who: 'やにかわ', text: 'ほらね。ぼくは、本当のことしか言わないんだよ' }],
 ];
-const YANI_WIN: Line[] = [
+export const YANI_WIN: Line[] = [
   { who: 'やにかわ', text: 'ほらね。黒田くんで、合ってるんだよ', comments: ['ほらね', '#黒田を逮捕しろ'] },
   { who: 'やにかわ', text: 'ふう……。関係ないものは、しまっておこうね', comments: ['スタッフ何してんの'] },
   { who: 'やにかわ', text: 'それも、黒田くんだね', comments: ['草', '確定'] },
