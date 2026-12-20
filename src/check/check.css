@@ -7,13 +7,18 @@
 /* ---- 上の帯: 見出しと、プロローグ／章の切りかえ */
 .ck-top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding: 10px 0; background: var(--bg); border-bottom: 1px solid var(--line); }
 .ck-top h1 { margin: 0; font-family: 'Noto Serif JP', serif; font-size: 18px; }
-.ck-top nav { display: flex; gap: 6px; }
+.ck-top nav { display: flex; flex-wrap: wrap; gap: 6px; }
+/* 1段目: ゲームの流れの組（紙芝居 → 探索 → 討論）。2段目: その組の中身 */
+.ck .ck-groups button { padding: 5px 14px; font-weight: 700; letter-spacing: 0.08em; }
+.ck-arrow { color: var(--muted); font-weight: 400; }
+.ck-secs { flex-basis: 100%; }
+.ck .ck-secs button { padding: 4px 9px; font-size: 12.5px; }
 .ck-top small { margin-left: 6px; font-size: 11px; opacity: 0.7; }
 .ck .ck-todo { margin-left: auto; border-color: #a44; color: #ff9a9a; }
 
 /* ---- 左: 画面と操作（スクロールしても残る）／右: ページの一覧 */
 .ck-main { display: grid; grid-template-columns: minmax(380px, 46%) 1fr; gap: 20px; align-items: start; padding-top: 14px; }
-.ck-stage { position: sticky; top: 62px; min-width: 0; }
+.ck-stage { position: sticky; top: calc(var(--top, 62px) + 10px); min-width: 0; }
 
 /* ゲームの画面を、決まった大きさで作って縮める。.ks は本来、画面いっぱい（position: fixed） */
 .ck-screen { position: relative; width: 100%; overflow: hidden; border-radius: 10px; border: 1px solid var(--line); background: #000; }
@@ -48,7 +53,7 @@
 .ck-body { min-width: 0; }
 .ck-pid { font-size: 12px; color: var(--gold); margin-bottom: 2px; }
 .ck-pid span { margin-left: 10px; color: var(--muted); font-family: ui-monospace, monospace; font-size: 11px; }
-.ck .ck-line { display: flex; align-items: baseline; gap: 8px; width: 100%; padding: 3px 8px; border: 0; border-radius: 6px; background: none; text-align: left; font-size: 14px; line-height: 1.65; scroll-margin: 90px 0 110px; }
+.ck .ck-line { display: flex; align-items: baseline; gap: 8px; width: 100%; padding: 3px 8px; border: 0; border-radius: 6px; background: none; text-align: left; font-size: 14px; line-height: 1.65; scroll-margin: calc(var(--top, 62px) + 30px) 0 110px; }
 .ck .ck-line:hover { background: rgba(255, 255, 255, 0.07); }
 .ck .ck-line.cur { background: rgba(192, 57, 79, 0.32); }
 .ck-line .who { flex: none; color: var(--gold); font-weight: 700; }
@@ -60,6 +65,33 @@
 .ck-line .flag { flex: none; margin-left: auto; color: var(--gold); }
 .ck-line .badge + .flag { margin-left: 0; }
 .ck-choices { margin: 4px 8px 0; padding: 3px 10px; border: 1px solid var(--gold); border-radius: 6px; font-size: 12.5px; color: var(--gold); }
+
+/* ---- 文字だけの部分（探索・討論。parts.ts） */
+.ck-about { margin: 0 0 8px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; font-size: 12.5px; line-height: 1.7; color: var(--muted); }
+.ck-tpage { grid-template-columns: 1fr; }
+.ck-line.inner .tx { font-style: italic; }
+.ck-line.fx .tx { color: #e3a3b2; }
+.ck-line.item .tx { color: #cfc8e0; }
+.ck-line .item-name { color: var(--gold); font-weight: 700; }
+.ck-line mark, .ck-tscreen mark { padding: 0 2px; border-radius: 3px; background: rgba(160, 160, 180, 0.25); color: #ffb3c1; }
+.ck-line mark.ok, .ck-tscreen mark.ok { background: rgba(192, 57, 79, 0.55); color: #fff; }
+.ck-line .tx .tag { display: inline-block; margin-left: 6px; vertical-align: 1px; }
+.ck-line .tag.red, .ck-tscreen .tag.red { border-color: rgba(255, 120, 150, 0.4); color: #ffb3c1; }
+.ck-line .tag.red.ok, .ck-tscreen .tag.red.ok { border-color: #c0394f; background: rgba(192, 57, 79, 0.3); color: #fff; }
+.ck-line .tag.face, .ck-tscreen .tag.face { border-color: rgba(217, 181, 106, 0.4); color: var(--gold); }
+.ck-line .tag.cut, .ck-tscreen .tag.cut { border-color: #8b6bd6; color: #c9b6ff; }
+.ck-tscreen { border: 1px solid var(--line); border-radius: 10px; background: linear-gradient(160deg, #1a1426, #0b0a12); overflow: hidden; }
+.ck-tscreen-where { padding: 8px 14px; border-bottom: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+.ck-tscreen-body { display: flex; flex-direction: column; justify-content: center; gap: 10px; min-height: 260px; padding: 22px 26px; }
+.ck-tscreen-who { font-family: 'Noto Serif JP', serif; font-weight: 700; font-size: 18px; letter-spacing: 0.2em; color: var(--gold); }
+.ck-tscreen-kind { font-size: 12px; letter-spacing: 0.2em; color: var(--muted); }
+.ck-tscreen-text { font-family: 'Noto Serif JP', serif; font-weight: 700; font-size: 24px; line-height: 1.7; white-space: pre-line; }
+.k-inner .ck-tscreen-text { font-style: italic; color: #cfc8e0; }
+.k-cutin .ck-tscreen-text { font-size: 34px; }
+.k-sys .ck-tscreen-text, .k-fx .ck-tscreen-text, .k-record .ck-tscreen-text, .k-crack .ck-tscreen-text, .k-item .ck-tscreen-text { font-family: inherit; font-weight: 400; font-size: 17px; color: #cfc8e0; }
+.ck-tscreen-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.ck-tscreen-tags .tag { padding: 0 6px; border: 1px solid var(--line); border-radius: 4px; font-size: 12px; color: var(--muted); }
+.ck-tscreen-cm { font-size: 12px; color: var(--muted); }
 
 /* ---- しるしをつけた行があるときだけ出る帯 */
 .ck-flags { position: fixed; right: 16px; bottom: 16px; z-index: 6; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--gold); background: var(--panel); backdrop-filter: blur(6px); font-size: 13px; }

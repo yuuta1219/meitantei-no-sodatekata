@@ -1,6 +1,7 @@
 /**
- * 絵と声の確認ページ（作る人用）。開発サーバーの /check/ で開く（本番には出ない。vite.config.ts の入力に入れていない）。
- * 台本（story/ep1.txt）の全ページを上から並べて、絵と声をまとめて確かめる。
+ * 台本・絵・声の確認ページ（作る人用）。開発サーバーの /check/ で開く（本番には出ない。vite.config.ts の入力に入れていない）。
+ * 上の帯は、ゲームの流れの組ごと: 紙芝居（story/ep1.txt。絵と声つき）／探索（仮。文字だけ）／討論（文字だけ。parts.ts）。
+ * 紙芝居は、全ページを上から並べて、絵と声をまとめて確かめる。
  *   - 左: ゲームと同じ見た目の画面（絵・立ち絵・色）。ゲームの CSS（.ks-*）をそのまま使う
  *   - 右: ページの一覧。行をクリックすると、その行の声が鳴る。「続けて再生」で、選んだ行から最後まで順番に鳴る
  * どの行でどの絵を出すかは、紙芝居と同じ stageAt（src/story/script.ts）で決める。
@@ -19,6 +20,7 @@ import { voiceKey } from '../story/voiceKey';
 import voiceList from '../story/voices.json';
 import '../ui/styles.css';
 import './check.css';
+import { TEXT_SECTIONS, type TextLine, type TextSection } from './parts';
 
 /** このページは /check/ にあるので、public/ はひとつ上（ゲームの /play/ と同じ） */
 const IMG = '../story/';
@@ -39,16 +41,32 @@ const VOICES = new Set<string>(voiceList as string[]);
 const SPEAKERS = speakers as Record<string, string>;
 const ELEVEN_NAME: Record<string, string> = Object.fromEntries(CAST.flatMap((c) => c.eleven ?? []).map((e) => [e.voiceId, e.name]));
 
-interface Section {
+/** 全部の行を上から順に（p = ページ、l = ページの中の行） */
+interface Row {
+  p: number;
+  l: number;
+}
+/** 紙芝居（絵と声つき） */
+interface StorySection {
+  kind: 'story';
+  group: string;
   name: string;
   pages: StoryPage[];
-  /** 全部の行を上から順に（p = ページ、l = ページの中の行） */
-  rows: { p: number; l: number }[];
+  rows: Row[];
 }
+/** 探索・討論（文字だけ。parts.ts） */
+type TextSec = TextSection & { rows: Row[] };
+type Section = StorySection | TextSec;
+const withRows = <T extends { pages: { lines: unknown[] }[] }>(s: T): T & { rows: Row[] } => ({ ...s, rows: s.pages.flatMap((pg, p) => pg.lines.map((_, l) => ({ p, l }))) });
 const SC = parseScript(ep1);
-const SECTIONS: Section[] = [{ name: 'プロローグ', pages: SC.prologue }, ...SC.chapters.map((c) => ({ name: c.title, pages: [...c.before, ...c.after] }))]
-  .filter((s) => s.pages.length > 0)
-  .map((s) => ({ ...s, rows: s.pages.flatMap((pg, p) => pg.lines.map((_, l) => ({ p, l }))) }));
+const SECTIONS: Section[] = [
+  ...[{ name: 'プロローグ', pages: SC.prologue }, ...SC.chapters.map((c) => ({ name: c.title, pages: [...c.before, ...c.after] }))]
+    .filter((s) => s.pages.length > 0)
+    .map((s) => withRows({ kind: 'story' as const, group: '紙芝居', ...s })),
+  ...TEXT_SECTIONS.map(withRows),
+];
+/** 上の帯の組（ゲームの流れの順） */
+const GROUPS = [...new Set(SECTIONS.map((s) => s.group))];
 
 /** その行の声のファイル名。声をつけない行（コメント・効果音）は null。決め方は scripts/voice.mts と同じ */
 function voiceOf(line: StoryLine): string | null {
@@ -69,6 +87,19 @@ function howOf(how: string | undefined): { engine: string; sent: string } | null
 /** 声が鳴らせるか。spoken は作った声の記録（まだ読めていないあいだは、一覧だけで決める） */
 function voiceReady(key: string, spoken: Record<string, string> | null): boolean {
   return VOICES.has(key) && (!spoken || spoken[key] !== undefined);
+}
+/** 文字だけの行の、種類の名前 */
+const KIND_NAME: Record<string, string> = { sys: '地の文', record: '記録', crack: 'くずれた', fx: '演出', item: '手がかり', inner: '心の声', cutin: 'カットイン' };
+const textLabel = (l: TextLine) => (l.who && l.kind !== 'item' ? `${l.who}${l.kind === 'inner' ? '（心の声）' : ''}「${l.text}」` : `【${KIND_NAME[l.kind] ?? ''}${l.kind === 'item' ? ` ${l.who}` : ''}】${l.text}`);
+/** その行の声のファイル名（声をつけない行は null） */
+function keyAt(sec: Section, r: Row): string | null {
+  return sec.kind === 'story' ? voiceOf(sec.pages[r.p].lines[r.l]) : sec.pages[r.p].lines[r.l].voice;
+}
+/** しるしをコピーするときの1行 */
+function flagText(sec: Section, r: Row): string {
+  if (sec.kind === 'text') return `${sec.name} ${sec.pages[r.p].label} ${textLabel(sec.pages[r.p].lines[r.l])}`;
+  const page = sec.pages[r.p];
+  return `${sec.name} ページ${r.p + 1}（${picLabel(page)}） ${lineLabel(page.lines[r.l])}`;
 }
 const picLabel = (p: StoryPage) => (p.img ? `絵 ${p.img}` : p.bg ? `背景 ${p.bg}` : p.tone === 'black' ? '黒い画面' : '絵の指定なし');
 const lineLabel = (l: StoryLine) => (l.who === undefined ? `【中央】${l.text}` : l.who === '' ? `【効果音】${l.text}` : l.who === NARRATOR ? l.text : `${l.who}「${l.text}」`);
@@ -200,7 +231,7 @@ function Thumb({ page, same }: { page: StoryPage; same: boolean }) {
 }
 
 interface PageProps {
-  sec: Section;
+  sec: StorySection;
   p: number;
   /** このページの最初の行が、全体の何行目か */
   first: number;
@@ -247,6 +278,96 @@ const PageCard = memo(function PageCard({ sec, p, first, curL, flags, spoken, on
   );
 });
 
+/** 赤い言葉（討論の会話）を、文の中で色づけする */
+function RedText({ line }: { line: TextLine }) {
+  if (!line.red || !line.text.includes(line.red.phrase)) return <>{line.text}</>;
+  const [a, ...b] = line.text.split(line.red.phrase);
+  return (
+    <>
+      {a}
+      <mark className={line.red.ok ? 'ok' : ''}>{line.red.phrase}</mark>
+      {b.join(line.red.phrase)}
+    </>
+  );
+}
+
+/** 文字だけの行の、横につける札（種類・赤い言葉・立ち絵の差分） */
+function Tags({ line }: { line: TextLine }) {
+  return (
+    <>
+      {line.kind === 'inner' && <span className="tag">心の声</span>}
+      {line.kind === 'cutin' && <span className="tag cut">カットイン</span>}
+      {line.red && <span className={`tag red ${line.red.ok ? 'ok' : ''}`}>{line.red.ok ? '赤い言葉: 正解' : '赤い言葉: はずれ'}</span>}
+      {line.face && <span className="tag face">立ち絵: {line.face}</span>}
+    </>
+  );
+}
+
+interface TextPageProps {
+  sec: TextSec;
+  p: number;
+  first: number;
+  curL: number;
+  flags: Record<string, string>;
+  spoken: Record<string, string> | null;
+  onPick: (cur: number) => void;
+}
+/** 文字だけの一覧の1ページぶん（探索・討論） */
+const TextPageCard = memo(function TextPageCard({ sec, p, first, curL, flags, spoken, onPick }: TextPageProps) {
+  const page = sec.pages[p];
+  return (
+    <section className={`ck-page ck-tpage ${curL >= 0 ? 'cur' : ''}`}>
+      <div className="ck-body">
+        <div className="ck-pid">
+          {page.label}
+          {page.note && <span>{page.note}</span>}
+        </div>
+        {page.lines.map((l, i) => {
+          const todo = l.voice !== null && !voiceReady(l.voice, spoken);
+          const kind = l.kind === 'say' || l.kind === 'cutin' ? 'say' : l.kind === 'inner' ? 'say inner' : l.kind === 'item' ? 'item' : 'narr';
+          return (
+            <button key={i} id={`r${first + i}`} className={`ck-line ${kind} ${l.kind === 'fx' ? 'fx' : ''} ${i === curL ? 'cur' : ''} ${todo ? 'todo' : ''}`} onClick={() => onPick(first + i)}>
+              {l.who && l.kind !== 'item' ? <span className="who">{l.who}</span> : <span className="tag">{KIND_NAME[l.kind] ?? '地の文'}</span>}
+              <span className="tx">
+                {l.kind === 'item' && <b className="item-name">{l.who}　</b>}
+                {l.who && l.kind !== 'item' ? '「' : ''}
+                <RedText line={l} />
+                {l.who && l.kind !== 'item' ? '」' : ''}
+                <Tags line={l} />
+              </span>
+              {todo && <span className="badge">声がまだ無い</span>}
+              {flags[flagId(sec.name, p, i)] !== undefined && <span className="flag">⚑</span>}
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+});
+
+/** 文字だけの部分の、左の大きい表示（いま選んでいる行） */
+function TextScreen({ sec, p, l }: { sec: TextSec; p: number; l: number }) {
+  const page = sec.pages[p];
+  const line = page.lines[l];
+  return (
+    <div className="ck-tscreen">
+      <div className="ck-tscreen-where">
+        {sec.name} ／ {page.label}
+      </div>
+      <div className={`ck-tscreen-body k-${line.kind}`}>
+        {line.who && line.kind !== 'item' ? <div className="ck-tscreen-who">{line.who}{line.kind === 'inner' ? '（心の声）' : ''}</div> : <div className="ck-tscreen-kind">{KIND_NAME[line.kind] ?? '地の文'}{line.kind === 'item' ? `　${line.who}` : ''}</div>}
+        <div className="ck-tscreen-text">
+          <RedText line={line} />
+        </div>
+        <div className="ck-tscreen-tags">
+          <Tags line={line} />
+        </div>
+        {line.comments && line.comments.length > 0 && <div className="ck-tscreen-cm">コメント: {line.comments.join('　／　')}</div>}
+      </div>
+    </div>
+  );
+}
+
 function App() {
   const [pos, setPos] = useState(() => ({ ...fromHash(), sound: false, tick: 0 }));
   const [auto, setAutoState] = useState(false);
@@ -259,6 +380,16 @@ function App() {
   const rateRef = useRef(1);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const lastPage = useRef('');
+  // 上の帯の高さ（左の画面を、帯のすぐ下に止めるため。帯は、組によって1〜2段になる）
+  const topRef = useRef<HTMLElement>(null);
+  const [topH, setTopH] = useState(62);
+  useEffect(() => {
+    const el = topRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setTopH(el.offsetHeight));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const setAuto = (v: boolean) => {
     autoRef.current = v;
     setAutoState(v);
@@ -266,8 +397,8 @@ function App() {
 
   const sec = SECTIONS[pos.sec];
   const row = sec.rows[pos.cur];
-  const page = sec.pages[row.p];
-  const line = page.lines[row.l];
+  // 紙芝居のときだけ（絵・効果音・会話の箱があるのは、紙芝居だけ）
+  const story = sec.kind === 'story' ? { page: sec.pages[row.p], line: sec.pages[row.p].lines[row.l] } : null;
 
   // 声の作り方の記録（どの声で、どんな文を読ませたか）
   useEffect(() => {
@@ -301,20 +432,20 @@ function App() {
     };
     // ページに入ったときの音と、【効果音】の行の音（ゲームと同じ）
     const pageKey = `${pos.sec}:${row.p}`;
-    if (lastPage.current !== pageKey) for (const k of pageSfx(page)) play(`${SFX}${k}.mp3`, 0.27);
+    if (story && lastPage.current !== pageKey) for (const k of pageSfx(story.page)) play(`${SFX}${k}.mp3`, 0.27);
     lastPage.current = pageKey;
-    if (line.who === '') {
-      const k = sfxFor(line.text);
+    if (story?.line.who === '') {
+      const k = sfxFor(story.line.text);
       if (k) play(`${SFX}${k}.mp3`, 0.36);
     }
-    const key = voiceOf(line);
+    const key = keyAt(sec, row);
     if (key && VOICES.has(key)) {
       const a = play(`${VOICE}${key}.mp3`, 1);
       a.playbackRate = rateRef.current;
       a.onended = () => next(GAP_MS);
       a.onerror = () => next(NO_VOICE_MS);
       audioRef.current = a;
-    } else next(line.who === COMMENT ? COMMENT_MS : NO_VOICE_MS);
+    } else next(story?.line.who === COMMENT ? COMMENT_MS : NO_VOICE_MS);
     return () => {
       alive = false;
       clearTimeout(timer);
@@ -363,13 +494,13 @@ function App() {
   const toggleFlag = () => {
     const f = { ...flags };
     if (f[curFlag] !== undefined) delete f[curFlag];
-    else f[curFlag] = `${sec.name} ページ${row.p + 1}（${picLabel(page)}） ${lineLabel(line)}`;
+    else f[curFlag] = flagText(sec, row);
     saveFlags(f);
   };
   const flagCount = Object.keys(flags).length;
   const copyFlags = () => {
     // 台本の順にならべる（台本が変わって場所が無くなったしるしは、うしろに足す）
-    const inOrder = SECTIONS.flatMap((s) => s.rows.map((r) => flagId(s.name, r.p, r.l))).filter((id) => flags[id] !== undefined);
+    const inOrder = SECTIONS.flatMap((s: Section) => s.rows.map((r) => flagId(s.name, r.p, r.l))).filter((id) => flags[id] !== undefined);
     const rest = Object.keys(flags).filter((id) => !inOrder.includes(id));
     void navigator.clipboard.writeText([...inOrder, ...rest].map((id) => flags[id]).join('\n')).then(() => {
       setCopied(true);
@@ -396,28 +527,29 @@ function App() {
   }, []);
 
   // 声がまだ無い行（台本を直したあと、声を作っていないとき）
-  const todos = useMemo(() => sec.rows.map((r, i) => ({ i, key: voiceOf(sec.pages[r.p].lines[r.l]) })).filter((x) => x.key !== null && !voiceReady(x.key, spoken)).map((x) => x.i), [sec, spoken]);
+  const todos = useMemo(() => sec.rows.map((r, i) => ({ i, key: keyAt(sec, r) })).filter((x) => x.key !== null && !voiceReady(x.key, spoken)).map((x) => x.i), [sec, spoken]);
   const firsts = useMemo(() => {
     let n = 0;
-    return sec.pages.map((pg) => {
+    return (sec.pages as { lines: unknown[] }[]).map((pg) => {
       const f = n;
       n += pg.lines.length;
       return f;
     });
   }, [sec]);
 
-  const key = voiceOf(line);
+  const key = keyAt(sec, row);
   const how = key ? howOf(spoken?.[key]) : null;
-  const sfxName = line.who === '' ? sfxFor(line.text) : undefined;
+  const sfxName = story?.line.who === '' ? sfxFor(story.line.text) : undefined;
   return (
-    <div className="ck">
-      <header className="ck-top">
-        <h1>絵と声の確認</h1>
-        <nav>
-          {SECTIONS.map((s, i) => (
-            <button key={s.name} className={i === pos.sec ? 'on' : ''} onClick={() => openSection(i)}>
-              {s.name}
-              <small>{s.pages.length}ページ</small>
+    <div className="ck" style={{ ['--top' as string]: `${topH}px` }}>
+      <header className="ck-top" ref={topRef}>
+        <h1>台本・絵・声の確認</h1>
+        {/* 1段目: ゲームの流れの組（紙芝居 → 探索 → 討論）。2段目: その組の中身 */}
+        <nav className="ck-groups">
+          {GROUPS.map((g, k) => (
+            <button key={g} className={g === sec.group ? 'on' : ''} onClick={() => openSection(SECTIONS.findIndex((s) => s.group === g))}>
+              {k > 0 && <span className="ck-arrow">→ </span>}
+              {g}
             </button>
           ))}
         </nav>
@@ -426,11 +558,21 @@ function App() {
             声がまだ無い行 {todos.length} ▶
           </button>
         )}
+        <nav className="ck-secs">
+          {SECTIONS.map((s, i) =>
+            s.group !== sec.group ? null : (
+              <button key={s.name} className={i === pos.sec ? 'on' : ''} onClick={() => openSection(i)}>
+                {s.name}
+                <small>{s.pages.length}ページ</small>
+              </button>
+            ),
+          )}
+        </nav>
       </header>
 
       <main className="ck-main">
         <aside className="ck-stage">
-          <Screen page={page} lineIdx={row.l} tall={tall} />
+          {story ? <Screen page={story.page} lineIdx={row.l} tall={tall} /> : sec.kind === 'text' && <TextScreen sec={sec} p={row.p} l={row.l} />}
           <div className="ck-ctl">
             <button className={`ck-play ${auto ? 'on' : ''}`} onClick={toggleAuto}>
               {auto ? '■ 止める' : '▶ 続けて再生'}
@@ -438,9 +580,11 @@ function App() {
             <button onClick={() => step(-1)}>↑ 前</button>
             <button onClick={() => step(1)}>↓ 次</button>
             <button onClick={() => setRate(RATES[(RATES.indexOf(rate) + 1) % RATES.length])}>速さ ×{rate}</button>
-            <button className={tall ? 'on' : ''} onClick={() => setTall(!tall)}>
-              スマホのたて画面
-            </button>
+            {story && (
+              <button className={tall ? 'on' : ''} onClick={() => setTall(!tall)}>
+                スマホのたて画面
+              </button>
+            )}
             <button className={flags[curFlag] !== undefined ? 'on' : ''} onClick={toggleFlag}>
               ⚑ しるし
             </button>
@@ -448,14 +592,20 @@ function App() {
           <dl className="ck-info">
             <dt>場所</dt>
             <dd>
-              {sec.name} ページ{row.p + 1} ／ {picLabel(page)}
-              {page.tone ? ` ／ 色 ${page.tone}` : ''}
-              {page.fx ? ` ／ 演出 ${page.fx}` : ''}
+              {story ? (
+                <>
+                  {sec.name} ページ{row.p + 1} ／ {picLabel(story.page)}
+                  {story.page.tone ? ` ／ 色 ${story.page.tone}` : ''}
+                  {story.page.fx ? ` ／ 演出 ${story.page.fx}` : ''}
+                </>
+              ) : (
+                `${sec.name} ／ ${sec.kind === 'text' ? sec.pages[row.p].label : ''}`
+              )}
             </dd>
             <dt>声</dt>
             <dd className={key && !voiceReady(key, spoken) ? 'miss' : ''}>
               {key === null
-                ? line.who === COMMENT
+                ? story?.line.who === COMMENT
                   ? 'なし（コメントは、画面を流れるだけ）'
                   : sfxName
                     ? `なし（効果音 ${sfxName}.mp3 が鳴る）`
@@ -475,9 +625,10 @@ function App() {
         </aside>
 
         <div className="ck-list">
-          {sec.pages.map((_, p) => (
-            <PageCard key={`${sec.name}-${p}`} sec={sec} p={p} first={firsts[p]} curL={row.p === p ? row.l : -1} flags={flags} spoken={spoken} onPick={onPick} />
-          ))}
+          {sec.kind === 'text' && <p className="ck-about">{sec.about}</p>}
+          {sec.kind === 'story'
+            ? sec.pages.map((_, p) => <PageCard key={`${sec.name}-${p}`} sec={sec} p={p} first={firsts[p]} curL={row.p === p ? row.l : -1} flags={flags} spoken={spoken} onPick={onPick} />)
+            : sec.pages.map((_, p) => <TextPageCard key={`${sec.name}-${p}`} sec={sec} p={p} first={firsts[p]} curL={row.p === p ? row.l : -1} flags={flags} spoken={spoken} onPick={onPick} />)}
         </div>
       </main>
 

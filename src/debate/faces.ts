@@ -14,6 +14,23 @@ export const FACES: Record<StageWho, string[]> = {
   himuro: ['think', 'offer', 'tense'],
 };
 
+/** 差分の名前（確認ページ /check/ に出す） */
+export const FACE_LABEL: Record<string, string> = {
+  point: '得意げに指さす',
+  sigh: 'ため息',
+  shaken: '動揺',
+  glare: 'うたがいの目',
+  think: '考えこむ',
+  explain: '説明する',
+  surprise: 'おどろく',
+  nervous: 'おどおど',
+  sharp: '冷ややかに笑う',
+  ask: 'たずねる',
+  offer: '差しだす',
+  tense: 'あせり',
+  cutin: 'カットインのポーズ',
+};
+
 /** カットインの決め台詞（その人の一番かっこいいポーズといっしょに出す。12/21 本人: 「カットインに名前はいらない」） */
 export const KIME = {
   霧生: '……タネが、見えました', // 元マジシャン
