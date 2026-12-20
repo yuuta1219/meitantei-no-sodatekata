@@ -2,7 +2,8 @@
  * 赤い糸の演出（12/21 本人: 「正解の言葉を選んだ時に、めちゃくちゃ赤い糸が飛んできて巻き込む」「そのあと解けてカットイン」）。
  * 糸の描き方は、エンディングMV「星座の外側で」の説明書のまま（kyozai-video/lessons/meitantei-ed/RED-THREAD.md）:
  *   赤い糸＝世間が勝手に引いた線（レッテル）。1本を2回描く（太く薄いにじみ → 細く濃い芯）。色は rgb(194,48,74)。0.3秒でシュッと伸ばし、少しずつずらす
- * - bind: 画面の外から糸が次々に飛んできて、まん中の人（カメラが映している、気づく探偵）に巻きつく。巻きつくあいだ、全体が小さくふるえる
+ * - bind: 画面の外から糸が次々に飛んできて、押したセリフの赤い言葉（target）に巻きつく。巻きつくあいだ、全体が小さくふるえる
+ *   （12/21 本人: 「糸は探偵じゃなくてコメント（セリフ）に。カメラは移動してもいいけど、セリフは出たまま」）
  * - hold: 巻きついたまま（論点1で、氷室が渡すものを選んでいるあいだ）
  * - unbind: 白く光って、糸がまん中で切れてたれ落ち、輪はゆるんで消える
  * すべて「その場面が始まってからの秒」と、種つきの乱数で決まる（何度描いても同じ形）。
@@ -103,25 +104,36 @@ interface Loop {
   w: number;
 }
 
-function makePlan(seed: number, W: number, H: number) {
+export interface Target {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+function makePlan(seed: number, W: number, H: number, tg: Target) {
   const r = rng(seed);
-  const cx = W * 0.5;
-  const cy = H * 0.5;
+  const cx = tg.x + tg.w / 2;
+  const cy = tg.y + tg.h / 2;
+  // 糸がささる範囲・輪の大きさは、赤い言葉の大きさに合わせる（横書きなら横長、縦書きなら縦長）
+  const hw = Math.max(tg.w / 2, H * 0.04);
+  const hh = Math.max(tg.h / 2, H * 0.04);
   const shots: Shot[] = [...Array(38)].map((_, i) => {
     const side = Math.floor(r() * 4);
     const a: [number, number] =
       side === 0 ? [r() * W, -60] : side === 1 ? [r() * W, H + 60] : side === 2 ? [-60, r() * H] : [W + 60, r() * H];
     const ang = r() * Math.PI * 2;
     const rad = Math.sqrt(r());
-    const b: [number, number] = [cx + Math.cos(ang) * rad * W * 0.13, cy + Math.sin(ang) * rad * H * 0.32];
+    const b: [number, number] = [cx + Math.cos(ang) * rad * hw * 1.05, cy + Math.sin(ang) * rad * hh * 1.05];
     return { a, b, t: i * 0.032, w: 1.6 + r() * 2.4 };
   });
+  const tall = hh > hw;
   const loops: Loop[] = [...Array(17)].map((_, i) => ({
-    dx: (r() - 0.5) * W * 0.04,
-    dy: (r() - 0.5) * H * 0.34,
-    rx: W * (0.1 + r() * 0.07),
-    ry: H * (0.03 + r() * 0.06),
-    rot: (r() - 0.5) * 0.9,
+    dx: tall ? (r() - 0.5) * hw * 0.5 : (r() - 0.5) * hw * 1.4,
+    dy: tall ? (r() - 0.5) * hh * 1.4 : (r() - 0.5) * hh * 0.5,
+    rx: tall ? hw * (1.1 + r() * 0.8) : hw * (0.35 + r() * 0.5),
+    ry: tall ? hh * (0.35 + r() * 0.5) : hh * (1.1 + r() * 0.8),
+    rot: (r() - 0.5) * 0.7,
     wob: 0.04 + r() * 0.08,
     t: 0.35 + i * 0.055,
     w: 1.8 + r() * 2.2,
@@ -129,19 +141,19 @@ function makePlan(seed: number, W: number, H: number) {
   return { shots, loops, cx, cy };
 }
 
-export default function RedThreads({ mode, cue }: { mode: ThreadMode; cue: number }) {
+export default function RedThreads({ mode, cue, target }: { mode: ThreadMode; cue: number; target: Target | null }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const state = useRef({ mode, t0: performance.now(), cue });
+  const state = useRef({ mode, t0: performance.now(), cue, target });
 
   useEffect(() => {
-    state.current = { mode, t0: performance.now(), cue };
-  }, [mode, cue]);
+    state.current = { mode, t0: performance.now(), cue, target };
+  }, [mode, cue, target]);
 
   useEffect(() => {
     const c = ref.current!;
     const x = c.getContext('2d')!;
     let raf = 0;
-    let plan = makePlan(cue, 1, 1);
+    let plan = makePlan(cue, 1, 1, { x: 0, y: 0, w: 1, h: 1 });
     let planKey = '';
     const draw = () => {
       raf = requestAnimationFrame(draw);
@@ -154,25 +166,18 @@ export default function RedThreads({ mode, cue }: { mode: ThreadMode; cue: numbe
       }
       x.setTransform(dpr, 0, 0, dpr, 0, 0);
       x.clearRect(0, 0, W, H);
-      const { mode: m, t0, cue: k } = state.current;
+      const { mode: m, t0, cue: k, target: tg } = state.current;
       if (m === 'off') return;
-      const key = `${k}:${W}x${H}`;
+      const tgt = tg ?? { x: W * 0.4, y: H * 0.45, w: W * 0.2, h: H * 0.1 };
+      const key = `${k}:${W}x${H}:${tgt.x},${tgt.y}`;
       if (key !== planKey) {
-        plan = makePlan(k * 7919 + 13, W, H);
+        plan = makePlan(k * 7919 + 13, W, H, tgt);
         planKey = key;
       }
       const T = (performance.now() - t0) / 1000;
       const s = H / 1080;
       const { shots, loops, cx, cy } = plan;
-      // 暗くして、赤を光らせる
-      const dark = m === 'unbind' ? 0.38 * (1 - PR(T, 0.1, 0.8)) : 0.38 * (m === 'bind' ? PR(T, 0, 0.3) : 1);
-      if (dark > 0.004) {
-        const g = x.createRadialGradient(cx, cy, H * 0.1, cx, cy, H * 0.9);
-        g.addColorStop(0, `rgba(20,0,8,${dark * 0.4})`);
-        g.addColorStop(1, `rgba(10,0,4,${dark})`);
-        x.fillStyle = g;
-        x.fillRect(0, 0, W, H);
-      }
+      // 画面を暗くするのは、main.tsx の .dg-dim（残したセリフより下に置くため。ここで暗くすると、セリフまで暗くなる）
       // ふるえ（巻きつくあいだ。巻ききったら、止まる）
       const shake = m === 'bind' ? 5 * s * (1 - PR(T, 1.2, 1.5)) : m === 'hold' ? 0.8 * s : 0;
       x.save();
@@ -200,7 +205,7 @@ export default function RedThreads({ mode, cue }: { mode: ThreadMode; cue: numbe
         const f = 1 - PR(T, 0, 0.35);
         if (f > 0) {
           const g = x.createRadialGradient(cx, cy, 0, cx, cy, H * 0.7);
-          g.addColorStop(0, `rgba(255,240,220,${0.85 * f})`);
+          g.addColorStop(0, `rgba(255,240,220,${0.45 * f})`); // カットインにも白い光があるので、弱め
           g.addColorStop(1, 'rgba(255,240,220,0)');
           x.fillStyle = g;
           x.fillRect(-20, -20, W + 40, H + 40);

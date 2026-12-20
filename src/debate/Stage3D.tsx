@@ -290,7 +290,8 @@ export default function Stage3D(props: Props) {
       const next = sp && p.tone !== 'sys' && p.tone !== 'record' && p.tone !== 'idle' ? shotFor(sp.c, p.tone, cuts++) : overview();
       from = { pos: cam.pos.clone(), look: cam.look.clone(), fov: cam.fov, roll: cam.roll };
       const sameSide = Math.abs(lerpAng(angOf(from.pos), angOf(next.pos), 1) - angOf(from.pos)) < 0.5;
-      dur = next.pov ? 1.2 : sameSide ? 0.45 : 0.75;
+      // 話す人が変わったら、すばやく回りこむ（遅いと、話しはじめてもカメラが前の人を映していて、おかしく見える）
+      dur = next.pov ? 1.0 : sameSide ? 0.35 : 0.5;
       to = next;
       tStart = performance.now();
       if (p.tone === 'crack') {

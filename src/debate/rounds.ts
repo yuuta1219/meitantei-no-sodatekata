@@ -423,8 +423,9 @@ export function clickRed(s0: GState, redId: string): Step {
     lines.push(...DECOY[s.logs[s.round].misses % DECOY.length]);
     miss(s, lines);
   } else if (r.mode === 'himuro') {
-    // 赤い糸が飛んできて、探偵に巻きつく（ほどけるのは、氷室が正しいものを渡したとき）
-    lines.push({ who: NAME[r.by], kind: 'bind', text: '' }, ...(r.lead ?? []));
+    // 赤い糸が飛んできて、セリフに巻きつく（ほどけるのは、氷室が正しいものを渡したとき）。
+    // このあとすぐ氷室が話すので、巻きつくあいだから、カメラは氷室に向けておく（12/21 本人: 「すぐに氷室にカメラが飛ばないの違和感」）
+    lines.push({ who: '氷室', kind: 'bind', text: '' }, ...(r.lead ?? []));
     s.awaiting = true;
   } else {
     const used = r.answers.find((c) => s.held[r.by].includes(c));

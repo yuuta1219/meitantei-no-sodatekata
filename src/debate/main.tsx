@@ -20,7 +20,7 @@ import { BaseEmblem, EdgeBlur, GameFrame } from '../ui/Frame';
 import { CARDS, CHATTER, NAME, type Line, type Op } from './data';
 import { MAX_MISS, RETRY_TEXT, ROUNDS, clickRed, clockText, current, give, insight, lapEnd, loopOf, newGame, solvedBy, type GState, type Step, type Stmt } from './rounds';
 import Stage3D, { type StageWho, type Tone } from './Stage3D';
-import RedThreads, { type ThreadMode } from './RedThreads';
+import RedThreads, { type Target, type ThreadMode } from './RedThreads';
 import { voiceKey } from '../story/voiceKey';
 import voiceList from '../story/voices.json';
 import './debate.css';
@@ -122,7 +122,7 @@ function playSfx(name: string) {
 
 function lineMs(text: string, kind?: string): number {
   if (kind === 'bind') return 1700;
-  if (kind === 'unbind') return 950;
+  if (kind === 'unbind') return 380;
   if (kind === 'cutin') return 2000;
   if (kind === 'record') return 4600;
   if (kind === 'crack') return 2200;
@@ -143,6 +143,7 @@ interface Fly {
   x: number;
   y: number;
   dur: number;
+  born: number;
 }
 let flyId = 0;
 /** 決まった散らばり方（同じセリフでも、周ごとに出方が変わる） */
@@ -151,17 +152,72 @@ const hash = (n: number) => {
   return x - Math.floor(x);
 };
 
-function FlyText({ f, onRed }: { f: Fly; onRed: (id: string) => void }) {
+/** 砕け散るときの1文字ずつ（飛ぶ向き・回り方・始まりのずれは、文字の番号から決まる） */
+function Shards({ text, from }: { text: string; from: number }) {
+  return (
+    <>
+      {[...text].map((ch, i) => {
+        const n = from + i;
+        const a = hash(n * 3.1 + 1);
+        const b = hash(n * 7.7 + 2);
+        const c = hash(n * 5.3 + 3);
+        const style = {
+          ['--dx' as string]: `${(a - 0.5) * 520}px`,
+          ['--dy' as string]: `${-140 + b * 460}px`,
+          ['--rot' as string]: `${(c - 0.5) * 900}deg`,
+          ['--sd' as string]: `${120 + hash(n * 2.3 + 4) * 140}ms`,
+        };
+        return (
+          <span key={i} className="sh" style={style}>
+            {ch}
+          </span>
+        );
+      })}
+    </>
+  );
+}
+
+/** frozenAt = この時刻（出てからのミリ秒）の形で止める（押したセリフを、画面に残すとき）。shatter = 1文字ずつ砕け散る */
+function FlyText({ f, onRed, frozenAt, shatter }: { f: Fly; onRed: (id: string, rect: DOMRect) => void; frozenAt?: number; shatter?: boolean }) {
   const { text, red, who } = f.stmt;
   const parts = red && text.includes(red.phrase) ? text.split(red.phrase) : [text];
+  const frozen = frozenAt !== undefined;
+  if (shatter) {
+    const head = parts[0];
+    const tail = parts.slice(1).join(red?.phrase ?? '');
+    return (
+      <div
+        className={`fl fl-${f.v} who-${WHO_ID[who] ?? 'x'} frozen shatter`}
+        style={{ left: `${f.x}%`, top: `${f.y}%`, ['--d' as string]: `${f.dur}ms`, ['--fz' as string]: `-${Math.round(frozenAt ?? 0)}ms` }}
+      >
+        <span className="fl-who">
+          <Shards text={who} from={900} />
+        </span>
+        <span className="fl-text">
+          <Shards text={head} from={0} />
+          {red && parts.length > 1 && (
+            <>
+              <span className="fl-red">
+                <Shards text={red.phrase} from={300} />
+              </span>
+              <Shards text={tail} from={600} />
+            </>
+          )}
+        </span>
+      </div>
+    );
+  }
   return (
-    <div className={`fl fl-${f.v} who-${WHO_ID[who] ?? 'x'}`} style={{ left: `${f.x}%`, top: `${f.y}%`, ['--d' as string]: `${f.dur}ms` }}>
+    <div
+      className={`fl fl-${f.v} who-${WHO_ID[who] ?? 'x'}${frozen ? ' frozen' : ''}`}
+      style={{ left: `${f.x}%`, top: `${f.y}%`, ['--d' as string]: `${f.dur}ms`, ...(frozen ? { ['--fz' as string]: `-${Math.round(frozenAt)}ms` } : {}) }}
+    >
       <span className="fl-who">{who}</span>
       <span className="fl-text">
         {parts[0]}
         {red && parts.length > 1 && (
           <>
-            <button type="button" className="fl-red" onClick={() => onRed(red.id)}>
+            <button type="button" className="fl-red" onClick={(e) => onRed(red.id, e.currentTarget.getBoundingClientRect())}>
               {red.phrase}
             </button>
             {parts.slice(1).join(red.phrase)}
@@ -184,10 +240,17 @@ function Debate() {
   const [started, setStarted] = useState(false);
   const [help, setHelp] = useState(false);
   const [chat, setChat] = useState<Chat[]>([]);
-  /** 赤い糸。who = 巻かれている探偵（糸が出ているあいだは、カメラをその人に止める） */
-  const [threads, setThreads] = useState<{ mode: ThreadMode; cue: number; who: string }>({ mode: 'off', cue: 0, who: '' });
+  /** 赤い糸。target = 巻きつく赤い言葉の場所（画面の px） */
+  const [threads, setThreads] = useState<{ mode: ThreadMode; cue: number; target: Target | null }>({ mode: 'off', cue: 0, target: null });
+  /** 正解の言葉を押したセリフ。押した瞬間の形で画面に残し、糸がほどけるまで出しておく */
+  const [pinned, setPinned] = useState<{ fly: Fly; at: number; target: Target } | null>(null);
   const dsRef = useRef(ds);
   dsRef.current = ds;
+  const pinnedRef = useRef(pinned);
+  pinnedRef.current = pinned;
+  const threadsCue = useRef(0);
+  threadsCue.current = threads.cue;
+  const seqAtPin = useRef(0);
   const chatBox = useRef<HTMLDivElement>(null);
   const pushChat = useCallback((items: Chat[]) => setChat((c) => [...c, ...items].slice(-50)), []);
 
@@ -198,6 +261,14 @@ function Debate() {
   const looping = started && !busy && !ds.result && !ds.awaiting && !retry;
   const stmt: Stmt | undefined = looping && li < loop.length ? loop[li] : undefined;
   const over = !!ds.result && !busy;
+
+  // 会話が終わったら、赤い糸と残したセリフを必ず片づける（「スキップ」で、ほどける行を飛ばしたときも残らないように）。
+  // 氷室が渡すものを選んでいるあいだ（ds.awaiting）だけは、巻きついたまま
+  useEffect(() => {
+    if (busy || ds.awaiting) return;
+    setThreads((t) => (t.mode === 'off' ? t : { ...t, mode: 'off' }));
+    setPinned(null);
+  }, [busy, ds.awaiting]);
 
   useEffect(() => {
     if (!busy) setShown(ds);
@@ -218,11 +289,17 @@ function Debate() {
     if (cur.sfx) playSfx(cur.sfx);
     else if (cur.kind === 'good') playSfx('chime');
     if (cur.kind === 'bind') {
-      setThreads({ mode: 'bind', cue: seq, who: cur.who });
+      setThreads({ mode: 'bind', cue: seq, target: pinnedRef.current?.target ?? null });
       playSfx('rumble');
     } else if (cur.kind === 'unbind') {
       setThreads((t) => (t.mode === 'off' ? t : { ...t, mode: 'unbind' }));
       playSfx('impact');
+      // 糸がほどけて、セリフが砕け散るのは、カットインの後ろで最後まで続ける
+      const c = seq;
+      window.setTimeout(() => {
+        setThreads((t) => (t.cue === threadsCue.current && t.mode === 'unbind' ? { ...t, mode: 'off' } : t));
+        setPinned((p) => (seqAtPin.current <= c ? null : p));
+      }, 1100);
     }
     const silent = cur.kind === 'sys' || cur.kind === 'crack' || cur.kind === 'record' || cur.kind === 'bind' || cur.kind === 'unbind';
     const voiced = !silent;
@@ -231,7 +308,7 @@ function Debate() {
     return waitLine(voiced ? who : '', cur.text, kind === 'cutin' ? 2000 : voiced ? 900 : lineMs(cur.text, kind), () => {
       // 巻ききったら、そのまま（論点1では、渡すものを選ぶあいだも巻かれている）。ほどけたら、消す
       if (kind === 'bind') setThreads((t) => ({ ...t, mode: 'hold' }));
-      if (kind === 'unbind') setThreads((t) => ({ ...t, mode: 'off' }));
+
       setQueue((q) => q.slice(1));
       setSeq((n) => n + 1);
     });
@@ -262,6 +339,7 @@ function Debate() {
       x: v === 'vert' ? 8 + hash(n + 1) * 70 : 4 + hash(n + 1) * 24,
       y: v === 'vert' ? 16 : 17 + hash(n + 2) * 34,
       dur: dur + 2600,
+      born: performance.now(),
     };
     setFlies((fs) => [...fs.slice(-2), fly]);
     return waitLine(s.who, s.text, VOICES.has(voiceKey(s.who, s.text)) ? 900 + (s.red ? 1200 : 0) : dur, () => {
@@ -287,7 +365,8 @@ function Debate() {
     };
   }, [started, pushChat]);
 
-  const showChat = started && !looping && !giving;
+  // 討論のあいだ・渡す画面・押したセリフが残っているあいだは、コメントを出さない（セリフと重ならないように）
+  const showChat = started && !looping && !giving && !pinned;
   useEffect(() => {
     const el = chatBox.current;
     if (el) el.scrollTop = el.scrollHeight;
@@ -304,7 +383,8 @@ function Debate() {
     setRetry(false);
     setFlies([]);
     setChat([]);
-    setThreads({ mode: 'off', cue: 0, who: '' });
+    setThreads({ mode: 'off', cue: 0, target: null });
+    setPinned(null);
     setStarted(true);
     setHelp(false);
     playBgm();
@@ -318,12 +398,26 @@ function Debate() {
   );
 
   // ---- 手
-  const onRed = (id: string) => {
+  const onRed = (id: string, rect?: DOMRect) => {
     if (!looping) return;
     const step = clickRed(ds, id);
     // 討論の前に、アイテムを渡せていなかった（何も起きない）
     if (step.s === ds && step.lines.length === 0) return;
     stopVoice();
+    if (step.lines.some((l) => l.kind === 'bind')) {
+      // 正解: 押したセリフを、押した瞬間の形で残す（赤い糸は、その赤い言葉に巻きつく）
+      const fly = [...flies].reverse().find((f) => f.stmt.red?.id === id);
+      const r = rect ?? document.querySelector('.dg-flow .fl-red')?.getBoundingClientRect();
+      if (fly && r) {
+        const p = { fly, at: performance.now() - fly.born, target: { x: r.x, y: r.y, w: r.width, h: r.height } };
+        pinnedRef.current = p;
+        seqAtPin.current = seq;
+        setPinned(p);
+      } else {
+        pinnedRef.current = null;
+        setPinned(null);
+      }
+    }
     act(step, step.s.round === ds.round ? li + 1 : 0);
   };
   const onGive = (card: string) => {
@@ -351,12 +445,14 @@ function Debate() {
     setSeq((n) => n + 1);
   };
 
+  const onRedRef = useRef(onRed);
+  onRedRef.current = onRed;
   useEffect(() => {
     (window as unknown as { __debate: unknown }).__debate = {
       state: () => dsRef.current,
       click: (id: string) => {
-        const step = clickRed(dsRef.current, id);
-        if (!(step.s === dsRef.current && step.lines.length === 0)) act(step, 0);
+        const el = [...document.querySelectorAll<HTMLElement>('.dg-flow .fl-red')].pop();
+        onRedRef.current(id, el?.getBoundingClientRect());
       },
       give: (card: string) => act(give(dsRef.current, card), 0),
       retry: onRetry,
@@ -369,11 +465,7 @@ function Debate() {
   });
 
   // ---- 舞台にわたすもの
-  // 赤い糸が出ているあいだ（カットインまで）は、カメラを巻かれている探偵に止めたまま、切りかえない（糸は画面に描いているので、ずれないように）
-  const bound = threads.mode !== 'off' && cur?.kind !== 'cutin';
-  const speakerName = bound
-    ? threads.who
-    : cur
+  const speakerName = cur
       ? cur.kind === 'inner'
         ? '氷室'
         : ['sys', 'record', 'crack'].includes(cur.kind ?? '')
@@ -381,8 +473,8 @@ function Debate() {
           : cur.who
       : (stmt?.who ?? (giving ? NAME[current(ds).by] : ''));
   const speaker: StageWho | null = WHO_ID[speakerName] ?? null;
-  const tone: Tone = bound ? 'claim' : cur ? toneOf(cur) : stmt ? (stmt.red ? 'claim' : 'say') : giving ? 'say' : 'idle';
-  const camCue = bound ? -threads.cue - 1 : seq * 100 + li;
+  const tone: Tone = cur ? toneOf(cur) : stmt ? (stmt.red ? 'claim' : 'say') : giving ? 'say' : 'idle';
+  const camCue = seq * 100 + li;
 
   const round = current(shown);
   const left = Math.max(0, shown.deadline - shown.t);
@@ -401,8 +493,14 @@ function Debate() {
         ))}
       </div>
 
-      {/* ================= 赤い糸（正解の言葉を押したとき） */}
-      <RedThreads mode={threads.mode} cue={threads.cue} />
+      {/* ================= 正解の言葉を押したセリフ（出たまま）と、それに巻きつく赤い糸 */}
+      <div className={`dg-dim${threads.mode === 'bind' || threads.mode === 'hold' ? ' on' : ''}`} />
+      {pinned && (
+        <div className={`dg-pin${threads.mode === 'unbind' ? ' breaking' : ''}`}>
+          <FlyText f={pinned.fly} frozenAt={pinned.at} onRed={() => undefined} shatter={threads.mode === 'unbind'} />
+        </div>
+      )}
+      <RedThreads mode={threads.mode} cue={threads.cue} target={threads.target} />
 
       {/* ================= 左上 */}
       <div className="dg-hud">

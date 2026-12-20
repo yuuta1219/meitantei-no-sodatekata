@@ -126,8 +126,30 @@ button:disabled { cursor: default; }
 @keyframes fl-spread { 0% { opacity: 0; } 8% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0.15; } }
 @keyframes fl-spread-ls { from { letter-spacing: 0.9em; } to { letter-spacing: 0.02em; } }
 
+/* ---- 赤い糸が出ているあいだ、画面を暗くして赤を光らせる（残したセリフより下） */
+.dg-dim { position: absolute; inset: 0; z-index: 4; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, rgba(20, 0, 8, 0.2), rgba(10, 0, 4, 0.5)); opacity: 0; transition: opacity 0.35s; }
+.dg-dim.on { opacity: 1; }
+
+/* ---- 正解の言葉を押したセリフ（押した瞬間の形で止めて、糸がほどけるまで出しておく） */
+.dg-pin { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.dg-pin .fl.frozen, .dg-pin .fl.frozen .fl-text { animation-play-state: paused !important; animation-delay: var(--fz) !important; }
+.dg-pin .fl-red { pointer-events: none; color: #ff7a92; background: rgba(160, 10, 40, 0.55); }
+/* 砕け散る: 一瞬ふるえて光ったあと、1文字ずつ、ばらばらの向きに回りながら飛んで消える */
+.dg-pin.breaking .fl { animation-play-state: paused !important; }
+.fl.shatter .sh { display: inline-block; animation: sh-fly 0.75s cubic-bezier(0.25, 0.6, 0.35, 1) var(--sd) both; }
+/* 押せる赤い言葉は button（中で折り返さない）。砕けるときの span も、同じく折り返さないようにして、形をそろえる */
+.fl.shatter .fl-red { display: inline-block; animation: sh-band 0.3s ease-out forwards; }
+@keyframes sh-band { 0% { background: rgba(255, 120, 150, 0.8); } 100% { background: transparent; border-bottom-color: transparent; } }
+.fl.shatter .fl-who { background: transparent; box-shadow: none; color: var(--c); }
+@keyframes sh-fly {
+  0% { transform: none; opacity: 1; filter: none; }
+  12% { transform: translate(calc(var(--dx) * 0.04), -4px) rotate(calc(var(--rot) * 0.03)); filter: brightness(2.2); }
+  100% { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(0.55); opacity: 0; filter: blur(2px); }
+}
+
 /* ---- 赤い糸（RedThreads.tsx）。流れる文字より上、会話の箱・渡す画面・カットインより下 */
 .dg-threads { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none; }
+.dg-pin + .dg-threads { z-index: 4; }
 
 /* ---- カットイン（推理する人） */
 .dg-cutin { position: absolute; inset: 0; z-index: 9; pointer-events: none; overflow: hidden; --c: #d9b56a; }
