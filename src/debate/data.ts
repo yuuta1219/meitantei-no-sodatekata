@@ -7,12 +7,14 @@
  *   - 2階の廊下のカメラ: 黒田は 20:00 に控室に入り、20:52 まで出ていない（台本では「雨宮と黒田も、階段をおりてきた」が 20:50 すぎ）
  *   - 1時に、やにかわが「まとめの配信」をする（討論のしめきり）
  * 文は、どれも仮（みこの案）。声は、まだない。
+ * 決まりは rounds.ts（論点ごとに進む形）。INSIGHTS の triggers / needs / phases は、はじめの版（自由に動ける形）の名残りで、いまは使っていない。
+ *   いま使っているのは、label・lines・also・reveal・card・noGrow。
  */
 
 export type Det = 'kiryu' | 'kamishiro' | 'tsukishiro';
 export type Who = Det | 'yanikawa';
 export type Phase = 'A' | 'B' | 'C' | 'D';
-/** どうやって気づいたか。self = 見守っていたら自分から／ask = 氷室に聞かれて／comment = 視聴者のコメントから／relay = ほかの探偵の推理を引き継いで／hand = 氷室が証拠を見せて */
+/** どうやって気づいたか（INSIGHTS の lines にわたす）。rounds.ts の Via とは別（あちらは told＝氷室が言ってしまった、がある） */
 export type Via = 'self' | 'ask' | 'comment' | 'relay' | 'hand';
 export type CardKind = 'evidence' | 'record' | 'word' | 'claim' | 'reason' | 'comment';
 
@@ -52,12 +54,7 @@ export interface Op {
 }
 
 export const DETS: Det[] = ['kiryu', 'kamishiro', 'tsukishiro'];
-export const PEOPLE: Who[] = ['yanikawa', 'kiryu', 'kamishiro', 'tsukishiro'];
 export const NAME: Record<string, string> = { kiryu: '霧生', kamishiro: '雨宮', tsukishiro: '月城', yanikawa: 'やにかわ' };
-/** 氷室からの呼び方 */
-export const CALL: Record<Who, string> = { kiryu: '霧生さん', kamishiro: '雨宮くん', tsukishiro: '月城さん', yanikawa: 'やにかわさん' };
-export const SPRITE: Record<Who, string> = { kiryu: 'kiryu', kamishiro: 'kamishiro', tsukishiro: 'tsukishiro', yanikawa: 'yanikawa' };
-
 export const OP_LABEL: Record<keyof Op, string> = {
   kuroda: '黒田が犯人',
   fan: 'やにかわ推し',
@@ -130,11 +127,6 @@ export const CARDS: Record<string, Card> = {
     img: 'item/clip.jpg',
     text: 'むかし、黒田さんが作った動画。\n人の動画を切り抜いて、燃やしていたころのもの。',
   },
-  // ---- やにかわの発言（強調された言葉を押すと、とっておける）
-  S1: { id: 'S1', kind: 'claim', title: '「撮影のときに、殺された」', text: 'やにかわ「ミナトくんは、19時からの撮影のときに、殺されたんだよ」', by: 'yanikawa' },
-  S2: { id: 'S2', kind: 'claim', title: '「ミナトくんの指で、予約した」', text: 'やにかわ「黒田くんが、ミナトくんの指で、予約したんだね」', by: 'yanikawa' },
-  S3: { id: 'S3', kind: 'claim', title: '「落ちたときに、死んだ」', text: 'やにかわ「黒田くんがボタンを押して、2メートル下へ落とした。落ちたときに、死んだんだよ」', by: 'yanikawa' },
-  S4: { id: 'S4', kind: 'claim', title: '「下ろす係」', text: 'やにかわ「黒田くんは、下ろす係だったんだね。ドッキリなんて、黒田くんが言ってるだけだよ」', by: 'yanikawa' },
   // ---- 探偵が言った推理（ほかの人に引き継げる）
   N1: { id: 'N1', kind: 'reason', title: '20時5分、ミナトさんは生きていた', text: '霧生「20時5分、ミナトさんは生きていて、自分で予約をした」', by: 'kiryu' },
   N2: { id: 'N2', kind: 'reason', title: '20時5分、黒田さんは部屋の中', text: '雨宮「20時から20時52分まで、黒田さんのドアは一回も開いていない」', by: 'kamishiro' },
@@ -152,27 +144,7 @@ export const CARDS: Record<string, Card> = {
   QN3: { id: 'QN3', kind: 'comment', title: 'スタッフさんは何か知らないの？', text: '' },
 };
 
-export const RECORDS = ['E6', 'E1', 'E2', 'E8'];
 export const START_HAND = ['E3', 'E4', 'E5', 'E7'];
-/** 押すと拾えるコメント。phases のあいだだけ、phase に入ってから delay 分たつと流れはじめる */
-export const COMMENT_CARDS: { id: string; phases: Phase[]; delay: number }[] = [
-  { id: 'QN2', phases: ['A', 'B', 'C', 'D'], delay: 0 },
-  { id: 'QN1', phases: ['A', 'B'], delay: 10 },
-  { id: 'Q1', phases: ['A'], delay: 20 },
-  { id: 'Q3', phases: ['B'], delay: 10 },
-  { id: 'Q2', phases: ['C'], delay: 10 },
-  { id: 'Q4', phases: ['C'], delay: 10 },
-  { id: 'QN3', phases: ['C', 'D'], delay: 0 },
-  { id: 'Q5', phases: ['D'], delay: 10 },
-];
-
-/** やにかわの説の柱。崩れるたびに、次の言いのがれが出てくる */
-export const PILLARS: { id: string; claim: string; phase: Phase }[] = [
-  { id: 'P1', claim: '撮影のときに、殺された', phase: 'A' },
-  { id: 'P2', claim: '落ちたときに、死んだ', phase: 'C' },
-  { id: 'P3', claim: '黒田くんは、下ろす係', phase: 'D' },
-];
-
 // ---------------------------------------------------------------- 推理（だれが、何をきっかけに、何に気づくか）
 export interface Ctx {
   /** 推理が出る前に、場に出ていたもの */
@@ -609,174 +581,26 @@ export const MISREAD: Record<string, Partial<Record<Det, Misread>>> = {
   },
 };
 
-/** コメントを取り上げたときの、ほかの影響 */
-export const COMMENT_FX: Record<string, { op?: Partial<Op>; yani?: Line[]; why?: string }> = {
-  QN1: {
-    op: { fan: -3, unsure: 3 },
-    yani: [{ who: 'やにかわ', text: 'ぼくは、テラスで一服してたよ。吸いがらが、証拠だね' }],
-    why: '話が、やにかわさんのことにそれた',
-  },
-  QN2: { op: { kuroda: -1 } },
-  QN3: { op: { himuro: 5 }, why: 'みんなの目が、理由もなく氷室に向きかけた' },
-};
-
-// ---------------------------------------------------------------- 質問したけれど、推理にならなかったとき（ヒント）
-export const ASKS: Record<Phase, Partial<Record<Det, Line[]>>> = {
-  A: {
-    kiryu: [
-      { who: '霧生', text: '録画は、流す時刻を、前もって決めておくものです' },
-      { who: '霧生', text: 'いつ決めたのか。記録が、どこかに残っているはずですね' },
-    ],
-    kamishiro: [
-      { who: '雨宮', text: '黒田さんが20時に部屋にもどったところで、やにかわさんは、見るのをやめましたよね' },
-      { who: '雨宮', text: 'そのあとのことは、まだ、だれも見てないです' },
-    ],
-    tsukishiro: [{ who: '月城', text: 'ミナトさんは、どうして録画を「生配信」と言ったんでしょう。わたしは、そこが気になります' }],
-  },
-  B: {
-    kiryu: [{ who: '霧生', text: '指でひらくのは、本当です。ただ、20時5分に黒田さんがどこにいたかは、私にはわかりません' }],
-    kamishiro: [{ who: '雨宮', text: '……すみません。まだ、つながらなくて' }],
-    tsukishiro: [{ who: '月城', text: '死んだ人の指で予約をして、それから何をするつもりだったんでしょう。……わたしには、話がつながりません' }],
-  },
-  C: {
-    kiryu: [{ who: '霧生', text: '……少し、考えさせてください' }],
-    kamishiro: [{ who: '雨宮', text: '……すみません、まだ' }],
-    tsukishiro: [{ who: '月城', text: '黒田さんは、ボタンを押したあと、ふつうに歩いて離れまで来ました。人を落とした直後の人には、見えませんでした' }],
-  },
-  D: {
-    kiryu: [{ who: '霧生', text: '上で殴る人と、下ろす人。……しかけとしては、成り立ってしまいます' }],
-    kamishiro: [{ who: '雨宮', text: '黒田さんが何を考えてたかまでは……ぼくには、わからないです' }],
-    tsukishiro: [
-      { who: '月城', text: '黒田さんが、どういうつもりでボタンを押したのか' },
-      { who: '月城', text: 'それがわかる場面と、言葉が、どこかにあったはずです' },
-    ],
-  },
-};
-/** 雨宮が、黒田説の空気に飲まれているとき */
-export const SHY_LINE: Line = { who: '雨宮', text: '……いえ。なんでもないです' };
-
-export const NOD: Record<Det, Line> = {
-  kiryu: { who: '霧生', text: '……そういう見方も、できますね' },
-  kamishiro: { who: '雨宮', text: '……そう言われると、そうなのかも、しれません' },
-  tsukishiro: { who: '月城', text: '……いまのところ、ほかの説明は、思いつきません' },
-};
-export const SWAYED: Record<Det, Line> = {
-  kiryu: { who: '霧生', text: '……私には、ほかの答えが見えません' },
-  kamishiro: { who: '雨宮', text: '……やっぱり、黒田さんなんでしょうか' },
-  tsukishiro: { who: '月城', text: '……わたしも、黒田さんだと思えてきました' },
-};
-export const RESIST: Record<Det, Line> = {
-  kiryu: { who: '霧生', text: '……そうとは、言いきれない気がします' },
-  kamishiro: { who: '雨宮', text: '……ぼくは、ちょっと、ちがう気がします' },
-  tsukishiro: { who: '月城', text: '……わたしは、まだ、うなずけません' },
-};
-/** 見守っていたら、自分から話しだすとき */
+// ---------------------------------------------------------------- 共通のひとこと
+/** 育った探偵が、自分から話しだすとき */
 export const SPEAK_UP: Record<Det, Line> = {
   kiryu: { who: '霧生', text: '……少し、いいですか' },
   kamishiro: { who: '雨宮', text: 'あ、あの……！' },
   tsukishiro: { who: '月城', text: '待ってください' },
 };
-export const BACK: Record<Det, Line> = {
-  kiryu: { who: '霧生', text: '……いえ。待ってください' },
-  kamishiro: { who: '雨宮', text: '……いや。ちがう' },
-  tsukishiro: { who: '月城', text: '……いえ。やっぱり、ちがいます' },
-};
+/** 得意でないものをわたされたとき */
 export const GENERIC: Record<Det, Line> = {
   kiryu: { who: '霧生', text: '……すみません。いまの話と、どうつながるのか、私には' },
   kamishiro: { who: '雨宮', text: 'えっと……。ぼくには、よくわからないです' },
   tsukishiro: { who: '月城', text: '……すみません。わたしには、ピンときません' },
 };
 
-// ---------------------------------------------------------------- やにかわ
-export const PHASE_IN: Record<Phase, Line[]> = {
-  A: [
-    { who: '', kind: 'sys', text: '23:00　リビング' },
-    { who: '', kind: 'sys', text: '物置のほうから、もう音はしない。' },
-    { who: 'やにかわ', text: 'ふう……。じゃあ、もう一回まとめるね。1時に、まとめの配信をするよ' },
-    { who: 'やにかわ', text: '見てる人も、寝たいだろうからね', comments: ['寝ない', 'まとめ待機', '名探偵やにかわ', '1時了解'] },
-    { who: 'やにかわ', text: 'ミナトくんは、19時からの撮影のときに、殺されたんだよ', hl: '撮影のときに、殺された', claim: 'S1' },
-    { who: 'やにかわ', text: '黒田くんは、殴ったあと、20時に部屋にもどった。カメラに映ってたね', comments: ['#黒田を逮捕しろ', 'はい確定', 'ボタン押してたしな'] },
-    { who: '氷室', kind: 'inner', text: '20時半。あの人は、生きていた' },
-    { who: '氷室', kind: 'inner', text: 'でも、わたしが言っても、届かない' },
-  ],
-  B: [
-    { who: 'やにかわ', text: 'ふう……。予約、ね' },
-    { who: 'やにかわ', text: 'あのパソコンは、指でひらくんだったね。死んだ人の指でも、ひらくよ' },
-    { who: 'やにかわ', text: '黒田くんが、ミナトくんの指で、予約したんだね', hl: 'ミナトくんの指で、予約した', claim: 'S2', comments: ['指は草', 'ありえる', 'こわ', '天才か'] },
-  ],
-  C: [
-    { who: '', kind: 'crack', text: 'やにかわの説「撮影のときに、殺された」が、くずれた', sfx: 'clank' },
-    { who: 'やにかわ', text: '……ふう。じゃあ、ミナトくんは、20時すぎまで生きてたんだね', comments: ['え', 'くずれた？', 'やにかわ押されてる'] },
-    { who: 'やにかわ', text: 'それなら、話はかんたんだよ。ミナトくんは、下で死んだふりをする台本だった' },
-    {
-      who: 'やにかわ',
-      text: '黒田くんがボタンを押して、2メートル下へ落とした。落ちたときに、死んだんだよ',
-      hl: '落ちたときに、死んだ',
-      claim: 'S3',
-      comments: ['事故じゃん', 'でもボタン押したのは黒田', '#黒田を逮捕しろ'],
-    },
-  ],
-  D: [
-    { who: '', kind: 'crack', text: 'やにかわの説「落ちたときに、死んだ」が、くずれた', sfx: 'clank' },
-    { who: '霧生', text: '上で殴られたのは、20時5分から、床が開いた21時56分までのあいだ' },
-    { who: '雨宮', text: 'そのあいだ、黒田さんは、部屋か、ここにいました' },
-    { who: 'やにかわ', text: '……なるほどね' },
-    { who: 'やにかわ', text: 'じゃあ、2人いたんだよ。上で殴る人と、ボタンで下ろす人' },
-    { who: 'やにかわ', text: '黒田くんは、下ろす係だったんだね。ドッキリなんて、黒田くんが言ってるだけだよ', hl: '下ろす係', claim: 'S4', comments: ['共犯説きた', 'まだ黒田', 'それはある'] },
-  ],
-};
-
-/** 見守ったのに、だれも話さなかったとき。やにかわの話が進む */
-export const PUSHES: Record<Phase, Line[][]> = {
-  A: [
-    [{ who: 'やにかわ', text: '覆面の背丈は、黒田くんと同じだね。ほかに、だれがいるのかな', comments: ['たしかに', '#黒田を逮捕しろ'] }],
-    [{ who: 'やにかわ', text: '撮影が終わってから、ミナトくんを見た人は、いないね', comments: ['いない', 'はい確定'] }],
-    [{ who: 'やにかわ', text: '黒田くんは、20時に部屋にもどった。そのあとのカメラは、もう見なくていいね', comments: ['見なくていい', '確定'] }],
-    [{ who: 'やにかわ', text: 'ふう……。ほかに、何かあるかな', comments: ['ない', '#黒田を逮捕しろ'] }],
-  ],
-  B: [
-    [{ who: 'やにかわ', text: 'カメラの時計なんて、5分くらい、ずれるものだね', comments: ['ずれるずれる', 'それな'] }],
-    [{ who: 'やにかわ', text: '黒田くんは議員だね。パソコンくらい、使えるよ', comments: ['議員関係なくて草', '#黒田を逮捕しろ'] }],
-    [{ who: 'やにかわ', text: 'ふう……。指のことは、もういいかな', comments: ['いいよ', '確定'] }],
-  ],
-  C: [
-    [{ who: 'やにかわ', text: '2メートルだよ。頭から落ちたら、ひとたまりもないね', comments: ['こわ', '事故かあ'] }],
-    [{ who: 'やにかわ', text: '盾も、いっしょに落ちてたね。運がわるかったんだよ', comments: ['運', '#黒田を逮捕しろ'] }],
-    [{ who: 'やにかわ', text: 'ふう……。事故でも、押したのは黒田くんだね', comments: ['それはそう', '確定'] }],
-  ],
-  D: [
-    [{ who: 'やにかわ', text: '上で殴った人は、これから探せばいいね。下ろしたのが黒田くんなのは、変わらないよ', comments: ['それはそう', '共犯確定'] }],
-    [{ who: 'やにかわ', text: '組んでる人は、たいてい、相手をかばうんだよ', comments: ['あるある', '#黒田を逮捕しろ'] }],
-    [{ who: 'やにかわ', text: 'ふう……。ドッキリだって証拠は、どこにもないね', comments: ['ない', '確定'] }],
-  ],
-};
-
-export const TWIST: Record<string, Line[]> = {
-  E1: [{ who: 'やにかわ', text: '20時5分だね。……黒田くんが、ミナトくんの指で押したんだよ' }],
-  E7: [{ who: 'やにかわ', text: 'ほらね。むかしから燃やす人は、今夜も燃やすんだよ' }],
-};
-export const TWIST_FIRST: Line[] = [
-  { who: 'やにかわ', text: 'ふう……。それも、黒田くんのしわざだね' },
-  { who: '月城', text: 'まだ、何も言っていませんよ' },
-];
-export const TWIST_AGAIN: Line[] = [{ who: 'やにかわ', text: 'それも、黒田くんだね' }];
-
-export const HURRY: Line[] = [
-  { who: 'やにかわ', text: 'ふう……。もう、みんなわかってるね' },
-  { who: 'やにかわ', text: 'まとめの配信は、20分早めるよ', comments: ['はやく', 'まとめ待機', '#黒田を逮捕しろ'] },
-];
-
+// ---------------------------------------------------------------- 終わり
 export const LOSE_TIME: Line[] = [
   { who: 'やにかわ', text: 'ふう……。時間だね。まとめるよ' },
   { who: 'やにかわ', text: 'ミナトくんを殺したのは、黒田くん。朝になったら、引きわたそうね', comments: ['#黒田を逮捕しろ', '#黒田を逮捕しろ', '確定', 'おつかれ名探偵'] },
   { who: '氷室', kind: 'inner', text: '朝の7時に、船が来る' },
 ];
-export const LOSE_SWAY: Line[] = [
-  { who: 'やにかわ', text: 'ふう……。みんな、わかってくれたね', comments: ['全会一致', '#黒田を逮捕しろ', '確定'] },
-  { who: '', kind: 'sys', text: '3人とも、もう、やにかわの話にうなずいていた。' },
-  { who: '氷室', kind: 'inner', text: '朝の7時に、船が来る' },
-];
-
 export const WIN_BASE: Line[] = [
   { who: '', kind: 'crack', text: 'やにかわの説「下ろす係」が、くずれた', sfx: 'clank' },
   { who: 'やにかわ', text: '…………' },
