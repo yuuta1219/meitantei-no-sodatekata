@@ -8,11 +8,25 @@
 .ck-top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding: 10px 0; background: var(--bg); border-bottom: 1px solid var(--line); }
 .ck-top h1 { margin: 0; font-family: 'Noto Serif JP', serif; font-size: 18px; }
 .ck-top nav { display: flex; flex-wrap: wrap; gap: 6px; }
-/* 1段目: ゲームの流れの組（紙芝居 → 探索 → 討論）。2段目: その組の中身 */
-.ck .ck-groups button { padding: 5px 14px; font-weight: 700; letter-spacing: 0.08em; }
-.ck-arrow { color: var(--muted); font-weight: 400; }
-.ck-secs { flex-basis: 100%; }
-.ck .ck-secs button { padding: 4px 9px; font-size: 12.5px; }
+/* ゲームの流れの順に、全部ならべる。色で、紙芝居・探索・討論・直す案を分ける */
+.ck-legend { display: flex; gap: 8px; font-size: 11px; color: var(--muted); }
+.ck-legend i { font-style: normal; padding-left: 14px; position: relative; }
+.ck-legend i::before { content: ''; position: absolute; left: 0; top: 50%; width: 9px; height: 9px; margin-top: -5px; border-radius: 2px; background: var(--pc); }
+.ck-flow-nav { flex-basis: 100%; gap: 5px !important; }
+.ck .ck-flow-nav button { position: relative; padding: 4px 9px 4px 11px; font-size: 12.5px; border-left: 3px solid var(--pc); }
+.ck .ck-flow-nav button + button::before { content: '›'; position: absolute; left: -9px; top: 50%; transform: translateY(-52%); color: var(--muted); font-size: 12px; pointer-events: none; }
+.ck .ck-flow-nav button.on { background: var(--pc); border-color: var(--pc); color: #0b0a12; }
+.ck .ck-flow-nav button.on small { color: #0b0a12; opacity: 0.85; }
+.p-紙芝居 { --pc: #8f86a8; }
+.p-探索 { --pc: #6fae7c; }
+.p-討論 { --pc: #d8546e; }
+.p-直す案, .p-つなぎ { --pc: #d9b56a; }
+.p-参考 { --pc: #55506a; }
+.ck-flow-nav .st { margin-left: 6px; padding: 0 5px; border-radius: 3px; font-size: 10.5px; opacity: 1; }
+.st-下書き { background: rgba(111, 174, 124, 0.25); color: #b5e3bf; }
+.st-できている { background: rgba(216, 84, 110, 0.3); color: #ffc4cf; }
+.st-直す案 { background: rgba(217, 181, 106, 0.25); color: #f0d9a6; }
+.st-参考 { background: rgba(140, 130, 170, 0.2); color: #b8b0cf; }
 .ck-top small { margin-left: 6px; font-size: 11px; opacity: 0.7; }
 .ck .ck-todo { margin-left: auto; border-color: #a44; color: #ff9a9a; }
 
@@ -69,6 +83,13 @@
 /* ---- 文字だけの部分（探索・討論。parts.ts） */
 .ck-about { margin: 0 0 8px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; font-size: 12.5px; line-height: 1.7; color: var(--muted); }
 .ck-tpage { grid-template-columns: 1fr; }
+/* いまの文と、案 */
+.ck-tpage.now { border-left-color: rgba(143, 134, 168, 0.6); background: rgba(143, 134, 168, 0.06); }
+.ck-tpage.new { border-left-color: rgba(111, 174, 124, 0.5); }
+.ck-tpage.now.cur, .ck-tpage.new.cur { border-left-color: var(--gold); }
+.ck-tone { margin-right: 8px; padding: 0 6px; border-radius: 3px; font-size: 11px; font-weight: 700; }
+.ck-tone.now { background: rgba(143, 134, 168, 0.3); color: #ddd6ef; }
+.ck-tone.new { background: rgba(111, 174, 124, 0.3); color: #c8f0d0; }
 .ck-line.inner .tx { font-style: italic; }
 .ck-line.fx .tx { color: #e3a3b2; }
 .ck-line.item .tx { color: #cfc8e0; }

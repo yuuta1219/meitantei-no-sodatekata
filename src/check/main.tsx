@@ -1,6 +1,6 @@
 /**
  * 台本・絵・声の確認ページ（作る人用）。開発サーバーの /check/ で開く（本番には出ない。vite.config.ts の入力に入れていない）。
- * 上の帯は、ゲームの流れの組ごと: 紙芝居（story/ep1.txt。絵と声つき）／探索（仮。文字だけ）／討論（文字だけ。parts.ts）。
+ * 上の帯は、ゲームの流れの順: 紙芝居（story/ep1.txt。絵と声つき）の章のあいだに、法廷パロの探索・討論・直す案（文字だけ。parts.ts）を入れて並べる。
  * 紙芝居は、全ページを上から並べて、絵と声をまとめて確かめる。
  *   - 左: ゲームと同じ見た目の画面（絵・立ち絵・色）。ゲームの CSS（.ks-*）をそのまま使う
  *   - 右: ページの一覧。行をクリックすると、その行の声が鳴る。「続けて再生」で、選んだ行から最後まで順番に鳴る
@@ -49,7 +49,7 @@ interface Row {
 /** 紙芝居（絵と声つき） */
 interface StorySection {
   kind: 'story';
-  group: string;
+  part: string;
   name: string;
   pages: StoryPage[];
   rows: Row[];
@@ -59,14 +59,21 @@ type TextSec = TextSection & { rows: Row[] };
 type Section = StorySection | TextSec;
 const withRows = <T extends { pages: { lines: unknown[] }[] }>(s: T): T & { rows: Row[] } => ({ ...s, rows: s.pages.flatMap((pg, p) => pg.lines.map((_, l) => ({ p, l }))) });
 const SC = parseScript(ep1);
-const SECTIONS: Section[] = [
-  ...[{ name: 'プロローグ', pages: SC.prologue }, ...SC.chapters.map((c) => ({ name: c.title, pages: [...c.before, ...c.after] }))]
-    .filter((s) => s.pages.length > 0)
-    .map((s) => withRows({ kind: 'story' as const, group: '紙芝居', ...s })),
-  ...TEXT_SECTIONS.map(withRows),
-];
-/** 上の帯の組（ゲームの流れの順） */
-const GROUPS = [...new Set(SECTIONS.map((s) => s.group))];
+const STORY: Section[] = [{ name: 'プロローグ', pages: SC.prologue }, ...SC.chapters.map((c) => ({ name: c.title, pages: [...c.before, ...c.after] }))]
+  .filter((s) => s.pages.length > 0)
+  .map((s) => withRows({ kind: 'story' as const, part: '紙芝居', ...s }));
+/** ゲームの流れの順: 紙芝居の章のすぐあとに、その章を after にした探索・討論・直す案を入れる（after が無いものは、いちばんうしろ） */
+const SECTIONS: Section[] = (() => {
+  const out: Section[] = [];
+  for (const st of STORY) {
+    out.push(st);
+    out.push(...TEXT_SECTIONS.filter((t) => t.after === st.name).map(withRows));
+  }
+  out.push(...TEXT_SECTIONS.filter((t) => !t.after || !STORY.some((st) => st.name === t.after)).map(withRows));
+  return out;
+})();
+/** 直す案がある紙芝居の章 */
+const HAS_FIX = new Set(TEXT_SECTIONS.filter((t) => t.part === '直す案').map((t) => t.after));
 
 /** その行の声のファイル名。声をつけない行（コメント・効果音）は null。決め方は scripts/voice.mts と同じ */
 function voiceOf(line: StoryLine): string | null {
@@ -316,9 +323,10 @@ interface TextPageProps {
 const TextPageCard = memo(function TextPageCard({ sec, p, first, curL, flags, spoken, onPick }: TextPageProps) {
   const page = sec.pages[p];
   return (
-    <section className={`ck-page ck-tpage ${curL >= 0 ? 'cur' : ''}`}>
+    <section className={`ck-page ck-tpage ${page.tone ?? ''} ${curL >= 0 ? 'cur' : ''}`}>
       <div className="ck-body">
         <div className="ck-pid">
+          {page.tone && <b className={`ck-tone ${page.tone}`}>{page.tone === 'now' ? 'いまの文' : '案'}</b>}
           {page.label}
           {page.note && <span>{page.note}</span>}
         </div>
@@ -544,29 +552,25 @@ function App() {
     <div className="ck" style={{ ['--top' as string]: `${topH}px` }}>
       <header className="ck-top" ref={topRef}>
         <h1>台本・絵・声の確認</h1>
-        {/* 1段目: ゲームの流れの組（紙芝居 → 探索 → 討論）。2段目: その組の中身 */}
-        <nav className="ck-groups">
-          {GROUPS.map((g, k) => (
-            <button key={g} className={g === sec.group ? 'on' : ''} onClick={() => openSection(SECTIONS.findIndex((s) => s.group === g))}>
-              {k > 0 && <span className="ck-arrow">→ </span>}
-              {g}
-            </button>
-          ))}
-        </nav>
+        <span className="ck-legend">
+          <i className="p-紙芝居">紙芝居</i>
+          <i className="p-探索">探索</i>
+          <i className="p-討論">討論</i>
+          <i className="p-直す案">直す案</i>
+        </span>
         {todos.length > 0 && (
           <button className="ck-todo" onClick={() => pick(todos.find((i) => i > pos.cur) ?? todos[0])}>
             声がまだ無い行 {todos.length} ▶
           </button>
         )}
-        <nav className="ck-secs">
-          {SECTIONS.map((s, i) =>
-            s.group !== sec.group ? null : (
-              <button key={s.name} className={i === pos.sec ? 'on' : ''} onClick={() => openSection(i)}>
-                {s.name}
-                <small>{s.pages.length}ページ</small>
-              </button>
-            ),
-          )}
+        {/* ゲームの流れの順に、全部ならべる */}
+        <nav className="ck-flow-nav">
+          {SECTIONS.map((s, i) => (
+            <button key={s.name} className={`p-${s.part} ${i === pos.sec ? 'on' : ''}`} onClick={() => openSection(i)} title={s.kind === 'text' ? s.about : undefined}>
+              {s.name}
+              {s.kind === 'text' ? <small className={`st st-${s.status}`}>{s.status}</small> : HAS_FIX.has(s.name) ? <small className="st st-直す案">直す案あり</small> : <small>{s.pages.length}</small>}
+            </button>
+          ))}
         </nav>
       </header>
 
