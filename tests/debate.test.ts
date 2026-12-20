@@ -1,4 +1,5 @@
 /** 討論パートの試作（src/debate/rounds.ts）の決まりを確かめる */
+import { FACES, FACE_TABLE, KIME, faceOf } from '../src/debate/faces';
 import { describe, expect, it } from 'vitest';
 import { CARDS, INSIGHTS } from '../src/debate/data';
 import { DEADLINE, HAND, HELD, MAX_MISS, ROUNDS, clickRed, give, lapEnd, newGame, solvedBy, type GState } from '../src/debate/rounds';
@@ -107,5 +108,14 @@ describe('失敗', () => {
     let s = start();
     for (let i = 0; i < 80 && !s.result; i++) s = lapEnd(s).s;
     expect(s.result).toBe('time');
+  });
+
+  it('立ち絵の差分は、その人の絵があるものだけ。カットインは決め台詞', () => {
+    const ID: Record<string, keyof typeof FACES> = { 氷室: 'himuro', 霧生: 'kiryu', 雨宮: 'kamishiro', 月城: 'tsukishiro', やにかわ: 'yanikawa' };
+    for (const [who, rows] of Object.entries(FACE_TABLE)) for (const f of Object.values(rows)) expect(FACES[ID[who]]).toContain(f);
+    for (const r of ROUNDS) expect(Object.values(KIME)).toContain(r.cutin);
+    expect(faceOf('氷室', '朝の7時に、船が来る', { kind: 'inner' })).toBe('tense');
+    expect(faceOf('氷室', '20時半。あの人は、生きていた', { kind: 'inner' })).toBe('think');
+    expect(faceOf('やにかわ', 'ふう……。予約、ね')).toBe('sigh');
   });
 });

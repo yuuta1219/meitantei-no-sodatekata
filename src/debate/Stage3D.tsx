@@ -8,6 +8,7 @@
  */
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import { FACES, spriteName } from './faces';
 
 export type StageWho = 'himuro' | 'kiryu' | 'kamishiro' | 'tsukishiro' | 'yanikawa';
 export type Tone = 'say' | 'good' | 'claim' | 'crack' | 'inner' | 'sys' | 'record' | 'idle' | 'cutin';
@@ -16,6 +17,8 @@ interface Props {
   /** セリフが変わるたびに増える（カメラを切りかえる合図） */
   cue: number;
   tone: Tone;
+  /** 人ごとの、いまの立ち絵の差分（faces.ts。'' か、ないときは、ふだんの立ち絵） */
+  faces?: Partial<Record<StageWho, string>>;
 }
 
 interface Seat {
@@ -102,7 +105,7 @@ export default function Stage3D(props: Props) {
   const host = useRef<HTMLDivElement>(null);
   const live = useRef(props);
   live.current = props;
-  const api = useRef<{ cut: (p: Props) => void } | null>(null);
+  const api = useRef<{ cut: (p: Props) => void; face: (f: Partial<Record<StageWho, string>>) => void } | null>(null);
 
   useEffect(() => {
     const el = host.current!;
@@ -240,16 +243,23 @@ export default function Stage3D(props: Props) {
       sprite?: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
       base: THREE.Vector3;
       bob: number;
+      tex?: Record<string, THREE.Texture>;
     }
     const actors: Actor[] = [];
     for (const c of SEATS) {
       const base = seatPos(c);
       const a: Actor = { c, base, bob: Math.random() * 10 };
       if (c.h > 0) {
-        const t = loader.load(A(`sprite/${c.who}.webp`));
-        t.colorSpace = THREE.SRGBColorSpace;
-        t.anisotropy = 8;
-        keep(t);
+        // ふだんの立ち絵と、表情・しぐさの差分（faces.ts）を、はじめに全部読んでおく（切りかえたときに、ちらつかないように）
+        const load = (name: string) => {
+          const t = loader.load(A(`sprite/${name}.webp`));
+          t.colorSpace = THREE.SRGBColorSpace;
+          t.anisotropy = 8;
+          return keep(t);
+        };
+        const t = load(c.who);
+        a.tex = { '': t };
+        for (const f of FACES[c.who as StageWho] ?? []) if (f !== 'cutin') a.tex[f] = load(spriteName(c.who, f));
         const sprite = new THREE.Mesh(keep(new THREE.PlaneGeometry(c.h * (854 / 1280), c.h)), keep(new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.08, fog: false })));
         sprite.position.set(base.x, c.h / 2 - c.sink, base.z);
         scene.add(sprite);
@@ -302,7 +312,17 @@ export default function Stage3D(props: Props) {
         flash = 0.7;
       } else if (p.tone === 'claim' || p.tone === 'good') shake = 0.3;
     };
-    api.current = { cut };
+    const face = (f: Partial<Record<StageWho, string>>) => {
+      for (const a of actors) {
+        if (!a.sprite || !a.tex) continue;
+        const t = a.tex[f[a.c.who as StageWho] ?? ''] ?? a.tex[''];
+        if (a.sprite.material.map !== t) {
+          a.sprite.material.map = t;
+          a.sprite.material.needsUpdate = true;
+        }
+      }
+    };
+    api.current = { cut, face };
 
     const resize = () => {
       const w = el.clientWidth || 1;
@@ -392,6 +412,11 @@ export default function Stage3D(props: Props) {
   useEffect(() => {
     api.current?.cut(live.current);
   }, [props.cue]);
+
+  const faceKey = JSON.stringify(props.faces ?? {});
+  useEffect(() => {
+    api.current?.face(props.faces ?? {});
+  }, [faceKey]);
 
   return (
     <div className="st3">

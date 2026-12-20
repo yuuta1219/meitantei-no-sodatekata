@@ -20,6 +20,7 @@
  *
  * ■ 討論の前のゲーム（アイテムを探偵に渡す。まだ作っていない）で、だれが何を持っているか = HELD。試すときは URL の ?lack=E3,E5 で「渡せていない」にできる
  */
+import { KIME } from './faces';
 import { CARDS, INSIGHTS, LOSE_TIME, NAME, WIN_BASE, WIN_LED, WIN_OWN, type Ctx, type Det, type Insight, type Line, type Op, type Phase } from './data';
 
 export const DEADLINE = 120;
@@ -126,7 +127,7 @@ export const ROUNDS: Round[] = [
     answers: ['E1'],
     by: 'kiryu',
     insight: 'i1',
-    cutin: 'そうだ……！',
+    cutin: KIME.霧生,
     lead: [
       { who: '氷室', text: '……撮影のときに、でしょうか' },
       { who: '霧生', text: '撮影のときに……。うーん。何か、引っかかります' },
@@ -162,7 +163,7 @@ export const ROUNDS: Round[] = [
     answers: ['E2'],
     by: 'kamishiro',
     insight: 'i2',
-    cutin: 'あ……！',
+    cutin: KIME.雨宮,
     forced: [
       { who: '氷室', text: '……黒田さんは、20時から20時52分まで、部屋を出ていません' },
       { who: 'やにかわ', text: '……氷室さん、カメラを見てたんだね', comments: ['スタッフ何者', 'なんでそれ知ってんの'] },
@@ -195,7 +196,7 @@ export const ROUNDS: Round[] = [
     answers: ['E3'],
     by: 'kiryu',
     insight: 'i3',
-    cutin: '……待ってください',
+    cutin: KIME.霧生,
     forced: [
       { who: '氷室', text: '……上の床の血は、床が開くところで、まっすぐ切れていました。落ちる前から、血は流れていたんです' },
       { who: 'やにかわ', text: '……氷室さん、くわしいね', comments: ['スタッフくわしすぎ', 'スタッフが仕切ってない？'] },
@@ -225,7 +226,7 @@ export const ROUNDS: Round[] = [
     answers: ['E4'],
     by: 'kamishiro',
     insight: 'i4',
-    cutin: 'ちがいます……！',
+    cutin: KIME.雨宮,
     forced: [
       { who: '氷室', text: '……黒田さんは、20時52分からずっと、このリビングにいました' },
       { who: 'やにかわ', text: '氷室さんは、なんでも覚えてるね', comments: ['スタッフこわ', 'スタッフあやしくね'] },
@@ -259,7 +260,7 @@ export const ROUNDS: Round[] = [
     answers: ['E5'],
     by: 'tsukishiro',
     insight: 'i5',
-    cutin: '……そういうことですか',
+    cutin: KIME.月城,
     forced: [
       { who: '氷室', text: '……黒田さんは、カメラの前で押して、あとで「起きたか」と聞きました。ドッキリだと、信じていたんです' },
       { who: 'やにかわ', text: '……氷室さんは、黒田くんの味方なんだね', comments: ['スタッフ黒田の味方？', 'かばってる？'] },

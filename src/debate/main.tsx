@@ -20,6 +20,7 @@ import { BaseEmblem, EdgeBlur, GameFrame } from '../ui/Frame';
 import { CARDS, CHATTER, NAME, type Line, type Op } from './data';
 import { MAX_MISS, RETRY_TEXT, ROUNDS, clickRed, clockText, current, give, insight, lapEnd, loopOf, newGame, solvedBy, type GState, type Step, type Stmt } from './rounds';
 import Stage3D, { type StageWho, type Tone } from './Stage3D';
+import { FACES, faceOf } from './faces';
 import RedThreads, { type Target, type ThreadMode } from './RedThreads';
 import { voiceKey } from '../story/voiceKey';
 import voiceList from '../story/voices.json';
@@ -251,6 +252,12 @@ function Debate() {
   const threadsCue = useRef(0);
   threadsCue.current = threads.cue;
   const seqAtPin = useRef(0);
+  /** 人ごとの、いまの立ち絵の差分（faces.ts）。話すたびにその人の顔が変わり、次に話すまでそのまま */
+  const [faces, setFaces] = useState<Partial<Record<StageWho, string>>>({});
+  const setFace = useCallback((who: string, face: string) => {
+    const id = WHO_ID[who];
+    if (id) setFaces((f) => (f[id] === face ? f : { ...f, [id]: face }));
+  }, []);
   const chatBox = useRef<HTMLDivElement>(null);
   const pushChat = useCallback((items: Chat[]) => setChat((c) => [...c, ...items].slice(-50)), []);
 
@@ -301,6 +308,17 @@ function Debate() {
         setPinned((p) => (seqAtPin.current <= c ? null : p));
       }, 1100);
     }
+    // 立ち絵の差分。カットインのときは、まわりも反応する（やにかわは動揺、ほかの探偵はおどろく）
+    if (cur.kind === 'cutin') {
+      setFaces((f) => {
+        const n: Partial<Record<StageWho, string>> = { ...f, yanikawa: 'shaken' };
+        for (const d of ['kiryu', 'kamishiro'] as const) if (d !== WHO_ID[cur.who]) n[d] = 'surprise';
+        n[WHO_ID[cur.who]] = FACES[WHO_ID[cur.who]].includes('explain') ? 'explain' : 'sharp';
+        return n;
+      });
+    } else if (cur.who && cur.kind !== 'sys' && cur.kind !== 'bind' && cur.kind !== 'unbind' && cur.kind !== 'record' && cur.kind !== 'crack') {
+      setFace(cur.kind === 'inner' ? '氷室' : cur.who, faceOf(cur.kind === 'inner' ? '氷室' : cur.who, cur.text, { kind: cur.kind }));
+    }
     const silent = cur.kind === 'sys' || cur.kind === 'crack' || cur.kind === 'record' || cur.kind === 'bind' || cur.kind === 'unbind';
     const voiced = !silent;
     const who = cur.kind === 'inner' ? '氷室' : cur.who;
@@ -328,6 +346,7 @@ function Debate() {
     }
     const s = loop[li];
     if (s.comments) pushChat(s.comments.map((t) => chatOf(t, true)));
+    setFace(s.who, faceOf(s.who, s.text, { red: !!s.red }));
     const dur = lineMs(s.text) + (s.red ? 1200 : 0);
     const n = ds.round * 100 + li + laps * 7;
     const v = VARIANTS[Math.floor(hash(n) * VARIANTS.length)];
@@ -385,6 +404,7 @@ function Debate() {
     setChat([]);
     setThreads({ mode: 'off', cue: 0, target: null });
     setPinned(null);
+    setFaces({});
     setStarted(true);
     setHelp(false);
     playBgm();
@@ -482,7 +502,7 @@ function Debate() {
 
   return (
     <div className={`dg${giving ? ' giving' : ''}${retry || busy ? ' still' : ''}`}>
-      <Stage3D speaker={speaker} cue={camCue} tone={tone} />
+      <Stage3D speaker={speaker} cue={camCue} tone={tone} faces={faces} />
       <EdgeBlur />
       <div className={`dg-tint tone-${tone}`} />
 
@@ -578,7 +598,7 @@ function Debate() {
       {/* ================= 1周しても、だれも気づかなかった */}
       {retry && !busy && !ds.result && (
         <button type="button" className="dg-retry" onClick={onRetry}>
-          <img src={A('sprite/himuro.webp')} alt="" />
+          <img src={A('sprite/himuro-tense.webp')} alt="" />
           <span>
             <small>氷室</small>
             {RETRY_TEXT.map((t) => (
@@ -593,10 +613,9 @@ function Debate() {
       {cur?.kind === 'cutin' && cutWho && (
         <div className={`dg-cutin who-${cutWho}`} key={`ci${seq}`}>
           <div className="dg-cutin-band" />
-          <img src={A(`sprite/${cutWho}.webp`)} alt="" />
+          <img src={A(`sprite/${cutWho}-cutin.webp`)} alt="" />
           <div className="dg-cutin-text">
-            <small>{cur.who}</small>
-            <b>{cur.text}</b>
+            <b style={{ ['--n' as string]: [...cur.text].length }}>{cur.text}</b>
           </div>
         </div>
       )}

@@ -160,11 +160,12 @@ button:disabled { cursor: default; }
 @keyframes ci-flash { from { opacity: 0.85; } to { opacity: 0; } }
 .dg-cutin-band { position: absolute; left: -10%; right: -10%; top: 26%; height: 44%; transform: rotate(-7deg); background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.16) 0 2px, transparent 2px 26px), linear-gradient(90deg, #0b0812 0%, var(--c) 45%, #0b0812 100%); box-shadow: 0 0 0 4px #ecd39a, 0 0 0 9px #0b0812, 0 0 60px rgba(0, 0, 0, 0.7); animation: ci-band 2s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
 @keyframes ci-band { 0% { transform: rotate(-7deg) translateX(-110%); } 18% { transform: rotate(-7deg) translateX(0); } 82% { transform: rotate(-7deg) translateX(0); opacity: 1; } 100% { transform: rotate(-7deg) translateX(110%); opacity: 0; } }
-.dg-cutin img { position: absolute; left: 6%; top: 6%; height: 150%; filter: drop-shadow(0 0 0 #fff) drop-shadow(8px 0 0 rgba(0, 0, 0, 0.6)); animation: ci-face 2s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+/* カットインの絵は、頭から腰まで画面いっぱいに描いた「一番かっこいいポーズ」（sprite/<id>-cutin.webp） */
+.dg-cutin img { position: absolute; left: -3%; top: -2%; height: 112%; filter: drop-shadow(0 0 0 #fff) drop-shadow(8px 0 0 rgba(0, 0, 0, 0.6)); animation: ci-face 2s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
 @keyframes ci-face { 0% { transform: translateX(-60%) scale(1.15); opacity: 0; } 18% { transform: translateX(0) scale(1); opacity: 1; } 82% { transform: translateX(3%) scale(1.02); opacity: 1; } 100% { transform: translateX(20%); opacity: 0; } }
-.dg-cutin-text { position: absolute; right: 9%; top: 40%; text-align: right; animation: ci-text 2s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
-.dg-cutin-text small { display: block; font-family: 'Noto Serif JP', serif; font-size: 1.4rem; letter-spacing: 0.4em; color: #ecd39a; text-shadow: 0 2px 0 #000; }
-.dg-cutin-text b { display: block; font-family: 'Noto Serif JP', serif; font-weight: 900; font-size: 5.2rem; letter-spacing: 0.06em; color: #fff; text-shadow: 3px 0 0 #1a1426, -3px 0 0 #1a1426, 0 3px 0 #1a1426, 0 -3px 0 #1a1426, 6px 6px 0 #1a1426, 0 0 40px var(--c); transform: rotate(-7deg); }
+.dg-cutin-text { position: absolute; right: 5%; top: 44%; text-align: right; animation: ci-text 2s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+/* 決め台詞は、長くても1行に収まるように、字数で大きさを決める（--n = 字数） */
+.dg-cutin-text b { display: block; white-space: nowrap; font-family: 'Noto Serif JP', serif; font-weight: 900; font-size: min(4.8rem, calc(42vw / var(--n, 8))); letter-spacing: 0.06em; color: #fff; text-shadow: 3px 0 0 #1a1426, -3px 0 0 #1a1426, 0 3px 0 #1a1426, 0 -3px 0 #1a1426, 6px 6px 0 #1a1426, 0 0 40px var(--c); transform: rotate(-7deg); }
 @keyframes ci-text { 0% { transform: translateX(40%); opacity: 0; } 22% { transform: translateX(0); opacity: 1; } 82% { opacity: 1; } 100% { transform: translateX(-10%); opacity: 0; } }
 
 /* ---- 氷室の論点: 渡すものを選ぶ（右） */
