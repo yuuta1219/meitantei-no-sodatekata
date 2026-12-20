@@ -20,6 +20,7 @@ import { BaseEmblem, EdgeBlur, GameFrame } from '../ui/Frame';
 import { CARDS, CHATTER, NAME, type Line, type Op } from './data';
 import { MAX_MISS, RETRY_TEXT, ROUNDS, clickRed, clockText, current, give, insight, lapEnd, loopOf, newGame, solvedBy, type GState, type Step, type Stmt } from './rounds';
 import Stage3D, { type StageWho, type Tone } from './Stage3D';
+import RedThreads, { type ThreadMode } from './RedThreads';
 import { voiceKey } from '../story/voiceKey';
 import voiceList from '../story/voices.json';
 import './debate.css';
@@ -120,6 +121,8 @@ function playSfx(name: string) {
 }
 
 function lineMs(text: string, kind?: string): number {
+  if (kind === 'bind') return 1700;
+  if (kind === 'unbind') return 950;
   if (kind === 'cutin') return 2000;
   if (kind === 'record') return 4600;
   if (kind === 'crack') return 2200;
@@ -128,7 +131,7 @@ function lineMs(text: string, kind?: string): number {
 }
 
 const toneOf = (l: Line): Tone =>
-  l.kind === 'good' ? 'good' : l.kind === 'cutin' ? 'cutin' : l.kind === 'crack' ? 'crack' : l.kind === 'inner' ? 'inner' : l.kind === 'sys' ? 'sys' : l.kind === 'record' ? 'record' : 'say';
+  l.kind === 'bind' || l.kind === 'unbind' ? 'claim' : l.kind === 'good' ? 'good' : l.kind === 'cutin' ? 'cutin' : l.kind === 'crack' ? 'crack' : l.kind === 'inner' ? 'inner' : l.kind === 'sys' ? 'sys' : l.kind === 'record' ? 'record' : 'say';
 
 // ---------------------------------------------------------------- 流れる文字
 type Variant = 'drift-l' | 'drift-r' | 'vert' | 'zoom' | 'tilt-l' | 'tilt-r' | 'spread';
@@ -181,6 +184,8 @@ function Debate() {
   const [started, setStarted] = useState(false);
   const [help, setHelp] = useState(false);
   const [chat, setChat] = useState<Chat[]>([]);
+  /** 赤い糸。who = 巻かれている探偵（糸が出ているあいだは、カメラをその人に止める） */
+  const [threads, setThreads] = useState<{ mode: ThreadMode; cue: number; who: string }>({ mode: 'off', cue: 0, who: '' });
   const dsRef = useRef(ds);
   dsRef.current = ds;
   const chatBox = useRef<HTMLDivElement>(null);
@@ -212,9 +217,21 @@ function Debate() {
     if (cur.comments) pushChat(cur.comments.map((t) => chatOf(t, true)));
     if (cur.sfx) playSfx(cur.sfx);
     else if (cur.kind === 'good') playSfx('chime');
-    const voiced = cur.kind !== 'sys' && cur.kind !== 'crack' && cur.kind !== 'record';
+    if (cur.kind === 'bind') {
+      setThreads({ mode: 'bind', cue: seq, who: cur.who });
+      playSfx('rumble');
+    } else if (cur.kind === 'unbind') {
+      setThreads((t) => (t.mode === 'off' ? t : { ...t, mode: 'unbind' }));
+      playSfx('impact');
+    }
+    const silent = cur.kind === 'sys' || cur.kind === 'crack' || cur.kind === 'record' || cur.kind === 'bind' || cur.kind === 'unbind';
+    const voiced = !silent;
     const who = cur.kind === 'inner' ? '氷室' : cur.who;
-    return waitLine(voiced ? who : '', cur.text, cur.kind === 'cutin' ? 2000 : voiced ? 900 : lineMs(cur.text, cur.kind), () => {
+    const kind = cur.kind;
+    return waitLine(voiced ? who : '', cur.text, kind === 'cutin' ? 2000 : voiced ? 900 : lineMs(cur.text, kind), () => {
+      // 巻ききったら、そのまま（論点1では、渡すものを選ぶあいだも巻かれている）。ほどけたら、消す
+      if (kind === 'bind') setThreads((t) => ({ ...t, mode: 'hold' }));
+      if (kind === 'unbind') setThreads((t) => ({ ...t, mode: 'off' }));
       setQueue((q) => q.slice(1));
       setSeq((n) => n + 1);
     });
@@ -287,6 +304,7 @@ function Debate() {
     setRetry(false);
     setFlies([]);
     setChat([]);
+    setThreads({ mode: 'off', cue: 0, who: '' });
     setStarted(true);
     setHelp(false);
     playBgm();
@@ -351,9 +369,20 @@ function Debate() {
   });
 
   // ---- 舞台にわたすもの
-  const speakerName = cur ? (cur.kind === 'inner' ? '氷室' : ['sys', 'record', 'crack'].includes(cur.kind ?? '') ? '' : cur.who) : (stmt?.who ?? (giving ? NAME[current(ds).by] : ''));
+  // 赤い糸が出ているあいだ（カットインまで）は、カメラを巻かれている探偵に止めたまま、切りかえない（糸は画面に描いているので、ずれないように）
+  const bound = threads.mode !== 'off' && cur?.kind !== 'cutin';
+  const speakerName = bound
+    ? threads.who
+    : cur
+      ? cur.kind === 'inner'
+        ? '氷室'
+        : ['sys', 'record', 'crack'].includes(cur.kind ?? '')
+          ? ''
+          : cur.who
+      : (stmt?.who ?? (giving ? NAME[current(ds).by] : ''));
   const speaker: StageWho | null = WHO_ID[speakerName] ?? null;
-  const tone: Tone = cur ? toneOf(cur) : stmt ? (stmt.red ? 'claim' : 'say') : giving ? 'say' : 'idle';
+  const tone: Tone = bound ? 'claim' : cur ? toneOf(cur) : stmt ? (stmt.red ? 'claim' : 'say') : giving ? 'say' : 'idle';
+  const camCue = bound ? -threads.cue - 1 : seq * 100 + li;
 
   const round = current(shown);
   const left = Math.max(0, shown.deadline - shown.t);
@@ -361,7 +390,7 @@ function Debate() {
 
   return (
     <div className={`dg${giving ? ' giving' : ''}${retry || busy ? ' still' : ''}`}>
-      <Stage3D speaker={speaker} cue={seq * 100 + li} tone={tone} />
+      <Stage3D speaker={speaker} cue={camCue} tone={tone} />
       <EdgeBlur />
       <div className={`dg-tint tone-${tone}`} />
 
@@ -371,6 +400,9 @@ function Debate() {
           <FlyText key={f.id} f={f} onRed={onRed} />
         ))}
       </div>
+
+      {/* ================= 赤い糸（正解の言葉を押したとき） */}
+      <RedThreads mode={threads.mode} cue={threads.cue} />
 
       {/* ================= 左上 */}
       <div className="dg-hud">
@@ -484,7 +516,7 @@ function Debate() {
       )}
 
       {/* ================= 会話の箱（討論のあいまの反応だけ） */}
-      {cur && cur.kind !== 'cutin' && (
+      {cur && cur.kind !== 'cutin' && cur.kind !== 'bind' && cur.kind !== 'unbind' && (
         <div
           className={`dg-box${cur.kind ? ` ${cur.kind}` : ''}`}
           onClick={() => {

@@ -347,6 +347,9 @@ function clear(s: GState, lines: Line[], via: Via, used?: string) {
   const r = current(s);
   const x = INS[r.insight];
   if (via !== 'told') {
+    // 赤い糸: 探偵の論点では、ここで巻きついてほどける。氷室の論点では、正しい言葉を押したときに巻きついているので、ほどけるだけ
+    if (r.mode === 'held') lines.push({ who: NAME[r.by], kind: 'bind', text: '' });
+    lines.push({ who: NAME[r.by], kind: 'unbind', text: '' });
     lines.push({ who: NAME[r.by], kind: 'cutin', text: r.cutin, sfx: 'chime' });
     if (r.mode === 'himuro') lines.push(...(r.thanks ?? []));
     else if (used) lines.push({ who: '', kind: 'sys', text: `（${NAME[r.by]}が持っていた「${CARDS[used].title}」）` });
@@ -355,6 +358,8 @@ function clear(s: GState, lines: Line[], via: Via, used?: string) {
     s.op = shiftOp(s.op, { kuroda: -6, evidence: 4, unsure: 3 });
   } else {
     s.op = shiftOp(s.op, { himuro: 8, kuroda: -2, unsure: -2 });
+    // 氷室の論点で巻きついていた糸は、氷室が言ってしまったところで、ほどける
+    if (r.mode === 'himuro' && s.awaiting) lines.push({ who: NAME[r.by], kind: 'unbind', text: '' });
   }
   if (used) {
     s.hand = s.hand.filter((c) => c !== used);
@@ -418,7 +423,8 @@ export function clickRed(s0: GState, redId: string): Step {
     lines.push(...DECOY[s.logs[s.round].misses % DECOY.length]);
     miss(s, lines);
   } else if (r.mode === 'himuro') {
-    lines.push(...(r.lead ?? []));
+    // 赤い糸が飛んできて、探偵に巻きつく（ほどけるのは、氷室が正しいものを渡したとき）
+    lines.push({ who: NAME[r.by], kind: 'bind', text: '' }, ...(r.lead ?? []));
     s.awaiting = true;
   } else {
     const used = r.answers.find((c) => s.held[r.by].includes(c));

@@ -11,7 +11,7 @@ import { DECOY, HAND, MAX_MISS, RETRY_TEXT, ROUNDS, WRONG, YANI_WIN, clickRed, g
 const seen = new Map<string, { who: string; text: string; inner: boolean }>();
 const add = (ls: Line[]) => {
   for (const l of ls) {
-    if (!l.who || l.kind === 'sys' || l.kind === 'crack' || l.kind === 'record') continue;
+    if (!l.who || l.kind === 'sys' || l.kind === 'crack' || l.kind === 'record' || l.kind === 'bind' || l.kind === 'unbind') continue;
     // 「…………」だけのセリフは、読む字がないので声なし
     if (/^[…・。、！？!?\s]+$/.test(l.text)) continue;
     seen.set(`${l.who}\u0000${l.text}`, { who: l.who, text: l.text, inner: l.kind === 'inner' });

@@ -36,8 +36,8 @@ export interface Line {
   hl?: string;
   /** このセリフの強調部分を押すと、手もとにとっておける発言カード */
   claim?: string;
-  /** cutin = 推理する人のカットイン（text は、そのときのひとこと） */
-  kind?: 'say' | 'inner' | 'sys' | 'crack' | 'good' | 'record' | 'cutin';
+  /** cutin = 推理する人のカットイン（text は、そのときのひとこと）／bind・unbind = 赤い糸が巻きつく・ほどける（who は巻かれる探偵。text は空） */
+  kind?: 'say' | 'inner' | 'sys' | 'crack' | 'good' | 'record' | 'cutin' | 'bind' | 'unbind';
   /** このセリフが出たときに、コメント欄に流す */
   comments?: string[];
   img?: string;
