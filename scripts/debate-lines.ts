@@ -6,7 +6,7 @@
  */
 import { writeFileSync } from 'node:fs';
 import { LOSE_TIME, WIN_BASE, WIN_LED, WIN_OWN, type Line } from '../src/debate/data';
-import { DECOY, HAND, MAX_MISS, RETRY_TEXT, ROUNDS, WRONG, YANI_WIN, clickRed, give, lapEnd, newGame, type GState } from '../src/debate/rounds';
+import { DEBATES, DECOY, MAX_MISS, RETRY_TEXT, YANI_WIN, clickRed, current, give, lapEnd, newGame, type DebateId, type GState } from '../src/debate/rounds';
 
 const seen = new Map<string, { who: string; text: string; inner: boolean }>();
 const add = (ls: Line[]) => {
@@ -17,21 +17,25 @@ const add = (ls: Line[]) => {
     seen.set(`${l.who}\u0000${l.text}`, { who: l.who, text: l.text, inner: l.kind === 'inner' });
   }
 };
-const weakOf = (s: GState) => ROUNDS[s.round].loop.find((x) => x.red?.weak)!.red!.id;
-const decoyOf = (s: GState) => ROUNDS[s.round].loop.find((x) => x.red && !x.red.weak)!.red!.id;
+const weakOf = (s: GState) => current(s).loop.find((x) => x.red?.weak)!.red!.id;
+const decoyOf = (s: GState) => current(s).loop.find((x) => x.red && !x.red.weak)!.red!.id;
 
-// 決まった文
-add(newGame().lines);
-for (const r of ROUNDS) {
-  add(r.intro);
-  add(r.loop.map((x) => ({ who: x.who, text: x.text })));
-  add(r.lead ?? []);
-  add(r.thanks ?? []);
-  add(r.forced);
-  add(r.after);
+// 決まった文（討論1・2）
+for (const d of Object.values(DEBATES)) {
+  add(newGame([], d.id).lines);
+  for (const r of d.rounds) {
+    add(r.intro);
+    add(r.loop.map((x) => ({ who: x.who, text: x.text })));
+    add(r.lead ?? []);
+    add(r.thanks ?? []);
+    add(r.insightLines ?? []);
+    add(r.forced);
+    add(r.after);
+  }
+  Object.values(d.wrong).forEach(add);
+  add(d.lose);
 }
 DECOY.forEach(add);
-Object.values(WRONG).forEach(add);
 add(YANI_WIN);
 add(WIN_BASE);
 add(WIN_OWN);
@@ -40,11 +44,11 @@ add(LOSE_TIME);
 add(RETRY_TEXT.map((text) => ({ who: '氷室', text, kind: 'inner' as const })));
 
 // 遊んだときに組み立てられる文（推理・カットイン・渡すときのひとこと・まちがい）を、いくつかの道すじでたどる
-const run = (plan: ('solve' | 'force' | 'wrongs')[]) => {
-  let s = newGame().s;
+const run = (plan: ('solve' | 'force' | 'wrongs')[], debate: DebateId = 'd2', out: string[] = []) => {
+  let s = newGame([], debate, out as never).s;
   for (const p of plan) {
     if (s.result) break;
-    const r = ROUNDS[s.round];
+    const r = current(s);
     if (p === 'force') for (let i = 0; i < MAX_MISS && !s.result; i++) {
       const st = clickRed(s, decoyOf(s));
       add(st.lines);
@@ -54,7 +58,7 @@ const run = (plan: ('solve' | 'force' | 'wrongs')[]) => {
       let st = clickRed(s, weakOf(s));
       add(st.lines);
       s = st.s;
-      for (const c of HAND.filter((x) => !r.answers.includes(x))) {
+      for (const c of DEBATES[debate].hand.filter((x) => !r.answers.includes(x))) {
         if (!s.awaiting) break;
         st = give(s, c);
         add(st.lines);
@@ -82,6 +86,10 @@ run(['solve', 'solve', 'solve', 'solve', 'solve']);
 run(['force', 'solve', 'solve', 'solve', 'solve']);
 run(['wrongs', 'force', 'force', 'solve', 'solve']);
 run(['solve', 'force', 'force', 'force', 'solve']);
+run(['solve', 'solve', 'solve', 'solve', 'solve'], 'd2', ['kiryu']);
+run(['solve', 'solve'], 'd1');
+run(['force', 'force'], 'd1');
+run(['wrongs', 'solve'], 'd1');
 
 let out = '# 討論「やにかわの説を崩す」\n\n## プロローグ\n';
 let n = 0;

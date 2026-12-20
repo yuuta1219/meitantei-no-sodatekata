@@ -13,13 +13,14 @@
 import ep1 from '../../story/ep1.txt?raw';
 import { hasVoice } from '../../harness.config.mts';
 import { CARDS, LOSE_TIME, NAME, WIN_BASE, WIN_LED, WIN_OWN, type Line } from '../debate/data';
-import { FACE_LABEL, KIME, faceOf } from '../debate/faces';
-import { DECOY, HAND, HELD, MAX_MISS, RETRY_TEXT, ROUNDS, YANI_WIN, clickRed, give, newGame, type GState, type Stmt } from '../debate/rounds';
+import { FACE_LABEL, faceOf } from '../debate/faces';
+import { D1_END } from '../debate/debate1';
+import { DEBATES, DECOY, HAND, HELD, MAX_MISS, RETRY_TEXT, YANI_WIN, clickRed, give, newGame, type DebateId, type GState, type Stmt } from '../debate/rounds';
 import { HUB_ALL, HUB_FINAL, HUB_HIT, HUB_ITEMS, HUB_MISS, HUB_NEAR, HUB_PEOPLE, HUB_SECOND_START } from '../game/hub';
 import { parseScript, type StoryLine } from '../story/script';
 import { voiceKey } from '../story/voiceKey';
 import voiceList from '../story/voices.json';
-import { DEBATE1, DEBATE2_FIXES, ENDING_NOTES, EXPLORE1, EXPLORE2, FIXES, type DLine, type Explore } from './drafts';
+import { DEBATE2_FIXES, ENDING_NOTES, EXPLORE1, EXPLORE2, FIXES, type DLine, type Explore } from './drafts';
 
 export interface TextLine {
   /** 話す人（'' = 地の文・演出） */
@@ -124,54 +125,6 @@ function exploreSection(x: Explore, after: string, about: string): TextSection {
   return { kind: 'text', part: '探索', status: '下書き', name: x.name, after, about, pages };
 }
 
-// ================================================================ 討論1（下書き）
-function debate1Section(): TextSection {
-  const d = DEBATE1;
-  const pages: TextPage[] = [];
-  pages.push({ label: '遊び方・未定のこと', lines: d.notes.map(fx) });
-  pages.push({ label: '始まり', note: '討論が始まるとき', tone: 'new', lines: dlines(d.start) });
-  d.rounds.forEach((r, i) => {
-    const t = `論点${i + 1}「${r.title}」`;
-    if (r.intro.length) pages.push({ label: `${t} 入り`, note: 'ひとつ前の論点がくずれたあと', tone: 'new', lines: r.intro.map((l) => fromLine(l, true)) });
-    pages.push({ label: `${t} 会話`, note: '1周するまで、流れる文字でくり返す。赤い言葉を押す', tone: 'new', lines: r.loop.map((x) => fromStmt(x, true)) });
-    const cut: Line = { who: r.by, kind: 'cutin', text: KIME[r.by] };
-    const ok: TextLine[] =
-      r.mode === 'himuro'
-        ? [
-            fromLine({ who: '氷室', kind: 'bind', text: '' }),
-            ...(r.lead ?? []).map((l) => fromLine(l, true)),
-            fx(`（氷室の手持ちから、渡すものを選ぶ: ${d.hand.join('／')}。正解は「${r.item}」）`),
-            fromLine({ who: '氷室', text: `${r.by}${r.by === '雨宮' ? 'くん' : 'さん'}。これを` }, true),
-            fromLine({ who: '', kind: 'sys', text: `（${r.item}）` }),
-            fromLine({ who: r.by, kind: 'unbind', text: '' }),
-            fromLine(cut, true),
-            ...(r.thanks ?? []).map((l) => fromLine(l, true)),
-            ...r.insight.map((l) => fromLine(l, true)),
-          ]
-        : [
-            fx(`（探索1で、${r.by}に「${r.item}」を渡せていれば、押しただけで気づく。渡せていなければ、何も起きない）`),
-            fromLine({ who: r.by, kind: 'bind', text: '' }),
-            fromLine({ who: r.by, kind: 'unbind', text: '' }),
-            fromLine(cut, true),
-            fromLine({ who: '', kind: 'sys', text: `（${r.by}が持っていた「${r.item}」）` }),
-            ...r.insight.map((l) => fromLine(l, true)),
-          ];
-    pages.push({ label: `${t} 正解`, note: r.mode === 'himuro' ? '氷室の論点: 正しい言葉 → 氷室のヒント → 探偵が詰まる → 渡す' : '探偵の論点: 正しい言葉を押すだけ', tone: 'new', lines: ok });
-    pages.push({ label: `${t} 3回まちがえた`, note: '氷室が自分で言ってしまって、次へ', tone: 'new', lines: [fromLine({ who: '', kind: 'sys', text: 'もう、やりなおせない。' }), ...r.forced.map((l) => fromLine(l, true))] });
-    if (r.wrong) pages.push({ label: `${t} 渡しまちがい`, tone: 'new', lines: r.wrong.flatMap((w) => [fx(`── 「${w.item}」を渡す`), ...w.lines.map((l) => fromLine(l, true))]) });
-  });
-  pages.push({ label: '終わり → 2章 ボタンへ', note: '2つともくずれたとき', tone: 'new', lines: dlines(d.end) });
-  return {
-    kind: 'text',
-    part: '討論',
-    status: '下書き',
-    name: d.title,
-    after: '2章 カフェ',
-    about: '1章でやにかわが言った「扉から入れて、閉めただけ」（ep1 1章 ページ64）を崩す、はじめての討論（下書き）。崩れると「扉のほかの入り口」→ 2章 ボタンの頭（氷室「見ていただきたい記録があります」）につながる。仕組みは討論2と同じ（赤い言葉・氷室の論点・探偵の論点・赤い糸・カットイン）。',
-    pages,
-  };
-}
-
 // ================================================================ 紙芝居の直す案
 function fixSection(chapter: string): TextSection {
   const pages: TextPage[] = [];
@@ -183,18 +136,21 @@ function fixSection(chapter: string): TextSection {
   return { kind: 'text', part: '直す案', status: '直す案', name: `${chapter} 直す案`, after: chapter, about: `${chapter}の中で、法廷パロにしたときに文が変わるところ。いまの文（ep1.txt）と、直す案をならべている。ep1.txt と midplot の本文は、まだ直していない。`, pages };
 }
 
-// ================================================================ 討論2（できている）。決まりを動かして作る
-function debate2Section(): TextSection {
+// ================================================================ 討論（決まりを動かして作る）
+function debateSection(id: DebateId): TextSection {
+  const D = DEBATES[id];
+  const ROUNDS = D.rounds;
   const pages: TextPage[] = [];
   const answerOf = (i: number) => ROUNDS[i].loop.find((x) => x.red?.weak)!.red!.id;
   const decoyOf = (i: number) => ROUNDS[i].loop.find((x) => x.red && !x.red.weak)!.red!.id;
+  const prep = id === 'd1' ? '探索1' : '探索2';
   // 全部正解で進めたときの状態（論点ごとに、その始まりから、まちがえた道もためす）
-  let s: GState = newGame().s;
-  pages.push({ label: '法廷パロの流れにしたときの直す案', lines: DEBATE2_FIXES.map(fx) });
-  pages.push({ label: '始まり', note: '討論が始まるとき', lines: lines(newGame().lines) });
+  let s: GState = newGame([], id).s;
+  if (id === 'd2') pages.push({ label: '法廷パロの流れにしたときの直す案', lines: DEBATE2_FIXES.map(fx) });
+  pages.push({ label: '始まり', note: '討論が始まるとき', lines: lines(newGame([], id).lines) });
 
   ROUNDS.forEach((r, i) => {
-    const next = ROUNDS[i + 1]?.intro[0] ?? WIN_BASE[0];
+    const next = ROUNDS[i + 1]?.intro[0] ?? (id === 'd1' ? D1_END[0] : WIN_BASE[0]);
     const t = `論点${i + 1}「${r.title}」`;
     if (i > 0) pages.push({ label: `${t} 入り`, note: 'ひとつ前の論点がくずれたあと', lines: lines(r.intro) });
     pages.push({ label: `${t} 会話`, note: '1周するまで、流れる文字でくり返す。赤い言葉を押す', lines: r.loop.map((x) => fromStmt(x)) });
@@ -203,12 +159,12 @@ function debate2Section(): TextSection {
     let st = clickRed(s, answerOf(i));
     let out: TextLine[] = [];
     if (r.mode === 'himuro') {
-      out = [...lines(st.lines), fx(`（氷室の手持ちから、渡すものを選ぶ: ${HAND.map((c) => CARDS[c].title).join('／')}。正解は「${CARDS[r.answers[0]].title}」）`)];
+      out = [...lines(st.lines), fx(`（氷室の手持ちから、渡すものを選ぶ: ${D.hand.map((c) => CARDS[c].title).join('／')}。正解は「${CARDS[r.answers[0]].title}」）`)];
       const g = give(st.s, r.answers[0]);
       out.push(...lines(before(g.lines, next)));
       st = g;
     } else {
-      out = [fx(`（探索2で、${NAME[r.by]}に「${CARDS[r.answers[0]].title}」を渡せていれば、押しただけで気づく。渡せていなければ、何も起きない）`), ...lines(before(st.lines, next))];
+      out = [fx(`（${prep}で、${NAME[r.by]}が「${CARDS[r.answers[0]].title}」を手に入れていれば、押しただけで気づく。いなければ、何も起きない）`), ...lines(before(st.lines, next))];
     }
     pages.push({ label: `${t} 正解`, note: r.mode === 'himuro' ? '氷室の論点: 正しい言葉 → 氷室のヒント → 探偵が詰まる → 渡す' : '探偵の論点: 正しい言葉を押すだけ', lines: out });
 
@@ -223,11 +179,25 @@ function debate2Section(): TextSection {
     if (r.mode === 'himuro') {
       const waiting = clickRed(s, answerOf(i)).s;
       const ws: TextLine[] = [];
-      for (const c of HAND.filter((x) => !r.answers.includes(x))) ws.push(fx(`── 「${CARDS[c].title}」を渡す`), ...lines(give(waiting, c).lines));
+      for (const c of D.hand.filter((x) => !r.answers.includes(x))) ws.push(fx(`── 「${CARDS[c].title}」を渡す`), ...lines(give(waiting, c).lines));
       pages.push({ label: `${t} 渡しまちがい`, note: '渡すたびに1回のまちがい。やにかわのひとことは、まちがいの回数で順に変わる', lines: ws });
     }
     s = st.s;
   });
+
+  if (id === 'd1') {
+    pages.push({ label: '終わり → 2章 ボタンへ', note: '2つともくずれたとき', lines: lines(D1_END) });
+    pages.push({ label: '失敗（時間切れ）', note: '23時15分（やにかわが配信でまとめる）をこえた → バッドエンド（船）', lines: lines(D.lose) });
+    return {
+      kind: 'text',
+      part: '討論',
+      status: 'できている',
+      name: '討論1「地下の密室」',
+      after: '2章 カフェ',
+      about: '/debate/?d=1 で遊べる。1章でやにかわが言った「扉から入れて、閉めただけ」（ep1 1章 ページ64）を、論点2つで崩す、はじめての討論。崩れると「扉のほかの入り口」→ 2章 ボタンの頭（氷室「見ていただきたい記録があります」）につながる。決まり（rounds.ts の DEBATES.d1、データは debate1.ts）を動かして、流れる順に並べている。',
+      pages,
+    };
+  }
 
   // 共通
   pages.push({ label: 'はずれの赤い言葉を押したとき', note: 'どの論点でも。1回目・2回目・3回目の順に', lines: DECOY.flatMap((d, k) => [fx(`── ${k + 1}回目`), ...lines(d)]) });
@@ -235,22 +205,22 @@ function debate2Section(): TextSection {
   pages.push({ label: '1周しても、だれも気づかない', note: '氷室のチャットの窓（押すと、討論をもう一度）', lines: RETRY_TEXT.map((text) => fromLine({ who: '氷室', kind: 'inner', text })) });
 
   // 結末
-  pages.push({ label: '勝ち（全部、探偵が自分で気づいた）', note: '氷室が言ってしまった論点が0', lines: lines([...WIN_BASE, ...WIN_OWN]) });
-  pages.push({ label: '勝ち（氷室が言ってしまった論点がある）', note: '1〜2つ', lines: lines([...WIN_BASE, ...WIN_LED]) });
-  // 氷室が3つ言ってしまう（論点1〜3を3回まちがえて、4・5は正解）
-  let w = newGame().s;
+  pages.push({ label: '勝ち（真の探偵が3人）', note: '討論1・2で、3人とも自分の論点を全部自分で気づき、探索でエンディングの手がかりも手に入れた → 真エンド（三人の答え）', lines: lines([...WIN_BASE, ...WIN_OWN]) });
+  pages.push({ label: '勝ち（真の探偵が1〜2人）', note: '→「真実を、まかせる」で1人えらぶ → その人のエンディング', lines: lines([...WIN_BASE, ...WIN_LED]) });
+  // 真の探偵が0人（論点1・2・5を3回まちがえて、3・4は正解）
+  let w = newGame([], 'd2').s;
   let wl: Line[] = [];
   ROUNDS.forEach((_, i) => {
     if (w.result) return;
-    if (i < 3) for (let k = 0; k < MAX_MISS; k++) ({ s: w, lines: wl } = clickRed(w, decoyOf(i)));
+    if (i === 0 || i === 1 || i === 4) for (let k = 0; k < MAX_MISS; k++) ({ s: w, lines: wl } = clickRed(w, decoyOf(i)));
     else {
       ({ s: w, lines: wl } = clickRed(w, answerOf(i)));
       if (w.awaiting) ({ s: w, lines: wl } = give(w, ROUNDS[i].answers[0]));
     }
   });
   const crack = wl.findIndex((l) => l.kind === 'crack' && l.text.startsWith('やにかわの説は'));
-  pages.push({ label: '失敗（氷室が3つ言ってしまった）', note: 'やにかわの説はくずれたが、氷室があやしまれる', lines: lines(crack >= 0 ? wl.slice(crack) : []) });
-  pages.push({ label: '失敗（時間切れ）', note: '1時（やにかわのまとめの配信）をこえた', lines: lines(LOSE_TIME) });
+  pages.push({ label: '失敗（真の探偵が0人）', note: 'やにかわの説はくずれたが、氷室があやしまれる → バッドエンド（船）', lines: lines(crack >= 0 ? wl.slice(crack) : []) });
+  pages.push({ label: '失敗（時間切れ）', note: '2時（やにかわのまとめの配信）をこえた → バッドエンド（船）', lines: lines(LOSE_TIME) });
 
   return {
     kind: 'text',
@@ -311,11 +281,11 @@ function hubSection(): TextSection {
 
 export const TEXT_SECTIONS: TextSection[] = [
   exploreSection(EXPLORE1, '2章 カフェ', '1章のあと、やにかわの「扉から入れて、閉めただけ」を崩すための探索（下書き）。館を調べて手がかりを集め、討論1の前に探偵へ渡す。渡しても、その場では気づかない（気づくのは討論）。いまのリビングの画面（前半戦）に置きかわる。'),
-  debate1Section(),
+  debateSection('d1'),
   fixSection('2章 ボタン'),
   fixSection('2章 確定'),
   exploreSection(EXPLORE2, '2章 ケーキの箱', '2章のあと、討論2（/debate/）の前の探索（下書き）。討論2の論点2〜5で探偵が使うもの（rounds.ts の HELD）を集めて渡す。いまのリビングの画面（後半戦）に置きかわる。'),
-  debate2Section(),
+  debateSection('d2'),
   endingSection(),
   hubSection(),
 ];

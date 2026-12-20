@@ -1,0 +1,781 @@
+/**
+ * 討論パートの試作（/debate/）。開発サーバーでだけ開く（本番には出ない。PC だけ）。いまのリビングの画面と /live/ には、さわっていない。
+ *
+ * 画面（12/21 本人）:
+ * - 配信の画面そのものを全画面で。外枠はシナリオ編と同じ（src/ui/Frame.tsx の GameFrame・EdgeBlur・BaseEmblem）
+ * - まん中は three.js の円卓（Stage3D.tsx）。話す人へカメラが回りこむ
+ * - 討論のセリフは、全部、画面に流れる文字で出す（横・縦・ななめ・大きく、など。人や前のセリフに重なってよい）
+ * - コメントは右はしに半透明で。討論のセリフが流れているあいだ（討論ターン）だけ、かくす
+ * - 会話が1周しても解けなければ止まり、氷室のチャットの窓（「まずい……」）を押すと、もう一度
+ * - 正しく気づいたら、推理する人のカットイン
+ * - 氷室がアイテムを渡すのは、氷室の論点（いまは論点1）だけ。そのときだけ、右に手持ちが出る。ほかの論点は、探偵が持っているアイテムで自分で気づく
+ *
+ * 声は public/voice（scripts/debate-lines.ts → story/debate.txt → scripts/voice.mts）。声があるセリフは、声が終わるまで待って進む。BGM は public/bgm/debate-temp.mp3（仮）。
+ * 決まりは rounds.ts。試すときは ?lack=E3 のように書くと「討論の前に、そのアイテムを渡せていなかった」にできる。
+ * 開発用: window.__debate（state / click / give / retry / flush / start）
+ */
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { BaseEmblem, EdgeBlur, GameFrame } from '../ui/Frame';
+import { CARDS, CHATTER, NAME, type Line, type Op } from './data';
+import { MAX_MISS, RETRY_TEXT, clickRed, clockText, current, debateOf, give, insight, lapEnd, loopOf, newGame, solvedBy, type DebateId, type GState, type Step, type Stmt } from './rounds';
+import type { Det } from './data';
+import Stage3D, { type StageWho, type Tone } from './Stage3D';
+import { FACES, faceOf } from './faces';
+import RedThreads, { type Target, type ThreadMode } from './RedThreads';
+import { voiceKey } from '../story/voiceKey';
+import voiceList from '../story/voices.json';
+import './debate.css';
+
+const A = (p: string) => `../${p}`;
+const WHO_ID: Record<string, StageWho> = { 氷室: 'himuro', 霧生: 'kiryu', 雨宮: 'kamishiro', 月城: 'tsukishiro', やにかわ: 'yanikawa' };
+
+// ---------------------------------------------------------------- コメント（討論のセリフが流れているあいだは出さない）
+interface Chat {
+  id: number;
+  text: string;
+  user: string;
+  burst?: boolean;
+}
+let chatId = 0;
+const rand = <T,>(a: T[]): T => a[Math.floor(Math.random() * a.length)];
+const USERS = ['たぬき寝入り', 'user-8k2qz', '夜ふかし部', 'ミナト民', 'みかん箱', 'ねこじゃらし', '考察班', '名無しの視聴者', 'ゆうれい部員', 'ぺんぎん', '終電のがした', 'かもめ', '切り抜き職人', '眠れない人', 'ソースおじさん', 'うさぎ好き'];
+const OP_KEYS: (keyof Op)[] = ['kuroda', 'fan', 'unsure', 'evidence', 'himuro'];
+function weighted(op: Op): keyof Op {
+  let r = Math.random() * 100;
+  for (const k of OP_KEYS) {
+    r -= op[k];
+    if (r <= 0) return k;
+  }
+  return 'unsure';
+}
+const chatOf = (text: string, burst = false): Chat => ({ id: ++chatId, text, user: rand(USERS), burst });
+
+// ---------------------------------------------------------------- 声と BGM（12/21 本人: 「このデモ用に、音声を全部作っていい」「BGM は prompt-magic の ep2-battle-2 を、いったん仮で」）
+const VOICES = new Set<string>(voiceList as string[]);
+const audio = window as unknown as { __debateVoice?: HTMLAudioElement | null; __debateBgm?: HTMLAudioElement | null };
+/** セリフの声を鳴らす（前の声は止める）。声が無ければ null */
+function playVoice(who: string, text: string): HTMLAudioElement | null {
+  audio.__debateVoice?.pause();
+  audio.__debateVoice = null;
+  const key = voiceKey(who, text);
+  if (!who || !VOICES.has(key)) return null;
+  const a = new Audio(A(`voice/${key}.mp3`));
+  a.volume = 1;
+  void a.play().catch(() => undefined);
+  audio.__debateVoice = a;
+  return a;
+}
+const stopVoice = () => {
+  audio.__debateVoice?.pause();
+  audio.__debateVoice = null;
+};
+/** BGM（いったん仮）。開発中のホットリロードで2つ鳴らないように、鳴っているものは window に持たせて止める */
+function playBgm() {
+  audio.__debateBgm?.pause();
+  const b = new Audio(A('bgm/debate-temp.mp3'));
+  b.loop = true;
+  b.volume = 0.2;
+  void b.play().catch(() => undefined);
+  audio.__debateBgm = b;
+}
+/**
+ * 1行ぶんの待ち。声があれば、声が終わるまで（＋少し）待つ。短い行でも minMs は待つ。
+ * もどり値で止める（行がとばされたとき）
+ */
+function waitLine(who: string, text: string, minMs: number, done: () => void): () => void {
+  let minOk = false;
+  let voiceOk = false;
+  let fired = false;
+  const finish = () => {
+    if (!fired && minOk && voiceOk) {
+      fired = true;
+      done();
+    }
+  };
+  const a = playVoice(who, text);
+  if (!a) voiceOk = true;
+  else {
+    a.onended = () => window.setTimeout(() => ((voiceOk = true), finish()), 350);
+    a.onerror = () => ((voiceOk = true), finish());
+  }
+  const t = window.setTimeout(() => ((minOk = true), finish()), minMs);
+  const safety = window.setTimeout(() => ((minOk = voiceOk = true), finish()), 16000);
+  return () => {
+    clearTimeout(t);
+    clearTimeout(safety);
+    if (a) {
+      a.onended = null;
+      a.onerror = null;
+    }
+  };
+}
+
+function playSfx(name: string) {
+  try {
+    const a = new Audio(A(`sfx/${name}.mp3`));
+    a.volume = 0.25;
+    void a.play().catch(() => undefined);
+  } catch {
+    /* 音が鳴らなくても、遊べる */
+  }
+}
+
+function lineMs(text: string, kind?: string): number {
+  if (kind === 'bind') return 1700;
+  if (kind === 'unbind') return 380;
+  if (kind === 'cutin') return 2000;
+  if (kind === 'record') return 4600;
+  if (kind === 'crack') return 2200;
+  if (kind === 'sys') return 1500;
+  return Math.min(5600, Math.max(2000, 1000 + text.length * 80));
+}
+
+const toneOf = (l: Line): Tone =>
+  l.kind === 'bind' || l.kind === 'unbind' ? 'claim' : l.kind === 'good' ? 'good' : l.kind === 'cutin' ? 'cutin' : l.kind === 'crack' ? 'crack' : l.kind === 'inner' ? 'inner' : l.kind === 'sys' ? 'sys' : l.kind === 'record' ? 'record' : 'say';
+
+// ---------------------------------------------------------------- 流れる文字
+type Variant = 'drift-l' | 'drift-r' | 'vert' | 'zoom' | 'tilt-l' | 'tilt-r' | 'spread';
+const VARIANTS: Variant[] = ['drift-l', 'vert', 'zoom', 'tilt-r', 'drift-r', 'spread', 'tilt-l', 'vert'];
+interface Fly {
+  id: number;
+  stmt: Stmt;
+  v: Variant;
+  x: number;
+  y: number;
+  dur: number;
+  born: number;
+}
+let flyId = 0;
+/** 決まった散らばり方（同じセリフでも、周ごとに出方が変わる） */
+const hash = (n: number) => {
+  const x = Math.sin(n * 12.9898) * 43758.5453;
+  return x - Math.floor(x);
+};
+
+/** 砕け散るときの1文字ずつ（飛ぶ向き・回り方・始まりのずれは、文字の番号から決まる） */
+function Shards({ text, from }: { text: string; from: number }) {
+  return (
+    <>
+      {[...text].map((ch, i) => {
+        const n = from + i;
+        const a = hash(n * 3.1 + 1);
+        const b = hash(n * 7.7 + 2);
+        const c = hash(n * 5.3 + 3);
+        const style = {
+          ['--dx' as string]: `${(a - 0.5) * 520}px`,
+          ['--dy' as string]: `${-140 + b * 460}px`,
+          ['--rot' as string]: `${(c - 0.5) * 900}deg`,
+          ['--sd' as string]: `${120 + hash(n * 2.3 + 4) * 140}ms`,
+        };
+        return (
+          <span key={i} className="sh" style={style}>
+            {ch}
+          </span>
+        );
+      })}
+    </>
+  );
+}
+
+/** frozenAt = この時刻（出てからのミリ秒）の形で止める（押したセリフを、画面に残すとき）。shatter = 1文字ずつ砕け散る */
+function FlyText({ f, onRed, frozenAt, shatter }: { f: Fly; onRed: (id: string, rect: DOMRect) => void; frozenAt?: number; shatter?: boolean }) {
+  const { text, red, who } = f.stmt;
+  const parts = red && text.includes(red.phrase) ? text.split(red.phrase) : [text];
+  const frozen = frozenAt !== undefined;
+  if (shatter) {
+    const head = parts[0];
+    const tail = parts.slice(1).join(red?.phrase ?? '');
+    return (
+      <div
+        className={`fl fl-${f.v} who-${WHO_ID[who] ?? 'x'} frozen shatter`}
+        style={{ left: `${f.x}%`, top: `${f.y}%`, ['--d' as string]: `${f.dur}ms`, ['--fz' as string]: `-${Math.round(frozenAt ?? 0)}ms` }}
+      >
+        <span className="fl-who">
+          <Shards text={who} from={900} />
+        </span>
+        <span className="fl-text">
+          <Shards text={head} from={0} />
+          {red && parts.length > 1 && (
+            <>
+              <span className="fl-red">
+                <Shards text={red.phrase} from={300} />
+              </span>
+              <Shards text={tail} from={600} />
+            </>
+          )}
+        </span>
+      </div>
+    );
+  }
+  return (
+    <div
+      className={`fl fl-${f.v} who-${WHO_ID[who] ?? 'x'}${frozen ? ' frozen' : ''}`}
+      style={{ left: `${f.x}%`, top: `${f.y}%`, ['--d' as string]: `${f.dur}ms`, ...(frozen ? { ['--fz' as string]: `-${Math.round(frozenAt)}ms` } : {}) }}
+    >
+      <span className="fl-who">{who}</span>
+      <span className="fl-text">
+        {parts[0]}
+        {red && parts.length > 1 && (
+          <>
+            <button type="button" className="fl-red" onClick={(e) => onRed(red.id, e.currentTarget.getBoundingClientRect())}>
+              {red.phrase}
+            </button>
+            {parts.slice(1).join(red.phrase)}
+          </>
+        )}
+      </span>
+    </div>
+  );
+}
+
+export interface DebateProps {
+  /** どちらの討論か */
+  debate: DebateId;
+  /** 探索で渡せていないもの（正しい言葉を押しても、何も起きない） */
+  lack?: string[];
+  /** 真の探偵になれない探偵（討論1で氷室が言ってしまった・探索で手がかりを渡せていない） */
+  out?: Det[];
+  /** ゲームの中から呼んだとき: 討論が終わったら（成功も失敗も）、結果の画面の「つぎへ」で呼ぶ */
+  onEnd?: (s: GState) => void;
+}
+
+/** 討論の画面。開発用の /debate/（main.tsx）と、ゲームの /play/（src/ui/App.tsx）から使う */
+export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
+  const [ds, setDs] = useState<GState>(() => newGame(lack, debate, out).s);
+  const [shown, setShown] = useState<GState>(ds);
+  const [queue, setQueue] = useState<Line[]>([]);
+  const [seq, setSeq] = useState(0);
+  const [li, setLi] = useState(0);
+  const [laps, setLaps] = useState(0);
+  const [retry, setRetry] = useState(false);
+  const [flies, setFlies] = useState<Fly[]>([]);
+  const [started, setStarted] = useState(false);
+  const [help, setHelp] = useState(false);
+  const [chat, setChat] = useState<Chat[]>([]);
+  /** 赤い糸。target = 巻きつく赤い言葉の場所（画面の px） */
+  const [threads, setThreads] = useState<{ mode: ThreadMode; cue: number; target: Target | null }>({ mode: 'off', cue: 0, target: null });
+  /** 正解の言葉を押したセリフ。押した瞬間の形で画面に残し、糸がほどけるまで出しておく */
+  const [pinned, setPinned] = useState<{ fly: Fly; at: number; target: Target } | null>(null);
+  const dsRef = useRef(ds);
+  dsRef.current = ds;
+  const pinnedRef = useRef(pinned);
+  pinnedRef.current = pinned;
+  const threadsCue = useRef(0);
+  threadsCue.current = threads.cue;
+  const seqAtPin = useRef(0);
+  /** 人ごとの、いまの立ち絵の差分（faces.ts）。話すたびにその人の顔が変わり、次に話すまでそのまま */
+  const [faces, setFaces] = useState<Partial<Record<StageWho, string>>>({});
+  const setFace = useCallback((who: string, face: string) => {
+    const id = WHO_ID[who];
+    if (id) setFaces((f) => (f[id] === face ? f : { ...f, [id]: face }));
+  }, []);
+  const chatBox = useRef<HTMLDivElement>(null);
+  const pushChat = useCallback((items: Chat[]) => setChat((c) => [...c, ...items].slice(-50)), []);
+
+  const cur = queue[0];
+  const busy = queue.length > 0;
+  const loop = loopOf(ds);
+  const giving = started && !busy && !ds.result && ds.awaiting;
+  const looping = started && !busy && !ds.result && !ds.awaiting && !retry;
+  const stmt: Stmt | undefined = looping && li < loop.length ? loop[li] : undefined;
+  const over = !!ds.result && !busy;
+
+  // 会話が終わったら、赤い糸と残したセリフを必ず片づける（「スキップ」で、ほどける行を飛ばしたときも残らないように）。
+  // 氷室が渡すものを選んでいるあいだ（ds.awaiting）だけは、巻きついたまま
+  useEffect(() => {
+    if (busy || ds.awaiting) return;
+    setThreads((t) => (t.mode === 'off' ? t : { ...t, mode: 'off' }));
+    setPinned(null);
+  }, [busy, ds.awaiting]);
+
+  useEffect(() => {
+    if (!busy) setShown(ds);
+  }, [busy, ds]);
+
+  const act = useCallback((step: Step, nextLi: number) => {
+    setDs(step.s);
+    setQueue((q) => [...q, ...step.lines]);
+    setSeq((n) => n + 1);
+    setLi(nextLi);
+    setFlies([]);
+  }, []);
+
+  // ---- 反応のセリフを1行ずつ
+  useEffect(() => {
+    if (!cur) return;
+    if (cur.comments) pushChat(cur.comments.map((t) => chatOf(t, true)));
+    if (cur.sfx) playSfx(cur.sfx);
+    else if (cur.kind === 'good') playSfx('chime');
+    if (cur.kind === 'bind') {
+      setThreads({ mode: 'bind', cue: seq, target: pinnedRef.current?.target ?? null });
+      playSfx('rumble');
+    } else if (cur.kind === 'unbind') {
+      setThreads((t) => (t.mode === 'off' ? t : { ...t, mode: 'unbind' }));
+      playSfx('impact');
+      // 糸がほどけて、セリフが砕け散るのは、カットインの後ろで最後まで続ける
+      const c = seq;
+      window.setTimeout(() => {
+        setThreads((t) => (t.cue === threadsCue.current && t.mode === 'unbind' ? { ...t, mode: 'off' } : t));
+        setPinned((p) => (seqAtPin.current <= c ? null : p));
+      }, 1100);
+    }
+    // 立ち絵の差分。カットインのときは、まわりも反応する（やにかわは動揺、ほかの探偵はおどろく）
+    if (cur.kind === 'cutin') {
+      setFaces((f) => {
+        const n: Partial<Record<StageWho, string>> = { ...f, yanikawa: 'shaken' };
+        for (const d of ['kiryu', 'kamishiro'] as const) if (d !== WHO_ID[cur.who]) n[d] = 'surprise';
+        n[WHO_ID[cur.who]] = FACES[WHO_ID[cur.who]].includes('explain') ? 'explain' : 'sharp';
+        return n;
+      });
+    } else if (cur.who && cur.kind !== 'sys' && cur.kind !== 'bind' && cur.kind !== 'unbind' && cur.kind !== 'record' && cur.kind !== 'crack') {
+      setFace(cur.kind === 'inner' ? '氷室' : cur.who, faceOf(cur.kind === 'inner' ? '氷室' : cur.who, cur.text, { kind: cur.kind }));
+    }
+    const silent = cur.kind === 'sys' || cur.kind === 'crack' || cur.kind === 'record' || cur.kind === 'bind' || cur.kind === 'unbind';
+    const voiced = !silent;
+    const who = cur.kind === 'inner' ? '氷室' : cur.who;
+    const kind = cur.kind;
+    return waitLine(voiced ? who : '', cur.text, kind === 'cutin' ? 2000 : voiced ? 900 : lineMs(cur.text, kind), () => {
+      // 巻ききったら、そのまま（論点1では、渡すものを選ぶあいだも巻かれている）。ほどけたら、消す
+      if (kind === 'bind') setThreads((t) => ({ ...t, mode: 'hold' }));
+
+      setQueue((q) => q.slice(1));
+      setSeq((n) => n + 1);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seq, !!cur]);
+
+  // ---- 討論の会話を流す。1周したら止まって、氷室のチャットの窓
+  useEffect(() => {
+    if (!looping) return;
+    if (li >= loop.length) {
+      const step = lapEnd(dsRef.current);
+      setDs(step.s);
+      if (step.lines.length) setQueue((q) => [...q, ...step.lines]);
+      setRetry(true);
+      setLaps((n) => n + 1);
+      return;
+    }
+    const s = loop[li];
+    if (s.comments) pushChat(s.comments.map((t) => chatOf(t, true)));
+    setFace(s.who, faceOf(s.who, s.text, { red: !!s.red }));
+    const dur = lineMs(s.text) + (s.red ? 1200 : 0);
+    const n = ds.round * 100 + li + laps * 7;
+    const v = VARIANTS[Math.floor(hash(n) * VARIANTS.length)];
+    const fly: Fly = {
+      id: ++flyId,
+      stmt: s,
+      v,
+      // 左上の情報（LIVE・論点の1行）と重ならないように、画面の上から16%より下にだけ出す
+      x: v === 'vert' ? 8 + hash(n + 1) * 70 : 4 + hash(n + 1) * 24,
+      y: v === 'vert' ? 16 : 17 + hash(n + 2) * 34,
+      dur: dur + 2600,
+      born: performance.now(),
+    };
+    setFlies((fs) => [...fs.slice(-2), fly]);
+    return waitLine(s.who, s.text, VOICES.has(voiceKey(s.who, s.text)) ? 900 + (s.red ? 1200 : 0) : dur, () => {
+      setLi(li + 1);
+      setSeq((k) => k + 1);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [looping, li, ds.round]);
+
+  useEffect(() => {
+    if (!started) return;
+    let alive = true;
+    let timer = 0;
+    const tick = () => {
+      if (!alive) return;
+      pushChat([chatOf(rand(CHATTER[weighted(dsRef.current.op)]))]);
+      timer = window.setTimeout(tick, 700 + Math.random() * 1000);
+    };
+    timer = window.setTimeout(tick, 600);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [started, pushChat]);
+
+  // 討論のあいだ・渡す画面・押したセリフが残っているあいだは、コメントを出さない（セリフと重ならないように）
+  const showChat = started && !looping && !giving && !pinned;
+  useEffect(() => {
+    const el = chatBox.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [chat, showChat]);
+
+  const begin = useCallback(() => {
+    const g = newGame(lack, debate, out);
+    setDs(g.s);
+    setShown(g.s);
+    setQueue(g.lines);
+    setSeq((n) => n + 1);
+    setLi(0);
+    setLaps(0);
+    setRetry(false);
+    setFlies([]);
+    setChat([]);
+    setThreads({ mode: 'off', cue: 0, target: null });
+    setPinned(null);
+    setFaces({});
+    setStarted(true);
+    setHelp(false);
+    playBgm();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debate]);
+  useEffect(
+    () => () => {
+      stopVoice();
+      audio.__debateBgm?.pause();
+    },
+    [],
+  );
+
+  // ---- 手
+  const onRed = (id: string, rect?: DOMRect) => {
+    if (!looping) return;
+    const step = clickRed(ds, id);
+    // 討論の前に、アイテムを渡せていなかった（何も起きない）
+    if (step.s === ds && step.lines.length === 0) return;
+    stopVoice();
+    if (step.lines.some((l) => l.kind === 'bind')) {
+      // 正解: 押したセリフを、押した瞬間の形で残す（赤い糸は、その赤い言葉に巻きつく）
+      const fly = [...flies].reverse().find((f) => f.stmt.red?.id === id);
+      const r = rect ?? document.querySelector('.dg-flow .fl-red')?.getBoundingClientRect();
+      if (fly && r) {
+        const p = { fly, at: performance.now() - fly.born, target: { x: r.x, y: r.y, w: r.width, h: r.height } };
+        pinnedRef.current = p;
+        seqAtPin.current = seq;
+        setPinned(p);
+      } else {
+        pinnedRef.current = null;
+        setPinned(null);
+      }
+    }
+    act(step, step.s.round === ds.round ? li + 1 : 0);
+  };
+  const onGive = (card: string) => {
+    if (!giving) return;
+    const step = give(ds, card);
+    act(step, step.s.round === ds.round ? li : 0);
+  };
+  useEffect(() => {
+    if (!retry || busy || ds.result) return;
+    let stop = waitLine('氷室', RETRY_TEXT[0], 600, () => {
+      stop = waitLine('氷室', RETRY_TEXT[1], 600, () => undefined);
+    });
+    return () => {
+      stop();
+      stopVoice();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [retry, busy]);
+
+  const onRetry = () => {
+    stopVoice();
+    setRetry(false);
+    setLi(0);
+    setFlies([]);
+    setSeq((n) => n + 1);
+  };
+
+  const onRedRef = useRef(onRed);
+  onRedRef.current = onRed;
+  useEffect(() => {
+    (window as unknown as { __debate: unknown }).__debate = {
+      state: () => dsRef.current,
+      click: (id: string) => {
+        const el = [...document.querySelectorAll<HTMLElement>('.dg-flow .fl-red')].pop();
+        onRedRef.current(id, el?.getBoundingClientRect());
+      },
+      give: (card: string) => act(give(dsRef.current, card), 0),
+      retry: onRetry,
+      flush: () => {
+        setQueue([]);
+        setSeq((n) => n + 1);
+      },
+      start: begin,
+    };
+  });
+
+  // ---- 舞台にわたすもの
+  const speakerName = cur
+      ? cur.kind === 'inner'
+        ? '氷室'
+        : ['sys', 'record', 'crack'].includes(cur.kind ?? '')
+          ? ''
+          : cur.who
+      : (stmt?.who ?? (giving ? NAME[current(ds).by] : ''));
+  const speaker: StageWho | null = WHO_ID[speakerName] ?? null;
+  const tone: Tone = cur ? toneOf(cur) : stmt ? (stmt.red ? 'claim' : 'say') : giving ? 'say' : 'idle';
+  const camCue = seq * 100 + li;
+
+  const round = current(shown);
+  const left = Math.max(0, shown.deadline - shown.t);
+  const cutWho = cur?.kind === 'cutin' ? WHO_ID[cur.who] : undefined;
+
+  return (
+    <div className={`dg${giving ? ' giving' : ''}${retry || busy ? ' still' : ''}`}>
+      <Stage3D speaker={speaker} cue={camCue} tone={tone} faces={faces} />
+      <EdgeBlur />
+      <div className={`dg-tint tone-${tone}`} />
+
+      {/* ================= 流れる文字（討論のセリフ） */}
+      <div className="dg-flow">
+        {flies.map((f) => (
+          <FlyText key={f.id} f={f} onRed={onRed} />
+        ))}
+      </div>
+
+      {/* ================= 正解の言葉を押したセリフ（出たまま）と、それに巻きつく赤い糸 */}
+      <div className={`dg-dim${threads.mode === 'bind' || threads.mode === 'hold' ? ' on' : ''}`} />
+      {pinned && (
+        <div className={`dg-pin${threads.mode === 'unbind' ? ' breaking' : ''}`}>
+          <FlyText f={pinned.fly} frozenAt={pinned.at} onRed={() => undefined} shatter={threads.mode === 'unbind'} />
+        </div>
+      )}
+      <RedThreads mode={threads.mode} cue={threads.cue} target={threads.target} />
+
+      {/* ================= 左上 */}
+      <div className="dg-hud">
+        <div className="dg-live">
+          <span className="dg-live-tag">● LIVE</span>
+          <b>{clockText(shown.t, debateOf(shown).start)}</b>
+          <span className="dg-left">
+            {debateOf(shown).until} <strong>{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</strong>
+            <i style={{ width: `${Math.min(100, (shown.t / shown.deadline) * 100)}%` }} />
+          </span>
+        </div>
+        {!shown.result && (
+          <div className="dg-round" key={shown.round}>
+            <small>
+              論点 {Math.min(shown.round + 1, debateOf(shown).rounds.length)} / {debateOf(shown).rounds.length}
+            </small>
+            <b>「{round.title}」</b>
+            <span className="dg-tries" title="この論点で、まちがえてよい回数">
+              {Array.from({ length: MAX_MISS }, (_, i) => (
+                <i key={i} className={i < MAX_MISS - shown.misses ? 'on' : ''} />
+              ))}
+            </span>
+          </div>
+        )}
+      </div>
+      <button type="button" className="dg-help" onClick={() => setHelp(true)}>
+        遊び方
+      </button>
+
+      {/* ================= 右はし: コメント（討論のセリフが流れているあいだと、渡すものを選ぶあいだは、かくす） */}
+      {showChat && (
+        <aside className="dg-chat">
+          <div className="dg-meter">
+            <span>黒田が犯人</span>
+            <i>
+              <b style={{ width: `${shown.op.kuroda}%` }} />
+            </i>
+            <strong>{shown.op.kuroda}%</strong>
+          </div>
+          <div className="dg-msgs" ref={chatBox}>
+            {chat.map((c) => (
+              <div key={c.id} className={`dg-m${c.burst ? ' burst' : ''}`}>
+                <b>{c.user}</b>
+                <span>{c.text}</span>
+              </div>
+            ))}
+          </div>
+        </aside>
+      )}
+
+      {/* ================= 氷室の論点: 渡すものを選ぶ（右） */}
+      {giving && (
+        <aside className="dg-give">
+          <small className="dg-give-k">{NAME[current(ds).by]}に、何を見せる？</small>
+          <p className="dg-give-tries">
+            まちがえてよいのは、あと <b>{MAX_MISS - ds.misses}</b> 回
+          </p>
+          <div className="dg-give-items">
+            {ds.hand.map((id) => {
+              const c = CARDS[id];
+              return (
+                <button type="button" key={id} className="dg-gi" onClick={() => onGive(id)}>
+                  {c.img && <img src={A(c.img)} alt="" />}
+                  <span>
+                    <b>{c.title}</b>
+                    <small>{c.text}</small>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </aside>
+      )}
+
+      {/* ================= 1周しても、だれも気づかなかった */}
+      {retry && !busy && !ds.result && (
+        <button type="button" className="dg-retry" onClick={onRetry}>
+          <img src={A('sprite/himuro-tense.webp')} alt="" />
+          <span>
+            <small>氷室</small>
+            {RETRY_TEXT.map((t) => (
+              <b key={t}>{t}</b>
+            ))}
+            <em>押すと、討論をもう一度</em>
+          </span>
+        </button>
+      )}
+
+      {/* ================= カットイン・記録・くずれた */}
+      {cur?.kind === 'cutin' && cutWho && (
+        <div className={`dg-cutin who-${cutWho}`} key={`ci${seq}`}>
+          <div className="dg-cutin-band" />
+          <img src={A(`sprite/${cutWho}-cutin.webp`)} alt="" />
+          <div className="dg-cutin-text">
+            <b style={{ ['--n' as string]: [...cur.text].length }}>{cur.text}</b>
+          </div>
+        </div>
+      )}
+      {cur?.kind === 'record' && (
+        <div className="dg-rec" key={seq}>
+          <img src={A(cur.img ?? '')} alt="" />
+          <span className="dg-rec-tag">REC</span>
+          {cur.stamp && <span className="dg-rec-stamp">{cur.stamp}</span>}
+        </div>
+      )}
+      {cur?.kind === 'crack' && (
+        <div className="dg-crack" key={`c${seq}`}>
+          <span>くずれた</span>
+        </div>
+      )}
+
+      {/* ================= 会話の箱（討論のあいまの反応だけ） */}
+      {cur && cur.kind !== 'cutin' && cur.kind !== 'bind' && cur.kind !== 'unbind' && (
+        <div
+          className={`dg-box${cur.kind ? ` ${cur.kind}` : ''}`}
+          onClick={() => {
+            stopVoice();
+            setQueue((q) => q.slice(1));
+            setSeq((n) => n + 1);
+          }}
+        >
+          {cur.kind === 'inner' ? (
+            <span className="dg-who inner">氷室（心の声）</span>
+          ) : cur.kind === 'record' ? (
+            <span className="dg-who rec">記録</span>
+          ) : cur.who ? (
+            <span className="dg-who">{cur.who}</span>
+          ) : null}
+          <p className={`dg-text${!cur.who && cur.kind !== 'inner' ? ' narr' : ''}`}>
+            {cur.hl && cur.text.includes(cur.hl) ? (
+              <>
+                {cur.text.split(cur.hl)[0]}
+                <em>{cur.hl}</em>
+                {cur.text.split(cur.hl).slice(1).join(cur.hl)}
+              </>
+            ) : (
+              cur.text
+            )}
+            <span className="dg-next">▼</span>
+          </p>
+          <button
+            type="button"
+            className="dg-skip"
+            onClick={(e) => {
+              e.stopPropagation();
+              stopVoice();
+              setQueue([]);
+              setSeq((n) => n + 1);
+            }}
+          >
+            スキップ
+          </button>
+        </div>
+      )}
+
+      <GameFrame />
+      <BaseEmblem />
+
+      {(help || !started) && (
+        <div className="db-modal">
+          <div className="db-panel db-intro">
+            <small className="db-kicker">{debateOf(ds).kicker}</small>
+            <h2>{debateOf(ds).heading}</h2>
+            <ul>
+              <li>
+                <b>流れるセリフの、赤い言葉を押す。</b>
+                正しい言葉なら、それに気づける探偵が、自分の口で言ってくれる。赤い言葉には、本当のことを言っているだけの言葉もまざっている。
+              </li>
+              <li>
+                <b>探偵が持っているものは、探偵が使う。</b>
+                討論の前に渡しておいたものを、探偵が思い出す。わたしが手を出すのは、最初の論点だけ。
+              </li>
+              <li>
+                <b>まちがえてよいのは、1つの論点につき{MAX_MISS}回まで。</b>
+                こえると、わたしが自分で言ってしまう。犯人の言葉は、だれの推理にもならない。
+              </li>
+            </ul>
+            <p className="db-intro-goal">{debateOf(ds).goal}</p>
+            <button type="button" className="db-go" onClick={started ? () => setHelp(false) : begin}>
+              {started ? 'もどる' : 'はじめる'}
+            </button>
+          </div>
+        </div>
+      )}
+      {over && <Result s={ds} onRetry={begin} onNext={onEnd ? () => onEnd(ds) : undefined} />}
+    </div>
+  );
+}
+
+function Result({ s, onRetry, onNext }: { s: GState; onRetry: () => void; onNext?: () => void }) {
+  const d = debateOf(s);
+  const win = s.result === 'win';
+  const end = d.start + d.deadline;
+  const at = `${Math.floor(end / 60) % 24}時${end % 60 ? `${end % 60}分` : ''}`;
+  const title = win
+    ? s.debate === 'd1'
+      ? '「扉から入れて、閉めただけ」は、くずれた'
+      : 'やにかわの説は、くずれた'
+    : s.result === 'time'
+      ? `${at}。${s.debate === 'd1' ? 'やにかわさんが、配信でまとめた' : 'まとめの配信が始まった'}`
+      : '説はくずれた。でも、だれも気づいていない';
+  const NAMES: Record<string, string> = { kiryu: '霧生', kamishiro: '雨宮', tsukishiro: '月城' };
+  const note =
+    s.result === 'time'
+      ? '間に合わなかった。黒田さんは、朝7時に引きわたされる。'
+      : s.result === 'weak'
+        ? '自分の目で気づいた探偵が、1人もいない。探偵たちは、わたしを見ていただけだった。'
+        : s.grown
+          ? `自分の目で気づいた探偵: ${s.grown.map((g) => NAMES[g]).join('・')}`
+          : solvedBy(s) === d.rounds.length
+            ? `${d.rounds.length}つとも、探偵たちが自分の口で崩した。`
+            : 'いくつかは、わたしが言ってしまった。';
+  return (
+    <div className="db-modal">
+      <div className={`db-panel db-result ${win ? 'win' : 'lose'}`}>
+        <small className="db-kicker">{win ? '成功' : '失敗'}</small>
+        <h2>{title}</h2>
+        <p className="db-r-note">{note}</p>
+        <ol className="db-r-chain">
+          {d.rounds.map((r, i) => {
+            const l = s.logs[i];
+            const ok = l.via && l.via !== 'told';
+            return (
+              <li key={r.id} className={ok ? 'got' : 'miss'}>
+                <b>「{r.title}」</b>
+                <small>
+                  {ok ? `${NAME[r.by]}が気づいた：${r.label ?? insight(r.insight)?.label ?? ''}` : l.via === 'told' ? 'わたしが言ってしまった' : 'たどりつけなかった'}
+                  {l.misses > 0 && `（まちがい${l.misses}）`}
+                </small>
+              </li>
+            );
+          })}
+        </ol>
+        {onNext ? (
+          <button type="button" className="db-go" onClick={onNext}>
+            つぎへ
+          </button>
+        ) : (
+          <button type="button" className="db-go" onClick={onRetry}>
+            もう一度
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}

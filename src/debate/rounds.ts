@@ -16,12 +16,21 @@
  *       探偵の論点（mode: held）… 気づける探偵が、答えのアイテムを持っていれば、カットインで気づく（持っていなければ、何も起きない）
  *   まちがえてよいのは、1つの論点につき3回まで。こえると、氷室が自分で言ってしまって、次の論点へ。
  *   会話が1周しても解けなければ止まる（氷室の心の声を押すと、もう一度）。1周ごとに時間が進む。
- *   3つの論点で氷室が言ってしまうと失敗。1時（やにかわの「まとめの配信」）をこえても失敗。
+ *   真の探偵が1人もいないと失敗（下の「真の探偵」）。2時（やにかわの「まとめの配信」）をこえても失敗。
  *
  * ■ 討論の前のゲーム（アイテムを探偵に渡す。まだ作っていない）で、だれが何を持っているか = HELD。試すときは URL の ?lack=E3,E5 で「渡せていない」にできる
+ *
+ * ■ 討論は2つ（12/21 本人「一旦これで作って」。法廷パロの流れ）。DEBATES の d1・d2
+ *   d1 = 討論1「地下の密室」（debate1.ts。2章 カフェ → 探索1 のあと。22:45〜23:15）
+ *   d2 = 討論2「やにかわの説を崩す」（ここの ROUNDS。2章 ケーキの箱 → 探索2 のあと。0:00〜2:00）
+ *   状態（GState）には、どちらの討論か（debate）だけを持つ（関数は structuredClone できないので）
+ * ■ 真の探偵（12/21 本人「自分で気づいた人」）: 討論1・2で、自分の論点を、氷室に言われずに全部気づけた探偵。
+ *   d2 の終わりで、out（d1 で氷室が言ってしまった探偵と、探索で手がかりを渡せていない探偵）を引いて決める。
+ *   0人 → 失敗（weak）。3人 → WIN_OWN（真エンド）。1〜2人 → WIN_LED（まかせる相手をえらぶ）
  */
 import { KIME } from './faces';
-import { CARDS, INSIGHTS, LOSE_TIME, NAME, WIN_BASE, WIN_LED, WIN_OWN, type Ctx, type Det, type Insight, type Line, type Op, type Phase } from './data';
+import { CARDS, DETS, INSIGHTS, LOSE_TIME, NAME, WIN_BASE, WIN_LED, WIN_OWN, type Ctx, type Det, type Insight, type Line, type Op, type Phase } from './data';
+import { D1_END, D1_LOSE, D1_ROUNDS, D1_WRONG } from './debate1';
 
 export const DEADLINE = 120;
 export const MAX_MISS = 3;
@@ -32,6 +41,7 @@ export const HAND = ['E1', 'E6', 'E7', 'E8'];
 export const HELD: Record<Det, string[]> = { kiryu: ['E3'], kamishiro: ['E2', 'E4'], tsukishiro: ['E5'] };
 
 export type Via = 'hand' | 'relay' | 'told';
+export type DebateId = 'd1' | 'd2';
 export type Result = 'win' | 'time' | 'weak';
 
 export interface Red {
@@ -58,7 +68,11 @@ export interface Round {
   /** 気づく探偵 */
   by: Det;
   insight: string;
-  /** カットインのひとこと */
+  /** 結果の画面に出す、気づいたこと（無ければ INSIGHTS の label） */
+  label?: string;
+  /** 推理の文（無ければ INSIGHTS の lines を使う。討論1は、ここに書く） */
+  insightLines?: Line[];
+  /** カットインのひとこと（'' なら、その探偵の決め台詞 KIME） */
   cutin: string;
   /** himuro の論点で、正しい言葉を押したあと（氷室のヒント → 探偵が詰まる） */
   lead?: Line[];
@@ -73,6 +87,12 @@ export interface RoundLog {
   via?: Via;
 }
 export interface GState {
+  /** どちらの討論か */
+  debate: DebateId;
+  /** 真の探偵になれない探偵（討論1で氷室が言ってしまった・探索で手がかりを渡せていない） */
+  out: Det[];
+  /** 討論2の終わりで決まる、真の探偵 */
+  grown?: Det[];
   t: number;
   deadline: number;
   round: number;
@@ -103,11 +123,10 @@ export const ROUNDS: Round[] = [
     phase: 'A',
     title: '撮影のときに、殺された',
     intro: [
-      { who: '', kind: 'sys', text: '23:00　リビング' },
+      { who: '', kind: 'sys', text: '0:00　リビング' },
       { who: '', kind: 'sys', text: '物置のほうから、もう音はしない。' },
-      { who: 'やにかわ', text: 'ふう……。1時に、まとめの配信をするよ。それまでに、もう一回おさらいだね', comments: ['寝ない', 'まとめ待機', '名探偵やにかわ'] },
+      { who: 'やにかわ', text: 'ふう……。2時に、まとめの配信をするよ。それまでに、もう一回おさらいだね', comments: ['寝ない', 'まとめ待機', '名探偵やにかわ'] },
       { who: '氷室', kind: 'inner', text: '20時半。あの人は、生きていた' },
-      { who: '氷室', kind: 'inner', text: 'でも、わたしが言っても、届かない。赤い言葉で止めて、気づかせる' },
     ],
     loop: [
       { who: 'やにかわ', text: 'ミナトくんは、19時からの撮影のときに、殺されたんだよ', red: R('r1a', '撮影のときに、殺された', true), comments: ['#黒田を逮捕しろ', 'はい確定'] },
@@ -290,6 +309,57 @@ export const YANI_WIN: Line[] = [
   { who: 'やにかわ', text: 'それも、黒田くんだね', comments: ['草', '確定'] },
 ];
 
+// ---------------------------------------------------------------- 討論の一覧
+export interface Debate {
+  id: DebateId;
+  /** 始まりの時刻（0:00 からの分。24*60 = 翌0:00） */
+  start: number;
+  deadline: number;
+  /** しめきりの名前（左上の時計の横） */
+  until: string;
+  /** はじめの説明 */
+  kicker: string;
+  heading: string;
+  goal: string;
+  hand: string[];
+  held: Record<Det, string[]>;
+  rounds: Round[];
+  wrong: Record<string, Line[]>;
+  /** 時間切れ */
+  lose: Line[];
+}
+export const DEBATES: Record<DebateId, Debate> = {
+  d1: {
+    id: 'd1',
+    start: 22 * 60 + 45,
+    deadline: 30,
+    until: 'やにかわの配信まで',
+    kicker: '第1回討論',
+    heading: '密室の話を、崩させる',
+    goal: '23時15分（やにかわが配信でまとめる）までに、2つの論点を崩させれば成功。',
+    hand: ['K1', 'K2', 'E4', 'E7'],
+    held: { kiryu: ['K4'], kamishiro: [], tsukishiro: [] },
+    rounds: D1_ROUNDS,
+    wrong: D1_WRONG,
+    lose: D1_LOSE,
+  },
+  d2: {
+    id: 'd2',
+    start: 24 * 60,
+    deadline: DEADLINE,
+    until: 'まとめの配信まで',
+    kicker: '第2回討論',
+    heading: 'やにかわの説を、崩させる',
+    goal: '2時の「まとめの配信」までに、5つの論点を崩させれば成功。',
+    hand: HAND,
+    held: HELD,
+    rounds: ROUNDS,
+    wrong: WRONG,
+    lose: LOSE_TIME,
+  },
+};
+export const debateOf = (s: GState): Debate => DEBATES[s.debate];
+
 // ---------------------------------------------------------------- 状態
 const INS: Record<string, Insight> = Object.fromEntries(INSIGHTS.map((x) => [x.id, x]));
 export const insight = (id: string): Insight => INS[id];
@@ -315,47 +385,56 @@ export function shiftOp(op: Op, d: Partial<Op>): Op {
   return Object.fromEntries(keys.map((k, i) => [k, out[i]])) as unknown as Op;
 }
 
-export function newGame(lack: string[] = []): Step {
-  const held = Object.fromEntries(Object.entries(HELD).map(([d, xs]) => [d, xs.filter((x) => !lack.includes(x))])) as Record<Det, string[]>;
+/** 討論を始める。lack = 探索で渡せていないもの、out = 真の探偵になれない探偵（討論1で氷室が言ってしまった・探索で渡せていない） */
+export function newGame(lack: string[] = [], debate: DebateId = 'd2', out: Det[] = []): Step {
+  const d = DEBATES[debate];
+  const held = Object.fromEntries(Object.entries(d.held).map(([k, xs]) => [k, xs.filter((x) => !lack.includes(x))])) as Record<Det, string[]>;
   const s: GState = {
+    debate,
+    out: [...out],
     t: 0,
-    deadline: DEADLINE,
+    deadline: d.deadline,
     round: 0,
     misses: 0,
     result: null,
-    hand: [...HAND],
+    hand: [...d.hand],
     held,
     awaiting: false,
     table: [],
     got: {},
     op: { kuroda: 56, fan: 16, unsure: 16, evidence: 8, himuro: 4 },
-    logs: ROUNDS.map(() => ({ misses: 0, hints: 0 })),
+    logs: d.rounds.map(() => ({ misses: 0, hints: 0 })),
   };
-  return { s, lines: [...ROUNDS[0].intro] };
+  return { s, lines: [...d.rounds[0].intro] };
 }
 
-export const current = (s: GState): Round => ROUNDS[Math.min(s.round, ROUNDS.length - 1)];
+const roundsOf = (s: GState): Round[] => DEBATES[s.debate].rounds;
+export const current = (s: GState): Round => roundsOf(s)[Math.min(s.round, roundsOf(s).length - 1)];
 export const loopOf = (s: GState): Stmt[] => current(s).loop;
 export const redOf = (s: GState, id: string): Red | undefined => current(s).loop.find((x) => x.red?.id === id)?.red;
-export const clockText = (t: number): string => {
-  const m = 23 * 60 + t;
+/** 左上の時計。start = 討論の始まり（0:00 からの分）。無ければ討論2 */
+export const clockText = (t: number, start = DEBATES.d2.start): string => {
+  const m = start + t;
   return `${Math.floor(m / 60) % 24}:${String(m % 60).padStart(2, '0')}`;
 };
 export const solvedBy = (s: GState): number => s.logs.filter((l) => l.via && l.via !== 'told').length;
+/** この討論で、氷室が言ってしまった論点の探偵 */
+export const toldDets = (s: GState): Det[] => [...new Set(roundsOf(s).filter((_, i) => s.logs[i]?.via === 'told').map((r) => r.by))];
 
 /** 論点をこえる。気づいた人のカットインと推理（または、氷室が言ってしまう）。使ったアイテムは消える */
 function clear(s: GState, lines: Line[], via: Via, used?: string) {
   const r = current(s);
-  const x = INS[r.insight];
+  const x: Insight | undefined = INS[r.insight];
+  const rounds = roundsOf(s);
   if (via !== 'told') {
     // 赤い糸: 探偵の論点では、ここで巻きついてほどける。氷室の論点では、正しい言葉を押したときに巻きついているので、ほどけるだけ
     if (r.mode === 'held') lines.push({ who: NAME[r.by], kind: 'bind', text: '' });
     lines.push({ who: NAME[r.by], kind: 'unbind', text: '' });
-    lines.push({ who: NAME[r.by], kind: 'cutin', text: r.cutin, sfx: 'chime' });
+    lines.push({ who: NAME[r.by], kind: 'cutin', text: r.cutin || KIME[NAME[r.by] as keyof typeof KIME], sfx: 'chime' });
     if (r.mode === 'himuro') lines.push(...(r.thanks ?? []));
     else if (used) lines.push({ who: '', kind: 'sys', text: `（${NAME[r.by]}が持っていた「${CARDS[used].title}」）` });
     const ctx: Ctx = { table: new Set(s.table), offered: used ? [used] : [], via: 'hand', phase: r.phase };
-    lines.push(...x.lines(ctx));
+    lines.push(...(r.insightLines ?? x?.lines(ctx) ?? []));
     s.op = shiftOp(s.op, { kuroda: -6, evidence: 4, unsure: 3 });
   } else {
     s.op = shiftOp(s.op, { himuro: 8, kuroda: -2, unsure: -2 });
@@ -367,24 +446,32 @@ function clear(s: GState, lines: Line[], via: Via, used?: string) {
     s.held = { ...s.held, [r.by]: s.held[r.by].filter((c) => c !== used) };
     if (!s.table.includes(used)) s.table.push(used);
   }
-  s.got[x.id] = { by: r.by, via };
-  for (const a of x.also?.(r.phase) ?? []) s.got[a] = { by: r.by, via };
-  for (const c of x.reveal ?? []) if (!s.table.includes(c)) s.table.push(c);
+  s.got[r.insight] = { by: r.by, via };
+  for (const a of x?.also?.(r.phase) ?? []) s.got[a] = { by: r.by, via };
+  for (const c of x?.reveal ?? []) if (!s.table.includes(c)) s.table.push(c);
   s.logs[s.round] = { ...s.logs[s.round], via };
   lines.push(...r.after);
   if (r.after.some((l) => l.kind === 'crack')) s.op = shiftOp(s.op, { kuroda: -8, unsure: 5, evidence: 4 });
   s.round++;
   s.misses = 0;
   s.awaiting = false;
-  if (s.round < ROUNDS.length) {
-    lines.push(...ROUNDS[s.round].intro);
+  if (s.round < rounds.length) {
+    lines.push(...rounds[s.round].intro);
     return;
   }
-  const told = s.logs.filter((l) => l.via === 'told').length;
-  s.result = told >= 3 ? 'weak' : 'win';
+  // 討論1: 2つともくずれたら、2章 ボタンへ（だれが育ったかは、討論2の終わりで決める）
+  if (s.debate === 'd1') {
+    s.result = 'win';
+    lines.push(...D1_END);
+    return;
+  }
+  // 討論2: 真の探偵 = 討論1・2で氷室に言われず、探索で手がかりも渡せていた探偵
+  const out = new Set([...s.out, ...toldDets(s)]);
+  s.grown = DETS.filter((d) => !out.has(d));
+  s.result = s.grown.length === 0 ? 'weak' : 'win';
   if (s.result === 'win') {
     s.op = shiftOp(s.op, { kuroda: -8, unsure: 6, evidence: 4, himuro: 3 });
-    lines.push(...WIN_BASE, ...(told === 0 ? WIN_OWN : WIN_LED));
+    lines.push(...WIN_BASE, ...(s.grown.length === DETS.length ? WIN_OWN : WIN_LED));
   } else {
     lines.push(
       { who: '', kind: 'crack', text: 'やにかわの説は、くずれた。でも……', sfx: 'clank' },
@@ -398,7 +485,7 @@ function clear(s: GState, lines: Line[], via: Via, used?: string) {
 function endCheck(s: GState, lines: Line[]) {
   if (!s.result && s.t >= s.deadline) {
     s.result = 'time';
-    lines.push({ who: '', kind: 'sys', text: clockText(s.deadline) }, ...LOSE_TIME);
+    lines.push({ who: '', kind: 'sys', text: clockText(s.deadline, debateOf(s).start) }, ...debateOf(s).lose);
   }
 }
 
@@ -449,7 +536,7 @@ export function give(s0: GState, card: string): Step {
   if (r.answers.includes(card)) {
     clear(s, lines, 'hand', card);
   } else {
-    const w = WRONG[card] ?? [{ who: NAME[r.by], text: '……いえ。これでは、ない気がします' }];
+    const w = debateOf(s).wrong[card] ?? [{ who: NAME[r.by], text: '……いえ。これでは、ない気がします' }];
     lines.push(...w);
     if (!w.some((l) => l.who === 'やにかわ')) lines.push(YANI_WIN[s.logs[s.round].misses % YANI_WIN.length]);
     miss(s, lines);
