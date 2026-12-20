@@ -36,7 +36,8 @@ export interface Line {
   hl?: string;
   /** このセリフの強調部分を押すと、手もとにとっておける発言カード */
   claim?: string;
-  kind?: 'say' | 'inner' | 'sys' | 'crack' | 'good' | 'record';
+  /** cutin = 推理する人のカットイン（text は、そのときのひとこと） */
+  kind?: 'say' | 'inner' | 'sys' | 'crack' | 'good' | 'record' | 'cutin';
   /** このセリフが出たときに、コメント欄に流す */
   comments?: string[];
   img?: string;

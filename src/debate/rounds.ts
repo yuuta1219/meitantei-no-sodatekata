@@ -1,24 +1,34 @@
 /**
  * 討論パートの試作（/debate/）の決まり。画面は main.tsx、推理の文は data.ts（INSIGHTS）。テストは tests/debate.test.ts。
  *
- * 12/21 本人: 「超シンプルにしたい」「会話はループでいいけど、ちゃんとめっちゃ会話して欲しい」
+ * 12/21 本人:
+ *   「超シンプルに」「会話はループでいいけど、ちゃんとめっちゃ会話して」
+ *   「毎回氷室がわたすのはおかしい。1回目は氷室でOK（氷室がヒント → 探偵が詰まる → アイテムを渡して成功 → ありがとうございます、氷室さん）」
+ *   「それ以降は、討論の前にアイテムを渡すゲームが成功していた前提で、正しい文字をクリックするだけで、探偵が自分で気づく」
+ *   「アイテムを渡せていなかった場合は、何も起きない」「成功するとアイテムは消える」
+ *   「一周したら、氷室の『まずい、気づいていない……もう一度話してもらおう』をクリックして、討論をやりなおす」
  *
- * ■ 遊び方（これだけ）
- *   論点が5つ。どの論点も、4人の会話（12行くらい）がくり返し流れる。会話の中の赤い言葉を押すと、止まる。
- *   - 手持ちから1つ選んで「見せる」（5分）。合っていれば、それに気づける探偵が、自分の口で推理を言う → 次の論点
- *   - 「指摘だけ」（8分）。ヒントが聞ける。やりなおしの回数は、へらない
- *   赤い言葉には、本当のことを言っているだけの「はずれ」もまざっている。
- *   まちがえてよいのは、1つの論点につき3回まで。こえると、氷室が自分で言ってしまって、次の論点へ（探偵は気づかないまま）。
- *   3つの論点で氷室が言ってしまうと、説はくずれても失敗。1時（やにかわの「まとめの配信」）をこえても失敗。
+ * ■ 遊び方
+ *   論点が5つ。4人の会話（12行くらい）が流れる。会話の中の赤い言葉を押す。
+ *   - はずれ（本当のことを言っているだけの言葉）を押すと、まちがい
+ *   - 正しい言葉を押すと:
+ *       氷室の論点（mode: himuro。いまは論点1）… 氷室がヒントを言う → 探偵が詰まる → 氷室の手持ちから1つ選んで渡す
+ *       探偵の論点（mode: held）… 気づける探偵が、答えのアイテムを持っていれば、カットインで気づく（持っていなければ、何も起きない）
+ *   まちがえてよいのは、1つの論点につき3回まで。こえると、氷室が自分で言ってしまって、次の論点へ。
+ *   会話が1周しても解けなければ止まる（氷室の心の声を押すと、もう一度）。1周ごとに時間が進む。
+ *   3つの論点で氷室が言ってしまうと失敗。1時（やにかわの「まとめの配信」）をこえても失敗。
  *
- * ■ 推理のリレー: 探偵が言った推理は、手持ちにふえる。次の論点で、それを見せてもよい。
+ * ■ 討論の前のゲーム（アイテムを探偵に渡す。まだ作っていない）で、だれが何を持っているか = HELD。試すときは URL の ?lack=E3,E5 で「渡せていない」にできる
  */
 import { CARDS, INSIGHTS, LOSE_TIME, NAME, WIN_BASE, WIN_LED, WIN_OWN, type Ctx, type Det, type Insight, type Line, type Op, type Phase } from './data';
 
 export const DEADLINE = 120;
 export const MAX_MISS = 3;
-export const COST = { lap: 2, show: 5, point: 8, miss: 8 } as const;
-export const HAND = ['E1', 'E2', 'E3', 'E4', 'E5', 'E7', 'E8'];
+export const COST = { lap: 3, give: 5, miss: 8 } as const;
+/** 氷室の手持ち（氷室の論点で、ここから選んで渡す） */
+export const HAND = ['E1', 'E6', 'E7', 'E8'];
+/** 討論の前のゲームで、探偵に渡せていた（はずの）アイテム */
+export const HELD: Record<Det, string[]> = { kiryu: ['E3'], kamishiro: ['E2', 'E4'], tsukishiro: ['E5'] };
 
 export type Via = 'hand' | 'relay' | 'told';
 export type Result = 'win' | 'time' | 'weak';
@@ -38,14 +48,21 @@ export interface Round {
   id: string;
   phase: Phase;
   title: string;
+  /** himuro = 氷室がヒントを出して、手持ちを渡す／held = 探偵が、持っているアイテムで自分で気づく */
+  mode: 'himuro' | 'held';
   intro: Line[];
   loop: Stmt[];
-  /** 見せて正しいもの（どれか1つ） */
+  /** 正しいアイテム（どれか1つ）。himuro なら氷室の手持ちから、held なら探偵が持っているもの */
   answers: string[];
   /** 気づく探偵 */
   by: Det;
   insight: string;
-  hint: Line[];
+  /** カットインのひとこと */
+  cutin: string;
+  /** himuro の論点で、正しい言葉を押したあと（氷室のヒント → 探偵が詰まる） */
+  lead?: Line[];
+  /** himuro の論点で、正しく渡せたあと（カットインのあと、推理の前） */
+  thanks?: Line[];
   forced: Line[];
   after: Line[];
 }
@@ -60,7 +77,12 @@ export interface GState {
   round: number;
   misses: number;
   result: Result | null;
+  /** 氷室の手持ち */
   hand: string[];
+  /** 探偵が持っているアイテム */
+  held: Record<Det, string[]>;
+  /** 氷室の論点で、渡すものを選んでいるところ */
+  awaiting: boolean;
   table: string[];
   got: Record<string, { by: Det; via: Via }>;
   op: Op;
@@ -100,13 +122,17 @@ export const ROUNDS: Round[] = [
       { who: 'やにかわ', text: 'そうかもね。撮影のあと、ミナトくんを見た人は、だれもいないんだから' },
       { who: '霧生', text: '……見た人がいない、というだけですけどね' },
     ],
+    mode: 'himuro',
     answers: ['E1'],
     by: 'kiryu',
     insight: 'i1',
-    hint: [
-      { who: '霧生', text: '撮影のときに、ですか。……録画は、流す時刻を、前もって決めておくものです' },
-      { who: '霧生', text: 'いつ決めたのか。記録が、どこかに残っているはずですね' },
+    cutin: 'そうだ……！',
+    lead: [
+      { who: '氷室', text: '……撮影のときに、でしょうか' },
+      { who: '霧生', text: '撮影のときに……。うーん。何か、引っかかります' },
+      { who: '霧生', text: '録画は、流す時刻を、前もって決めておくもの……。あれが、あれば……' },
     ],
+    thanks: [{ who: '霧生', text: 'ありがとうございます、氷室さん' }],
     forced: [
       { who: '氷室', text: '……配信は、20時5分に、離れのパソコンで予約されています。ミナトさんの指でしか、ひらかないパソコンです' },
       { who: 'やにかわ', text: '氷室さん、よく知ってるね。スタッフだからかな', comments: ['スタッフくわしすぎ', 'なんで知ってんの'] },
@@ -132,13 +158,11 @@ export const ROUNDS: Round[] = [
       { who: '月城', text: '黒田さんが20時に2階へ上がっていったところまでは、みんなで見ましたね' },
       { who: 'やにかわ', text: 'そのあとは、見なくていいよ。犯人は決まってるんだから', comments: ['見ろよ', 'それな'] },
     ],
-    answers: ['E2', 'N1'],
+    mode: 'held',
+    answers: ['E2'],
     by: 'kamishiro',
     insight: 'i2',
-    hint: [
-      { who: '雨宮', text: '20時5分に、黒田さんがどこにいたか、ですよね' },
-      { who: '雨宮', text: 'やにかわさん、20時のところで、カメラを見るのをやめてました' },
-    ],
+    cutin: 'あ……！',
     forced: [
       { who: '氷室', text: '……黒田さんは、20時から20時52分まで、部屋を出ていません' },
       { who: 'やにかわ', text: '……氷室さん、カメラを見てたんだね', comments: ['スタッフ何者', 'なんでそれ知ってんの'] },
@@ -167,10 +191,11 @@ export const ROUNDS: Round[] = [
       { who: '霧生', text: 'ええ。ミナトさんのよこにありました。角が、赤かった' },
       { who: 'やにかわ', text: '運がわるかったんだよ。盾の上に、落ちたんだね', comments: ['運', 'そんなことある？'] },
     ],
+    mode: 'held',
     answers: ['E3'],
     by: 'kiryu',
     insight: 'i3',
-    hint: [{ who: '霧生', text: '落ちたときに、ですか。……上の部屋の床を、思い出してみてください' }],
+    cutin: '……待ってください',
     forced: [
       { who: '氷室', text: '……上の床の血は、床が開くところで、まっすぐ切れていました。落ちる前から、血は流れていたんです' },
       { who: 'やにかわ', text: '……氷室さん、くわしいね', comments: ['スタッフくわしすぎ', 'スタッフが仕切ってない？'] },
@@ -196,10 +221,11 @@ export const ROUNDS: Round[] = [
       { who: 'やにかわ', text: 'ぼくは、テラスだよ。一服してたからね', comments: ['やにかわもいなかったよな', 'アリバイなくね？'] },
       { who: '月城', text: 'いちばんいなかったのは、やにかわさんですね' },
     ],
-    answers: ['E4', 'E2', 'N2'],
+    mode: 'held',
+    answers: ['E4'],
     by: 'kamishiro',
     insight: 'i4',
-    hint: [{ who: '雨宮', text: 'そのあいだ……。黒田さんは、20時52分から、どこにいましたっけ' }],
+    cutin: 'ちがいます……！',
     forced: [
       { who: '氷室', text: '……黒田さんは、20時52分からずっと、このリビングにいました' },
       { who: 'やにかわ', text: '氷室さんは、なんでも覚えてるね', comments: ['スタッフこわ', 'スタッフあやしくね'] },
@@ -229,13 +255,11 @@ export const ROUNDS: Round[] = [
       { who: '雨宮', text: '……そうかなあ' },
       { who: 'やにかわ', text: 'ふう……。あとは、上の人を探すだけだね' },
     ],
-    answers: ['E5', 'E8'],
+    mode: 'held',
+    answers: ['E5'],
     by: 'tsukishiro',
     insight: 'i5',
-    hint: [
-      { who: '月城', text: '黒田さんが、どういうつもりでボタンを押したのか' },
-      { who: '月城', text: '押したときの様子か、あとで物置で言ったことがわかれば' },
-    ],
+    cutin: '……そういうことですか',
     forced: [
       { who: '氷室', text: '……黒田さんは、カメラの前で押して、あとで「起きたか」と聞きました。ドッキリだと、信じていたんです' },
       { who: 'やにかわ', text: '……氷室さんは、黒田くんの味方なんだね', comments: ['スタッフ黒田の味方？', 'かばってる？'] },
@@ -244,23 +268,21 @@ export const ROUNDS: Round[] = [
   },
 ];
 
-/** まちがったものを見せたときの、ひとこと（それに気づける探偵が言う）。そのあと、やにかわが黒田の話にする */
+/** 氷室の論点で、まちがったものを渡したとき */
 export const WRONG: Record<string, Line[]> = {
-  E1: [{ who: '霧生', text: '予約は、20時5分……。いまの話とは、ずれている気がします' }],
-  E2: [{ who: '雨宮', text: '2階のカメラ……。黒田さんは、20時から部屋でした。でも、いまの話とは……' }],
-  E3: [{ who: '霧生', text: '上の床の、血のしみ……。いまの話には、つながりません' }],
-  E4: [{ who: '雨宮', text: '黒田さんのスマホ……。配信のあいだ、ずっと打ってました。でも、それが、いま……？' }],
-  E5: [{ who: '月城', text: '「起きたか」……。いまの話とは、ちがう気がします' }],
+  E6: [{ who: '霧生', text: '録画の最後……。殴られたところは、何度見ても同じです。いま足りないのは、これではありません' }],
   E7: [
-    { who: '月城', text: '3年前の切り抜きです。今夜のことでは、ありません' },
+    { who: '霧生', text: '……3年前の動画、ですね。今夜のことでは、ありません' },
     { who: 'やにかわ', text: 'むかし燃やした人は、いまも燃やすんだね', comments: ['たしかに', '#黒田を逮捕しろ'] },
   ],
-  E8: [{ who: '霧生', text: 'ボタンを押すところ……。いまの話を崩すものでは、なさそうです' }],
-  N1: [{ who: '霧生', text: '20時5分、ミナトさんは生きていた。……でも、いまの話とは別です' }],
-  N2: [{ who: '雨宮', text: '黒田さんは、20時から部屋の中……。いまの話とは、ちがいます' }],
-  N3: [{ who: '霧生', text: '上で殴られた。……それは、いまの話とは別ですね' }],
-  N4: [{ who: '雨宮', text: '黒田さんは、ずっとリビング……。でも、いまの話とは' }],
+  E8: [{ who: '霧生', text: 'ボタンを押すところ……。それは、もっとあとの時間の話です' }],
 };
+/** はずれの赤い言葉を押したとき（順に使う） */
+const DECOY: Line[][] = [
+  [{ who: 'やにかわ', text: 'そうだね。それは、本当のことだよ' }, { who: '氷室', kind: 'inner', text: '……ちがう。そこじゃない' }],
+  [{ who: '月城', text: '……それは、そのとおりだと思いますけど' }, { who: '氷室', kind: 'inner', text: '……そこを止めても、だれも気づかない' }],
+  [{ who: '霧生', text: 'その話に、おかしなところは、ないと思います' }, { who: 'やにかわ', text: 'ほらね。ぼくは、本当のことしか言わないんだよ' }],
+];
 const YANI_WIN: Line[] = [
   { who: 'やにかわ', text: 'ほらね。黒田くんで、合ってるんだよ', comments: ['ほらね', '#黒田を逮捕しろ'] },
   { who: 'やにかわ', text: 'ふう……。関係ないものは、しまっておこうね', comments: ['スタッフ何してんの'] },
@@ -292,7 +314,8 @@ export function shiftOp(op: Op, d: Partial<Op>): Op {
   return Object.fromEntries(keys.map((k, i) => [k, out[i]])) as unknown as Op;
 }
 
-export function newGame(): Step {
+export function newGame(lack: string[] = []): Step {
+  const held = Object.fromEntries(Object.entries(HELD).map(([d, xs]) => [d, xs.filter((x) => !lack.includes(x))])) as Record<Det, string[]>;
   const s: GState = {
     t: 0,
     deadline: DEADLINE,
@@ -300,6 +323,8 @@ export function newGame(): Step {
     misses: 0,
     result: null,
     hand: [...HAND],
+    held,
+    awaiting: false,
     table: [],
     got: {},
     op: { kuroda: 56, fan: 16, unsure: 16, evidence: 8, himuro: 4 },
@@ -317,28 +342,34 @@ export const clockText = (t: number): string => {
 };
 export const solvedBy = (s: GState): number => s.logs.filter((l) => l.via && l.via !== 'told').length;
 
-function clear(s: GState, lines: Line[], via: Via, shown: string[]) {
+/** 論点をこえる。気づいた人のカットインと推理（または、氷室が言ってしまう）。使ったアイテムは消える */
+function clear(s: GState, lines: Line[], via: Via, used?: string) {
   const r = current(s);
   const x = INS[r.insight];
   if (via !== 'told') {
-    const ctx: Ctx = { table: new Set(s.table), offered: shown, via: via === 'relay' ? 'relay' : 'hand', phase: r.phase };
+    lines.push({ who: NAME[r.by], kind: 'cutin', text: r.cutin, sfx: 'chime' });
+    if (r.mode === 'himuro') lines.push(...(r.thanks ?? []));
+    else if (used) lines.push({ who: '', kind: 'sys', text: `（${NAME[r.by]}が持っていた「${CARDS[used].title}」）` });
+    const ctx: Ctx = { table: new Set(s.table), offered: used ? [used] : [], via: 'hand', phase: r.phase };
     lines.push(...x.lines(ctx));
     s.op = shiftOp(s.op, { kuroda: -6, evidence: 4, unsure: 3 });
   } else {
     s.op = shiftOp(s.op, { himuro: 8, kuroda: -2, unsure: -2 });
   }
+  if (used) {
+    s.hand = s.hand.filter((c) => c !== used);
+    s.held = { ...s.held, [r.by]: s.held[r.by].filter((c) => c !== used) };
+    if (!s.table.includes(used)) s.table.push(used);
+  }
   s.got[x.id] = { by: r.by, via };
   for (const a of x.also?.(r.phase) ?? []) s.got[a] = { by: r.by, via };
   for (const c of x.reveal ?? []) if (!s.table.includes(c)) s.table.push(c);
-  if (x.card && via !== 'told') {
-    if (!s.hand.includes(x.card)) s.hand.push(x.card);
-    if (!s.table.includes(x.card)) s.table.push(x.card);
-  }
   s.logs[s.round] = { ...s.logs[s.round], via };
   lines.push(...r.after);
   if (r.after.some((l) => l.kind === 'crack')) s.op = shiftOp(s.op, { kuroda: -8, unsure: 5, evidence: 4 });
   s.round++;
   s.misses = 0;
+  s.awaiting = false;
   if (s.round < ROUNDS.length) {
     lines.push(...ROUNDS[s.round].intro);
     return;
@@ -372,28 +403,45 @@ function miss(s: GState, lines: Line[]) {
   s.op = shiftOp(s.op, { kuroda: 4, fan: 1, unsure: -3, evidence: -2 });
   if (s.misses >= MAX_MISS) {
     lines.push({ who: '', kind: 'sys', text: 'もう、やりなおせない。' }, ...current(s).forced);
-    clear(s, lines, 'told', []);
+    clear(s, lines, 'told');
   }
 }
 
-/** 赤い言葉に、手持ちを1つ見せる */
-export function show(s0: GState, redId: string, card: string): Step {
+/** 赤い言葉を押す */
+export function clickRed(s0: GState, redId: string): Step {
   const s = clone(s0);
   const lines: Line[] = [];
   const rd = redOf(s, redId);
-  if (s.result || !rd || !s.hand.includes(card)) return { s, lines };
+  if (s.result || s.awaiting || !rd) return { s, lines };
   const r = current(s);
-  s.t += COST.show;
-  if (!s.table.includes(card)) s.table.push(card);
-  lines.push({ who: '氷室', text: `……「${rd.phrase}」。これを、見てください` });
-  lines.push({ who: '', kind: 'sys', text: `（${CARDS[card].title}）` });
-  if (rd.weak && r.answers.includes(card)) {
-    clear(s, lines, CARDS[card].kind === 'reason' ? 'relay' : 'hand', [card]);
-  } else if (!rd.weak) {
-    lines.push({ who: NAME[r.by], text: '……いまの言葉に、おかしなところは、ないと思います' }, { who: 'やにかわ', text: 'そうだね。本当のことだからね' });
+  if (!rd.weak) {
+    lines.push(...DECOY[s.logs[s.round].misses % DECOY.length]);
     miss(s, lines);
+  } else if (r.mode === 'himuro') {
+    lines.push(...(r.lead ?? []));
+    s.awaiting = true;
   } else {
-    const w = WRONG[card] ?? [];
+    const used = r.answers.find((c) => s.held[r.by].includes(c));
+    // 討論の前に、アイテムを渡せていなかった。何も起きない
+    if (!used) return { s: s0, lines: [] };
+    clear(s, lines, 'hand', used);
+  }
+  endCheck(s, lines);
+  return { s, lines };
+}
+
+/** 氷室の論点で、手持ちを1つ渡す */
+export function give(s0: GState, card: string): Step {
+  const s = clone(s0);
+  const lines: Line[] = [];
+  if (s.result || !s.awaiting || !s.hand.includes(card)) return { s, lines };
+  const r = current(s);
+  s.t += COST.give;
+  lines.push({ who: '氷室', text: `${NAME[r.by]}${r.by === 'kamishiro' ? 'くん' : 'さん'}。これを` }, { who: '', kind: 'sys', text: `（${CARDS[card].title}）` });
+  if (r.answers.includes(card)) {
+    clear(s, lines, 'hand', card);
+  } else {
+    const w = WRONG[card] ?? [{ who: NAME[r.by], text: '……いえ。これでは、ない気がします' }];
     lines.push(...w);
     if (!w.some((l) => l.who === 'やにかわ')) lines.push(YANI_WIN[s.logs[s.round].misses % YANI_WIN.length]);
     miss(s, lines);
@@ -402,23 +450,8 @@ export function show(s0: GState, redId: string, card: string): Step {
   return { s, lines };
 }
 
-/** 赤い言葉を、指摘だけする（ヒント） */
-export function point(s0: GState, redId: string): Step {
-  const s = clone(s0);
-  const lines: Line[] = [];
-  const rd = redOf(s, redId);
-  if (s.result || !rd) return { s, lines };
-  s.t += COST.point;
-  s.logs[s.round] = { ...s.logs[s.round], hints: s.logs[s.round].hints + 1 };
-  lines.push({ who: '氷室', text: `……いまの「${rd.phrase}」というのは、本当でしょうか` });
-  if (rd.weak) lines.push(...current(s).hint);
-  else lines.push({ who: '霧生', text: 'それは、本当のことだと思いますよ' }, { who: 'やにかわ', text: 'そうだよ。ぼくは、本当のことしか言わないからね' });
-  endCheck(s, lines);
-  return { s, lines };
-}
-
-/** 会話が1周した（時間が進む） */
-export function lap(s0: GState): Step {
+/** 会話が1周したのに、だれも気づかなかった（時間が進む。氷室の心の声を押すと、もう一度） */
+export function lapEnd(s0: GState): Step {
   const s = clone(s0);
   const lines: Line[] = [];
   if (s.result) return { s, lines };
@@ -427,3 +460,6 @@ export function lap(s0: GState): Step {
   endCheck(s, lines);
   return { s, lines };
 }
+
+/** 1周したときの、氷室の心の声（チャットの窓に出す） */
+export const RETRY_TEXT = ['まずい……。だれも、気づいていない', 'もう一度、話してもらおう'];
