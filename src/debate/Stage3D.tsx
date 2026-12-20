@@ -32,14 +32,14 @@ interface Seat {
   r: number;
 }
 const SEATS: Seat[] = [
-  { who: 'kiryu', name: '霧生', deg: 126, h: 3.35, face: 0.85, sink: 0, r: 4.3 },
-  { who: 'yanikawa', name: 'やにかわ', deg: 162, h: 2.3, face: 0.62, sink: -0.45, r: 4.2 },
-  { who: 'kamishiro', name: '雨宮', deg: 198, h: 3.4, face: 0.86, sink: 0, r: 4.3 },
-  { who: 'tsukishiro', name: '月城', deg: 234, h: 3.05, face: 0.85, sink: 0, r: 4.3 },
-  { who: 'himuro', name: '氷室', deg: 0, h: 3.3, face: 0.86, sink: 0, r: 6.6 },
+  { who: 'kiryu', name: '霧生', deg: 126, h: 3.35, face: 0.85, sink: 0, r: 5.4 },
+  { who: 'yanikawa', name: 'やにかわ', deg: 162, h: 2.3, face: 0.62, sink: -0.95, r: 5.3 },
+  { who: 'kamishiro', name: '雨宮', deg: 198, h: 3.4, face: 0.86, sink: 0, r: 5.4 },
+  { who: 'tsukishiro', name: '月城', deg: 234, h: 3.05, face: 0.85, sink: 0, r: 5.4 },
+  { who: 'himuro', name: '氷室', deg: 0, h: 3.3, face: 0.86, sink: 0, r: 8.0 },
 ];
-const TABLE_R = 3.4;
-const TABLE_Y = 0.98;
+const TABLE_R = 4.4;
+const TABLE_Y = 1.45;
 const A = (p: string) => `../${p}`;
 
 const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
@@ -83,7 +83,7 @@ function shotFor(c: Seat, tone: Tone, n: number): Shot {
   };
   switch (kind) {
     case 'push':
-      return frame(2.2, 30, 0.3 * sgn, 0.25, 0.05 * sgn, inward.clone().multiplyScalar(-0.1));
+      return frame(2.7, 30, 0.3 * sgn, 0.25, 0.05 * sgn, inward.clone().multiplyScalar(-0.08));
     case 'low':
       return frame(2.6, 40, 0.6 * sgn, -0.3, 0.07 * sgn);
     case 'side':
@@ -91,12 +91,12 @@ function shotFor(c: Seat, tone: Tone, n: number): Shot {
     case 'wide':
       return frame(3.8, 42, 0, 0.8, -0.03 * sgn, side.clone().multiplyScalar(0.1 * sgn));
     default:
-      return frame(2.0, 32, 0.4 * sgn, 0.25, 0.03 * sgn, inward.clone().multiplyScalar(-0.05));
+      return frame(2.4, 32, 0.4 * sgn, 0.25, 0.03 * sgn, inward.clone().multiplyScalar(-0.05));
   }
 }
 
 /** だれも話していないとき: 立っている氷室の目線から、円卓を見る */
-const overview = (): Shot => ({ pos: new THREE.Vector3(0, 3.1, 7.4), look: new THREE.Vector3(0, 1.5, -2.6), fov: 50, roll: 0, pov: true });
+const overview = (): Shot => ({ pos: new THREE.Vector3(0, 3.9, 10.4), look: new THREE.Vector3(0, 2.0, -3.4), fov: 48, roll: 0, pov: true });
 
 export default function Stage3D(props: Props) {
   const host = useRef<HTMLDivElement>(null);
@@ -112,7 +112,7 @@ export default function Stage3D(props: Props) {
     el.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.Fog('#0b0a12', 18, 60);
+    scene.fog = new THREE.Fog('#0b0a12', 12, 30);
     const camera = new THREE.PerspectiveCamera(45, 16 / 9, 0.1, 120);
     scene.add(camera);
     const loader = new THREE.TextureLoader();
@@ -129,28 +129,52 @@ export default function Stage3D(props: Props) {
 
     // ---- 光（シャンデリアの暖かい光と、ろうそく）
     scene.add(new THREE.AmbientLight('#b8a8d8', 0.5));
-    const chandelier = new THREE.PointLight('#ffcf8a', 36, 20, 1.5);
-    chandelier.position.set(0, 4.6, 0);
+    const chandelier = new THREE.PointLight('#ffcf8a', 44, 24, 1.5);
+    chandelier.position.set(0, 5.2, 0);
     scene.add(chandelier);
     const rim = new THREE.DirectionalLight('#7f9cff', 0.45);
     rim.position.set(-6, 8, -4);
     scene.add(rim);
     const candle = new THREE.PointLight('#ffb35a', 7, 7, 2);
-    candle.position.set(0, 1.5, 0);
+    candle.position.set(0, TABLE_Y + 0.6, 0);
     scene.add(candle);
 
-    // ---- 背景（リビングの絵）
-    const bg = tex('story/bg/living-night.jpg');
-    bg.wrapS = THREE.MirroredRepeatWrapping;
-    bg.repeat.set(4, 1);
-    const wall = new THREE.Mesh(keep(new THREE.CylinderGeometry(30, 30, 26, 64, 1, true)), keep(new THREE.MeshBasicMaterial({ map: bg, side: THREE.BackSide, color: '#8f89a0', fog: false })));
-    wall.position.y = 12.4;
-    scene.add(wall);
+    // ---- 部屋（12/21 本人: 「絨毯が広すぎる。床はもうちょい狭く、壁はちゃんと画像をいい感じに背景に」）
+    // 壁: みんなのうしろがわに、リビングの絵を1枚、ゆるく曲げて貼る（くり返さない）。氷室のうしろがわは、暗い壁
+    const ROOM_R = 12.5;
+    const BACK_SPAN = THREE.MathUtils.degToRad(170);
+    const BACK_H = (ROOM_R * BACK_SPAN) / 1.5; // 絵のたて横（3:2）のまま
+    const bg = keep(loader.load(A('story/bg/living-night.jpg')));
+    bg.colorSpace = THREE.SRGBColorSpace;
+    bg.wrapS = THREE.RepeatWrapping;
+    bg.repeat.x = -1; // 内がわから見るので、左右を正しく
+    bg.offset.x = 1;
+    const backdrop = new THREE.Mesh(
+      keep(new THREE.CylinderGeometry(ROOM_R, ROOM_R, BACK_H, 64, 1, true, Math.PI - BACK_SPAN / 2, BACK_SPAN)),
+      keep(new THREE.MeshBasicMaterial({ map: bg, side: THREE.BackSide, color: '#b2acc0', fog: false })),
+    );
+    // 絵の下の2割（絵の中の床）は、3D の床の下にしずめる
+    backdrop.position.y = BACK_H / 2 - BACK_H * 0.2;
+    scene.add(backdrop);
+    const darkWall = new THREE.Mesh(
+      keep(new THREE.CylinderGeometry(ROOM_R + 0.01, ROOM_R + 0.01, BACK_H, 64, 1, true, Math.PI + BACK_SPAN / 2, Math.PI * 2 - BACK_SPAN)),
+      keep(new THREE.MeshStandardMaterial({ map: tex('debate/wood.jpg', 8, 3), color: '#4a3a40', side: THREE.BackSide, roughness: 0.7 })),
+    );
+    darkWall.position.y = backdrop.position.y;
+    scene.add(darkWall);
 
-    // ---- 床（じゅうたん）
-    const floor = new THREE.Mesh(keep(new THREE.CircleGeometry(30, 72)), keep(new THREE.MeshStandardMaterial({ map: tex('debate/carpet.jpg', 9, 9), roughness: 0.95 })));
+    // 床: 濃い板張り。円卓の下にだけ、四角いじゅうたん
+    const floor = new THREE.Mesh(keep(new THREE.CircleGeometry(ROOM_R, 72)), keep(new THREE.MeshStandardMaterial({ map: tex('debate/wood.jpg', 7, 7), color: '#6a5058', roughness: 0.55 })));
     floor.rotation.x = -Math.PI / 2;
     scene.add(floor);
+    const rugEdge = new THREE.Mesh(keep(new THREE.PlaneGeometry(16.6, 13.4)), keep(new THREE.MeshStandardMaterial({ color: '#2a1416', roughness: 0.95 })));
+    rugEdge.rotation.x = -Math.PI / 2;
+    rugEdge.position.set(0, 0.008, -0.8);
+    scene.add(rugEdge);
+    const rug = new THREE.Mesh(keep(new THREE.PlaneGeometry(16, 12.8)), keep(new THREE.MeshStandardMaterial({ map: tex('debate/carpet.jpg', 4, 3.2), roughness: 0.95 })));
+    rug.rotation.x = -Math.PI / 2;
+    rug.position.set(0, 0.016, -0.8);
+    scene.add(rug);
 
     // ---- 円卓（天板・ふち・脚）
     const woodMat = keep(new THREE.MeshStandardMaterial({ map: tex('debate/wood.jpg', 3, 1), roughness: 0.45, metalness: 0.05 }));
@@ -163,10 +187,10 @@ export default function Stage3D(props: Props) {
     const apron = new THREE.Mesh(keep(new THREE.CylinderGeometry(TABLE_R - 0.15, TABLE_R - 0.25, 0.22, 72, 1, true)), woodMat);
     apron.position.y = TABLE_Y - 0.23;
     scene.add(apron);
-    const leg = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.28, 0.42, TABLE_Y - 0.3, 24)), woodMat);
+    const leg = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.42, 0.6, TABLE_Y - 0.3, 24)), woodMat);
     leg.position.y = (TABLE_Y - 0.3) / 2 + 0.06;
     scene.add(leg);
-    const foot = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.9, 1.05, 0.12, 32)), woodMat);
+    const foot = new THREE.Mesh(keep(new THREE.CylinderGeometry(1.2, 1.4, 0.12, 32)), woodMat);
     foot.position.y = 0.06;
     scene.add(foot);
 
@@ -327,7 +351,7 @@ export default function Stage3D(props: Props) {
       candle.intensity = 6.5 + Math.sin(now / 130) * 0.7 + Math.random() * 0.5;
       for (const f of flames) f.scale.set(1, 1.6 + Math.random() * 0.5, 1);
       flash = Math.max(0, flash - dt * 2.2);
-      chandelier.intensity = 36 + flash * 160;
+      chandelier.intensity = 44 + flash * 160;
       const arr = dustGeo.attributes.position.array as Float32Array;
       for (let i = 0; i < N; i++) {
         arr[i * 3 + 1] += dt * 0.1;

@@ -4,7 +4,8 @@
  * 画面（12/21 本人）:
  * - 配信の画面そのものを全画面で。外枠はシナリオ編と同じ（src/ui/Frame.tsx の GameFrame・EdgeBlur・BaseEmblem）
  * - まん中は three.js の円卓（Stage3D.tsx）。話す人へカメラが回りこむ
- * - 討論のセリフは、全部、画面に流れる文字で出す（横・縦・ななめ・大きく、など。人や前のセリフに重なってよい）。討論中はチャットなし
+ * - 討論のセリフは、全部、画面に流れる文字で出す（横・縦・ななめ・大きく、など。人や前のセリフに重なってよい）
+ * - コメントは右はしに半透明で。討論のセリフが流れているあいだ（討論ターン）だけ、かくす
  * - 会話が1周しても解けなければ止まり、氷室のチャットの窓（「まずい……」）を押すと、もう一度
  * - 正しく気づいたら、推理する人のカットイン
  * - 氷室がアイテムを渡すのは、氷室の論点（いまは論点1）だけ。そのときだけ、右に手持ちが出る。ほかの論点は、探偵が持っているアイテムで自分で気づく
@@ -15,7 +16,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BaseEmblem, EdgeBlur, GameFrame } from '../ui/Frame';
-import { CARDS, NAME, type Line } from './data';
+import { CARDS, CHATTER, NAME, type Line, type Op } from './data';
 import { MAX_MISS, RETRY_TEXT, ROUNDS, clickRed, clockText, current, give, insight, lapEnd, loopOf, newGame, solvedBy, type GState, type Step, type Stmt } from './rounds';
 import Stage3D, { type StageWho, type Tone } from './Stage3D';
 import './debate.css';
@@ -23,6 +24,27 @@ import './debate.css';
 const A = (p: string) => `../${p}`;
 const WHO_ID: Record<string, StageWho> = { 氷室: 'himuro', 霧生: 'kiryu', 雨宮: 'kamishiro', 月城: 'tsukishiro', やにかわ: 'yanikawa' };
 const LACK = (new URLSearchParams(location.search).get('lack') ?? '').split(',').filter(Boolean);
+
+// ---------------------------------------------------------------- コメント（討論のセリフが流れているあいだは出さない）
+interface Chat {
+  id: number;
+  text: string;
+  user: string;
+  burst?: boolean;
+}
+let chatId = 0;
+const rand = <T,>(a: T[]): T => a[Math.floor(Math.random() * a.length)];
+const USERS = ['たぬき寝入り', 'user-8k2qz', '夜ふかし部', 'ミナト民', 'みかん箱', 'ねこじゃらし', '考察班', '名無しの視聴者', 'ゆうれい部員', 'ぺんぎん', '終電のがした', 'かもめ', '切り抜き職人', '眠れない人', 'ソースおじさん', 'うさぎ好き'];
+const OP_KEYS: (keyof Op)[] = ['kuroda', 'fan', 'unsure', 'evidence', 'himuro'];
+function weighted(op: Op): keyof Op {
+  let r = Math.random() * 100;
+  for (const k of OP_KEYS) {
+    r -= op[k];
+    if (r <= 0) return k;
+  }
+  return 'unsure';
+}
+const chatOf = (text: string, burst = false): Chat => ({ id: ++chatId, text, user: rand(USERS), burst });
 
 function playSfx(name: string) {
   try {
@@ -95,8 +117,11 @@ function Debate() {
   const [flies, setFlies] = useState<Fly[]>([]);
   const [started, setStarted] = useState(false);
   const [help, setHelp] = useState(false);
+  const [chat, setChat] = useState<Chat[]>([]);
   const dsRef = useRef(ds);
   dsRef.current = ds;
+  const chatBox = useRef<HTMLDivElement>(null);
+  const pushChat = useCallback((items: Chat[]) => setChat((c) => [...c, ...items].slice(-50)), []);
 
   const cur = queue[0];
   const busy = queue.length > 0;
@@ -121,6 +146,7 @@ function Debate() {
   // ---- 反応のセリフを1行ずつ
   useEffect(() => {
     if (!cur) return;
+    if (cur.comments) pushChat(cur.comments.map((t) => chatOf(t, true)));
     if (cur.sfx) playSfx(cur.sfx);
     else if (cur.kind === 'good') playSfx('chime');
     const t = setTimeout(() => {
@@ -143,6 +169,7 @@ function Debate() {
       return;
     }
     const s = loop[li];
+    if (s.comments) pushChat(s.comments.map((t) => chatOf(t, true)));
     const dur = lineMs(s.text) + (s.red ? 1200 : 0);
     const n = ds.round * 100 + li + laps * 7;
     const v = VARIANTS[Math.floor(hash(n) * VARIANTS.length)];
@@ -150,8 +177,9 @@ function Debate() {
       id: ++flyId,
       stmt: s,
       v,
-      x: v === 'vert' ? 8 + hash(n + 1) * 60 : 6 + hash(n + 1) * 34,
-      y: v === 'vert' ? 8 + hash(n + 2) * 10 : 12 + hash(n + 2) * 46,
+      // 左上の情報（LIVE・論点）と重ならないように、画面の上から27%より下にだけ出す
+      x: v === 'vert' ? 8 + hash(n + 1) * 70 : 4 + hash(n + 1) * 24,
+      y: v === 'vert' ? 27 : 28 + hash(n + 2) * 26,
       dur: dur + 2600,
     };
     setFlies((fs) => [...fs.slice(-2), fly]);
@@ -163,6 +191,28 @@ function Debate() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [looping, li, ds.round]);
 
+  useEffect(() => {
+    if (!started) return;
+    let alive = true;
+    let timer = 0;
+    const tick = () => {
+      if (!alive) return;
+      pushChat([chatOf(rand(CHATTER[weighted(dsRef.current.op)]))]);
+      timer = window.setTimeout(tick, 700 + Math.random() * 1000);
+    };
+    timer = window.setTimeout(tick, 600);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [started, pushChat]);
+
+  const showChat = started && !looping && !giving;
+  useEffect(() => {
+    const el = chatBox.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [chat, showChat]);
+
   const begin = useCallback(() => {
     const g = newGame(LACK);
     setDs(g.s);
@@ -173,6 +223,7 @@ function Debate() {
     setLaps(0);
     setRetry(false);
     setFlies([]);
+    setChat([]);
     setStarted(true);
     setHelp(false);
   }, []);
@@ -263,6 +314,27 @@ function Debate() {
           遊び方
         </button>
       </div>
+
+      {/* ================= 右はし: コメント（討論のセリフが流れているあいだと、渡すものを選ぶあいだは、かくす） */}
+      {showChat && (
+        <aside className="dg-chat">
+          <div className="dg-meter">
+            <span>黒田が犯人</span>
+            <i>
+              <b style={{ width: `${shown.op.kuroda}%` }} />
+            </i>
+            <strong>{shown.op.kuroda}%</strong>
+          </div>
+          <div className="dg-msgs" ref={chatBox}>
+            {chat.map((c) => (
+              <div key={c.id} className={`dg-m${c.burst ? ' burst' : ''}`}>
+                <b>{c.user}</b>
+                <span>{c.text}</span>
+              </div>
+            ))}
+          </div>
+        </aside>
+      )}
 
       {/* ================= 氷室の論点: 渡すものを選ぶ（右） */}
       {giving && (
