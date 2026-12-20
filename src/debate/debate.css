@@ -90,11 +90,11 @@ button:disabled { cursor: default; }
 .fl.who-kiryu { --c: #e3d6ff; --s: #2a1846; }
 .fl.who-kamishiro { --c: #e2f8b4; --s: #26340c; }
 .fl.who-tsukishiro { --c: #ffd0dc; --s: #4a0c1e; }
-.fl-who { display: inline-block; margin-bottom: 4px; padding: 1px 10px; font-family: 'Noto Serif JP', serif; font-size: 0.82rem; letter-spacing: 0.2em; color: #1a1426; background: var(--c); }
-.fl-text { display: block; font-family: 'Noto Sans JP', sans-serif; font-weight: 900; font-size: 2.3rem; line-height: 1.35; color: var(--c); -webkit-text-stroke: 1px var(--s); text-shadow: 0 0 2px var(--s), 3px 3px 0 var(--s), 0 0 24px rgba(0, 0, 0, 0.8); }
-.fl-red { pointer-events: auto; display: inline; padding: 0 4px; margin: 0 2px; border: 0; background: rgba(140, 10, 30, 0.35); font: inherit; color: #ff3a5c; -webkit-text-stroke: 1px #3a0010; text-shadow: 0 0 18px rgba(255, 40, 80, 0.9), 3px 3px 0 #3a0010; cursor: crosshair; animation: fl-redglow 0.9s ease-in-out infinite; }
+.fl-who { display: inline-block; margin-bottom: 6px; padding: 2px 12px 3px; font-family: 'Noto Serif JP', serif; font-weight: 700; font-size: 0.8rem; letter-spacing: 0.24em; color: #1a1426; background: var(--c); box-shadow: 0 0 0 2px rgba(10, 8, 18, 0.85); }
+.fl-text { display: block; font-family: 'Noto Serif JP', serif; font-weight: 700; font-size: 2.1rem; line-height: 1.45; letter-spacing: 0.04em; color: var(--c); text-shadow: 2px 0 0 var(--s), -2px 0 0 var(--s), 0 2px 0 var(--s), 0 -2px 0 var(--s), 2px 2px 0 var(--s), -2px -2px 0 var(--s), 2px -2px 0 var(--s), -2px 2px 0 var(--s), 0 0 22px rgba(0, 0, 0, 0.85); }
+.fl-red { pointer-events: auto; display: inline; padding: 0 4px; margin: 0 2px; border: 0; border-bottom: 2px solid rgba(255, 90, 120, 0.85); background: rgba(120, 8, 28, 0.4); font: inherit; letter-spacing: inherit; color: #ff5a78; text-shadow: 2px 0 0 #3a0010, -2px 0 0 #3a0010, 0 2px 0 #3a0010, 0 -2px 0 #3a0010, 0 0 16px rgba(255, 40, 80, 0.85); cursor: crosshair; animation: fl-redglow 0.9s ease-in-out infinite; }
 .fl-red:hover { color: #fff; background: rgba(224, 30, 70, 0.75); }
-@keyframes fl-redglow { 50% { text-shadow: 0 0 34px rgba(255, 40, 80, 1), 3px 3px 0 #3a0010; } }
+@keyframes fl-redglow { 50% { text-shadow: 2px 0 0 #3a0010, -2px 0 0 #3a0010, 0 2px 0 #3a0010, 0 -2px 0 #3a0010, 0 0 30px rgba(255, 40, 80, 1); } }
 /* 出かたいろいろ */
 .fl-drift-l { animation-name: fl-drift-l; }
 @keyframes fl-drift-l { 0% { opacity: 0; transform: translateX(18vw) skewX(-8deg); } 10% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0.15; transform: translateX(-6vw) skewX(-8deg); } }
@@ -102,7 +102,7 @@ button:disabled { cursor: default; }
 @keyframes fl-drift-r { 0% { opacity: 0; transform: translateX(-16vw) skewX(8deg); } 10% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0.15; transform: translateX(8vw) skewX(8deg); } }
 .fl-vert { writing-mode: vertical-rl; max-height: 78vh; max-width: none; animation-name: fl-vert; }
 .fl-vert .fl-who { margin: 0 0 0 6px; padding: 10px 1px; letter-spacing: 0.3em; }
-.fl-vert .fl-text { font-size: 2.1rem; }
+.fl-vert .fl-text { font-size: 1.95rem; }
 @keyframes fl-vert { 0% { opacity: 0; transform: translateY(-14vh); } 12% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0.15; transform: translateY(4vh); } }
 .fl-zoom { animation-name: fl-zoom; transform-origin: left center; }
 @keyframes fl-zoom { 0% { opacity: 0; transform: scale(2.4); filter: blur(6px); } 9% { opacity: 1; transform: scale(1.06); filter: blur(0); } 85% { opacity: 1; transform: scale(1); } 100% { opacity: 0.15; transform: scale(0.94); } }
@@ -128,7 +128,7 @@ button:disabled { cursor: default; }
 @keyframes ci-face { 0% { transform: translateX(-60%) scale(1.15); opacity: 0; } 18% { transform: translateX(0) scale(1); opacity: 1; } 82% { transform: translateX(3%) scale(1.02); opacity: 1; } 100% { transform: translateX(20%); opacity: 0; } }
 .dg-cutin-text { position: absolute; right: 9%; top: 40%; text-align: right; animation: ci-text 2s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
 .dg-cutin-text small { display: block; font-family: 'Noto Serif JP', serif; font-size: 1.1rem; letter-spacing: 0.4em; color: #ecd39a; text-shadow: 0 2px 0 #000; }
-.dg-cutin-text b { display: block; font-family: 'Noto Serif JP', serif; font-weight: 900; font-size: 4.2rem; letter-spacing: 0.08em; color: #fff; -webkit-text-stroke: 2px #1a1426; text-shadow: 5px 5px 0 #1a1426, 0 0 40px var(--c); transform: rotate(-7deg); }
+.dg-cutin-text b { display: block; font-family: 'Noto Serif JP', serif; font-weight: 900; font-size: 4.2rem; letter-spacing: 0.06em; color: #fff; text-shadow: 3px 0 0 #1a1426, -3px 0 0 #1a1426, 0 3px 0 #1a1426, 0 -3px 0 #1a1426, 6px 6px 0 #1a1426, 0 0 40px var(--c); transform: rotate(-7deg); }
 @keyframes ci-text { 0% { transform: translateX(40%); opacity: 0; } 22% { transform: translateX(0); opacity: 1; } 82% { opacity: 1; } 100% { transform: translateX(-10%); opacity: 0; } }
 
 /* ---- 氷室の論点: 渡すものを選ぶ（右） */

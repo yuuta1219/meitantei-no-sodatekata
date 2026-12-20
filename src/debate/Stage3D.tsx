@@ -1,9 +1,9 @@
 /**
  * 討論の舞台（three.js）。夜のリビングの円卓（12/21 本人: 「リビングなので、中央は円卓テーブルで座ってるっぽい感じ。今は裁判やん」）。
  * - 背景: story/bg/living-night.jpg を、大きな筒の内がわに、鏡うつしで4枚つないで貼る
- * - 床・円卓・椅子の素材は Codex で描いた（public/debate/*.jpg。もとの PNG は art/debate-tex/）
- * - 円卓の奥がわに、霧生・雨宮・やにかわ・月城が座る（立ち絵を、腰から下が円卓にかくれる高さに下げる）。黒田の椅子は空いたまま
- * - 氷室はスタッフなので座らない。手前に立っている。だれも話していないときは、氷室の目線で円卓を見る
+ * - 床・円卓の素材は Codex で描いた（public/debate/*.jpg。もとの PNG は art/debate-tex/）
+ * - 広い円卓の奥がわを、霧生・やにかわ・雨宮・月城が立ってかこむ（12/21 本人: 「椅子はおかしいので、テーブルを囲んで立ってるだけでいい」「テーブルは広めに」）
+ * - 氷室は手前に立っている。だれも話していないときは、氷室の目線で円卓を見る
  * - 話す人が変わるたびに、円卓のまん中を軸に回りこんで寄る（アップ・あおり・横から・押しこみ）
  */
 import { useEffect, useRef } from 'react';
@@ -26,22 +26,19 @@ interface Seat {
   h: number;
   /** 顔の高さ（立ち絵の下からの割合） */
   face: number;
-  /** 座って見えるように、立ち絵を下げる量 */
+  /** 立ち絵を下げる量（やにかわは小さいので、マイナス＝台にのる） */
   sink: number;
   /** 立ち位置の、円卓のまん中からの距離 */
   r: number;
-  /** 椅子に座るか */
-  chair: boolean;
 }
 const SEATS: Seat[] = [
-  { who: 'kiryu', name: '霧生', deg: 104, h: 3.35, face: 0.85, sink: 1.05, r: 3.85, chair: true },
-  { who: 'kamishiro', name: '雨宮', deg: 142, h: 3.4, face: 0.86, sink: 1.05, r: 3.85, chair: true },
-  { who: 'yanikawa', name: 'やにかわ', deg: 180, h: 2.3, face: 0.62, sink: -0.35, r: 3.75, chair: true },
-  { who: 'tsukishiro', name: '月城', deg: 218, h: 3.05, face: 0.85, sink: 0.85, r: 3.85, chair: true },
-  { who: 'kuroda', name: '黒田', deg: 256, h: 0, face: 0, sink: 0, r: 3.85, chair: true },
-  { who: 'himuro', name: '氷室', deg: 0, h: 3.3, face: 0.86, sink: 0, r: 5.6, chair: false },
+  { who: 'kiryu', name: '霧生', deg: 126, h: 3.35, face: 0.85, sink: 0, r: 4.3 },
+  { who: 'yanikawa', name: 'やにかわ', deg: 162, h: 2.3, face: 0.62, sink: -0.45, r: 4.2 },
+  { who: 'kamishiro', name: '雨宮', deg: 198, h: 3.4, face: 0.86, sink: 0, r: 4.3 },
+  { who: 'tsukishiro', name: '月城', deg: 234, h: 3.05, face: 0.85, sink: 0, r: 4.3 },
+  { who: 'himuro', name: '氷室', deg: 0, h: 3.3, face: 0.86, sink: 0, r: 6.6 },
 ];
-const TABLE_R = 2.6;
+const TABLE_R = 3.4;
 const TABLE_Y = 0.98;
 const A = (p: string) => `../${p}`;
 
@@ -99,29 +96,7 @@ function shotFor(c: Seat, tone: Tone, n: number): Shot {
 }
 
 /** だれも話していないとき: 立っている氷室の目線から、円卓を見る */
-const overview = (): Shot => ({ pos: new THREE.Vector3(0, 2.7, 6.4), look: new THREE.Vector3(0, 0.95, -2.2), fov: 50, roll: 0, pov: true });
-
-function textTexture(text: string, w: number, h: number, font: string, color: string, bg?: string) {
-  const cv = document.createElement('canvas');
-  cv.width = w;
-  cv.height = h;
-  const g = cv.getContext('2d')!;
-  if (bg) {
-    g.fillStyle = bg;
-    g.fillRect(0, 0, w, h);
-    g.strokeStyle = 'rgba(217,181,106,0.8)';
-    g.lineWidth = 4;
-    g.strokeRect(8, 8, w - 16, h - 16);
-  }
-  g.font = font;
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.fillStyle = color;
-  g.fillText(text, w / 2, h / 2);
-  const t = new THREE.CanvasTexture(cv);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
+const overview = (): Shot => ({ pos: new THREE.Vector3(0, 3.1, 7.4), look: new THREE.Vector3(0, 1.5, -2.6), fov: 50, roll: 0, pov: true });
 
 export default function Stage3D(props: Props) {
   const host = useRef<HTMLDivElement>(null);
@@ -222,7 +197,7 @@ export default function Stage3D(props: Props) {
     const cupGeo = keep(new THREE.CylinderGeometry(0.085, 0.065, 0.1, 20));
     const saucerGeo = keep(new THREE.CylinderGeometry(0.16, 0.16, 0.02, 24));
     const teaGeo = keep(new THREE.CircleGeometry(0.078, 20));
-    for (const c of SEATS.filter((s) => s.chair)) {
+    for (const c of SEATS.filter((x) => x.who !== 'himuro')) {
       const p = seatPos(c, TABLE_R - 0.5);
       const saucer = new THREE.Mesh(saucerGeo, cupMat);
       saucer.position.set(p.x, TABLE_Y + 0.01, p.z);
@@ -232,48 +207,7 @@ export default function Stage3D(props: Props) {
       tea.rotation.x = -Math.PI / 2;
       tea.position.set(p.x, TABLE_Y + 0.115, p.z);
       scene.add(saucer, cup, tea);
-      // 名前の札（食卓の席札のように、円卓のふちに立てる）
-      const pc = seatPos(c, TABLE_R - 0.22);
-      const plate = new THREE.Mesh(keep(new THREE.PlaneGeometry(0.42, 0.15)), keep(new THREE.MeshBasicMaterial({ map: keep(textTexture(c.name, 256, 92, '700 50px "Noto Serif JP", serif', c.who === 'kuroda' ? '#8a8296' : '#3a2410', '#f3ead6')) })));
-      plate.position.set(pc.x, TABLE_Y + 0.1, pc.z);
-      plate.lookAt(0, TABLE_Y + 0.1, 0);
-      plate.rotateY(Math.PI);
-      plate.rotateX(-0.35);
-      scene.add(plate);
     }
-
-    // ---- 椅子（背の高いひじかけ椅子。円卓のほうを向く）
-    const velvet = keep(new THREE.MeshStandardMaterial({ map: tex('debate/velvet.jpg', 1, 1), roughness: 0.85 }));
-    const frameMat = keep(new THREE.MeshStandardMaterial({ map: tex('debate/wood.jpg', 1, 1), roughness: 0.45 }));
-    const chairGroup = (c: Seat) => {
-      const g = new THREE.Group();
-      const back = new THREE.Mesh(keep(new THREE.BoxGeometry(1.25, 2.0, 0.16)), [frameMat, frameMat, frameMat, frameMat, velvet, frameMat]);
-      back.position.set(0, 1.55, -0.45);
-      const crest = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.62, 0.62, 0.16, 24, 1, false, -Math.PI / 2, Math.PI)), frameMat);
-      crest.rotation.x = Math.PI / 2;
-      crest.position.set(0, 2.55, -0.45);
-      const seat = new THREE.Mesh(keep(new THREE.BoxGeometry(1.15, 0.2, 0.95)), velvet);
-      seat.position.set(0, 0.55, 0);
-      const armL = new THREE.Mesh(keep(new THREE.BoxGeometry(0.12, 0.35, 0.9)), frameMat);
-      armL.position.set(-0.62, 0.82, 0);
-      const armR = armL.clone();
-      armR.position.x = 0.62;
-      g.add(back, crest, seat, armL, armR);
-      for (const [x, z] of [
-        [-0.5, -0.4],
-        [0.5, -0.4],
-        [-0.5, 0.4],
-        [0.5, 0.4],
-      ]) {
-        const legM = new THREE.Mesh(keep(new THREE.BoxGeometry(0.09, 0.5, 0.09)), frameMat);
-        legM.position.set(x, 0.25, z);
-        g.add(legM);
-      }
-      const p = seatPos(c, c.r + 0.35);
-      g.position.set(p.x, 0, p.z);
-      g.lookAt(0, 0, 0);
-      return g;
-    };
 
     // ---- 立ち絵
     interface Actor {
@@ -284,7 +218,6 @@ export default function Stage3D(props: Props) {
     }
     const actors: Actor[] = [];
     for (const c of SEATS) {
-      if (c.chair) scene.add(chairGroup(c));
       const base = seatPos(c);
       const a: Actor = { c, base, bob: Math.random() * 10 };
       if (c.h > 0) {
