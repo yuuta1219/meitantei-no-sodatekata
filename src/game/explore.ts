@@ -29,6 +29,8 @@ export interface Spot {
   item: string;
   /** 当たりの選択肢（0〜2。explore.txt に書いた順） */
   ok?: number;
+  /** 地図（public/map/<floor>.jpg）の上で、立ち絵の足もとを置くところ（絵の左上からの %）。12/21 本人「2D キャラをマップの上に配置」 */
+  at: [number, number];
 }
 
 /** 手がかりの名前（地図の画面・確認ページに出す） */
@@ -48,18 +50,18 @@ export const ITEM_NAME: Record<string, string> = {
 
 export const SPOTS: Spot[] = [
   // ---- 探索1（討論1「地下の密室」の前）
-  { id: 'x1-doors', x: 'x1', floor: 'b1', place: '地下の廊下', with: 'kiryu', item: 'K4', ok: 0 },
-  { id: 'x1-kitchen', x: 'x1', floor: 'f1', place: '厨房', with: null, item: 'K1' },
-  { id: 'x1-clip', x: 'x1', floor: 'f1', place: 'リビングの機械', with: 'tsukishiro', item: 'clip', ok: 0 },
+  { id: 'x1-doors', x: 'x1', floor: 'b1', place: '地下の廊下', with: 'kiryu', item: 'K4', ok: 0, at: [49.7, 57] },
+  { id: 'x1-kitchen', x: 'x1', floor: 'f1', place: '厨房', with: null, item: 'K1', at: [30.4, 45] },
+  { id: 'x1-clip', x: 'x1', floor: 'f1', place: 'リビングの機械', with: 'tsukishiro', item: 'clip', ok: 0, at: [14, 64] },
   // ---- 探索2（討論2「やにかわの説を崩す」の前）
-  { id: 'x2-reserve', x: 'x2', floor: 'f1', place: 'リビングの機械', with: null, item: 'E1' },
-  { id: 'x2-cam', x: 'x2', floor: 'f2', place: '2階の廊下', with: 'kamishiro', item: 'E2', ok: 0 },
-  { id: 'x2-phone', x: 'x2', floor: 'f1', place: 'リビングのテーブル', with: 'kamishiro', item: 'E4', ok: 0 },
-  { id: 'x2-blood', x: 'x2', floor: 'f1', place: '離れ', with: 'kiryu', item: 'E3', ok: 1 },
-  { id: 'x2-word', x: 'x2', floor: 'f1', place: '物置の前', with: 'tsukishiro', item: 'E5', ok: 2 },
-  { id: 'x2-note', x: 'x2', floor: 'f2', place: 'ミナトの控室', with: 'tsukishiro', item: 'note', ok: 1 },
-  { id: 'x2-resume', x: 'x2', floor: 'f2', place: '氷室の控室', with: 'tsukishiro', item: 'resume', ok: 2 },
-  { id: 'x2-shoes', x: 'x2', floor: 'f1', place: '玄関', with: 'kamishiro', item: 'shoes', ok: 2 },
+  { id: 'x2-reserve', x: 'x2', floor: 'f1', place: 'リビングの機械', with: null, item: 'E1', at: [11, 58] },
+  { id: 'x2-cam', x: 'x2', floor: 'f2', place: '2階の廊下', with: 'kamishiro', item: 'E2', ok: 0, at: [33, 57] },
+  { id: 'x2-phone', x: 'x2', floor: 'f1', place: 'リビングのテーブル', with: 'kamishiro', item: 'E4', ok: 0, at: [22, 74] },
+  { id: 'x2-blood', x: 'x2', floor: 'f1', place: '離れ', with: 'kiryu', item: 'E3', ok: 1, at: [83, 61] },
+  { id: 'x2-word', x: 'x2', floor: 'f1', place: '物置の前', with: 'tsukishiro', item: 'E5', ok: 2, at: [46, 51] },
+  { id: 'x2-note', x: 'x2', floor: 'f2', place: 'ミナトの控室', with: 'tsukishiro', item: 'note', ok: 1, at: [49.7, 71] },
+  { id: 'x2-resume', x: 'x2', floor: 'f2', place: '氷室の控室', with: 'tsukishiro', item: 'resume', ok: 2, at: [12.3, 71] },
+  { id: 'x2-shoes', x: 'x2', floor: 'f1', place: '玄関', with: 'kamishiro', item: 'shoes', ok: 2, at: [33, 80] },
 ];
 
 /** 動ける回数（はずれても、もう一度行けるように、少しだけ多め） */

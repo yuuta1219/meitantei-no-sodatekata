@@ -592,38 +592,61 @@ button:disabled { cursor: not-allowed; opacity: 0.4; }
 
 /* ======================================================== 探索の画面（法廷パロ。src/ui/Explore.tsx）。リビングの画面（.hub-*）の帯・タブ・パネルを使う */
 .xp { position: fixed; inset: 0; z-index: 60; overflow: hidden; background: #05040a; user-select: none; animation: ks-in 0.6s ease-out; --hub-gold: #d9b56a; --hub-gold-dim: rgba(217, 181, 106, 0.45); color: #f3e6c4; }
-.xp-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(0.32) saturate(0.8) blur(3px); transform: scale(1.04); }
+/* 背景は、リビング（前のアイテムを渡す画面）を、うっすら（12/21 本人） */
+.xp-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.5; filter: brightness(0.62) saturate(0.85) blur(1.5px); transform: scale(1.03); }
 .xp-left { position: absolute; left: clamp(24px, 4vw, 64px); top: calc(26px + env(safe-area-inset-top)); z-index: 3; display: flex; align-items: baseline; gap: 6px; padding: 8px 14px; border: 1px solid rgba(217, 181, 106, 0.4); background: rgba(10, 8, 18, 0.78); font-family: 'Noto Serif JP', serif; }
 .xp-left b { font-size: 1.8rem; color: #ecd39a; }
 .xp-left small { font-size: 0.8rem; color: rgba(243, 230, 196, 0.75); }
 .xp-pips { display: flex; gap: 3px; margin-left: 8px; align-self: center; }
 .xp-pips i { width: 7px; height: 7px; transform: rotate(45deg); border: 1px solid rgba(217, 181, 106, 0.5); }
 .xp-pips i.on { background: #c0394f; border-color: #ecd39a; }
-.xp-main { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -48%); z-index: 2; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(280px, 1fr); gap: 20px; width: min(1180px, 88vw); }
-.xp-map, .xp-spots { padding: 16px; border: 1px solid rgba(217, 181, 106, 0.35); background: rgba(10, 8, 18, 0.82); box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5); }
-.xp-map-img { display: grid; place-items: center; }
-.xp-map-img img { display: block; width: 100%; max-height: 54vh; object-fit: contain; }
 .xp-dot { display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: #c0394f; vertical-align: 2px; box-shadow: 0 0 6px rgba(192, 57, 79, 0.9); }
-.xp-spots { display: flex; flex-direction: column; gap: 8px; max-height: 64vh; overflow-y: auto; }
-.xp-spots h3 { margin: 0 0 4px; font-family: 'Noto Serif JP', serif; font-size: 0.9rem; letter-spacing: 0.24em; color: #ecd39a; }
-.xp-spot { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 10px 14px; text-align: left; color: #f3e6c4; background: rgba(40, 30, 56, 0.7); border: 1px solid rgba(217, 181, 106, 0.35); border-radius: 3px; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
-.xp-spot:hover:not(:disabled) { border-color: #ecd39a; background: rgba(70, 50, 92, 0.85); box-shadow: 0 0 16px rgba(217, 181, 106, 0.25); }
-.xp-spot:disabled { opacity: 0.6; cursor: default; }
-.xp-spot b { font-family: 'Noto Serif JP', serif; font-size: 1.12rem; letter-spacing: 0.08em; }
-.xp-spot small { font-size: 0.82rem; color: rgba(243, 230, 196, 0.7); }
-.xp-spot em { margin-top: 2px; font-style: normal; font-size: 0.8rem; }
-.xp-spot em.ok { color: #9fe0b0; }
-.xp-spot em.ng { color: #ff9cad; }
-.xp-spot.got { border-color: rgba(120, 200, 140, 0.45); }
 .xp-none { margin: 0; font-size: 0.85rem; color: rgba(243, 230, 196, 0.55); }
-.xp-got { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(217, 181, 106, 0.2); }
+/* ---- 地図（大きく）と、右の階の見出し */
+.xp-stage { position: absolute; left: 50%; top: 51%; transform: translate(-50%, -50%); z-index: 2; display: flex; align-items: flex-start; }
+.xp-board { position: relative; container-type: inline-size; width: min(1240px, 80vw, calc((100vh - 210px) * 1.5)); aspect-ratio: 1600 / 1066; box-shadow: 0 26px 80px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(217, 181, 106, 0.45), 0 0 40px rgba(217, 181, 106, 0.12); animation: ks-in 0.5s ease-out; }
+.xp-board-map { position: absolute; inset: 0; width: 100%; height: 100%; display: block; user-select: none; -webkit-user-drag: none; }
+.xp-board-none { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; padding: 8px 18px; font-family: 'Noto Serif JP', serif; color: #5a3a1c; background: rgba(255, 244, 220, 0.55); border: 1px solid rgba(90, 58, 28, 0.4); }
+.xp-floors { display: flex; flex-direction: column; gap: 8px; margin-top: 7%; }
+.xp-floors button { position: relative; min-width: 64px; white-space: nowrap; padding: 14px 14px 14px 12px; font-family: 'Noto Serif JP', serif; font-size: 1rem; letter-spacing: 0.12em; color: #f3e6c4; background: rgba(16, 12, 26, 0.9); border: 1px solid rgba(217, 181, 106, 0.45); border-left: none; border-radius: 0 6px 6px 0; cursor: pointer; transition: transform 0.15s, background 0.15s; }
+.xp-floors button:hover { background: rgba(60, 40, 80, 0.92); }
+.xp-floors button.on { background: linear-gradient(90deg, #6e1724, #8b1e2d); border-color: #ecd39a; color: #fff; transform: translateX(5px); box-shadow: 0 0 18px rgba(192, 57, 79, 0.45); }
+.xp-floors .xp-dot { position: absolute; right: 5px; top: 5px; margin: 0; }
+/* ---- 地図の上のコマ（ついてくる人の立ち絵）。ボタンの位置 = 足もと。大きさは地図の幅（cqw）に合わせる */
+.xp-pin { position: absolute; width: 0; height: 0; padding: 0; border: 0; background: none; cursor: pointer; }
+.xp-pin:disabled { cursor: default; opacity: 1; }
+.xp-pin:hover { z-index: 200 !important; }
+.xp-pin-ring { position: absolute; left: 0; top: 0; width: 6.2cqw; height: 1.9cqw; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(40, 20, 8, 0.5), transparent); }
+.xp-pin.go .xp-pin-ring { background: radial-gradient(closest-side, rgba(255, 226, 150, 0.55), transparent); box-shadow: 0 0 0 2px rgba(236, 211, 154, 0.85), 0 0 16px rgba(236, 211, 154, 0.75); animation: xp-ring 1.8s ease-in-out infinite; }
+@keyframes xp-ring { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+.xp-pin-fig { position: absolute; left: 0; bottom: -0.5cqw; height: 10.5cqw; width: auto; max-width: none; transform: translateX(-50%); filter: drop-shadow(0 0.25cqw 0.35cqw rgba(30, 14, 4, 0.6)); transition: transform 0.18s ease, filter 0.18s; pointer-events: none; }
+.xp-pin.go:hover .xp-pin-fig { transform: translateX(-50%) translateY(-0.7cqw); filter: drop-shadow(0 0.9cqw 0.6cqw rgba(30, 14, 4, 0.5)) drop-shadow(0 0 0.6cqw rgba(255, 226, 150, 0.8)); }
+.xp-pin:disabled:not(.ok):not(.ng) .xp-pin-fig, .xp-pin.ng:disabled .xp-pin-fig { filter: grayscale(1) brightness(0.75) drop-shadow(0 0.25cqw 0.35cqw rgba(30, 14, 4, 0.5)); }
+.xp-pin.ok .xp-pin-fig { filter: saturate(0.85) drop-shadow(0 0.25cqw 0.35cqw rgba(30, 14, 4, 0.6)); }
+.xp-pin-tag { position: absolute; left: 0; top: 1.2cqw; transform: translateX(-50%); white-space: nowrap; padding: 0.3cqw 0.9cqw; text-align: center; line-height: 1.35; color: #f6ead0; background: rgba(32, 18, 10, 0.88); border: 1px solid rgba(217, 181, 106, 0.65); border-radius: 2px; box-shadow: 0 0.3cqw 0.8cqw rgba(0, 0, 0, 0.35); }
+.xp-pin-tag b { display: block; font-family: 'Noto Serif JP', serif; font-size: max(12px, 1.08cqw); letter-spacing: 0.06em; }
+.xp-pin-tag small { display: block; font-size: max(10px, 0.78cqw); color: rgba(246, 234, 208, 0.75); }
+.xp-pin.go:hover .xp-pin-tag { border-color: #ecd39a; background: rgba(110, 23, 36, 0.92); }
+.xp-pin.ok .xp-pin-tag { border-color: rgba(192, 57, 79, 0.8); }
+.xp-pin.ok .xp-pin-tag small { color: #ffd0d8; }
+/* ---- まる・ばつ（はんこ）。さっき行ったところ（.new）だけ、押す動き */
+.xp-stamp { position: absolute; left: 0; top: -4.3cqw; width: 6.6cqw; height: 6.6cqw; transform: translate(-50%, -50%) rotate(-8deg); pointer-events: none; opacity: 0.94; }
+.xp-stamp.ok { border: 0.8cqw solid #d8304a; border-radius: 50%; box-shadow: 0 0 0.6cqw rgba(216, 48, 74, 0.55), inset 0 0 0.4cqw rgba(120, 0, 20, 0.4); }
+.xp-stamp.ng::before, .xp-stamp.ng::after { content: ''; position: absolute; left: 50%; top: 50%; width: 7.4cqw; height: 0.85cqw; border-radius: 0.4cqw; background: #2f6fd0; box-shadow: 0 0 0.5cqw rgba(47, 111, 208, 0.6); }
+.xp-stamp.ng::before { transform: translate(-50%, -50%) rotate(45deg); }
+.xp-stamp.ng::after { transform: translate(-50%, -50%) rotate(-45deg); }
+.xp-stamp-n { position: absolute; left: 2.9cqw; top: -8.1cqw; min-width: 1.6cqw; padding: 0 0.3cqw; font-size: max(11px, 0.9cqw); font-weight: 700; line-height: 1.6cqw; text-align: center; color: #fff; background: #2f6fd0; border-radius: 1cqw; pointer-events: none; }
+.xp-pin.new .xp-stamp { animation: xp-stamp 0.5s 0.3s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+@keyframes xp-stamp { from { transform: translate(-50%, -50%) rotate(-24deg) scale(2.4); opacity: 0; } 55% { opacity: 1; } to { transform: translate(-50%, -50%) rotate(-8deg) scale(1); opacity: 0.94; } }
+/* ---- 手に入れた手がかり（左下） */
+.xp-got { position: absolute; left: clamp(24px, 4vw, 64px); bottom: calc(36px + env(safe-area-inset-bottom)); z-index: 3; max-width: 320px; padding: 10px 14px; background: rgba(10, 8, 18, 0.84); border: 1px solid rgba(217, 181, 106, 0.4); }
+.xp-got h3 { margin: 0 0 4px; font-family: 'Noto Serif JP', serif; font-size: 0.82rem; letter-spacing: 0.24em; color: #ecd39a; }
 .xp-got ul { margin: 0; padding: 0; list-style: none; }
-.xp-got li { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; font-size: 0.88rem; }
+.xp-got li { display: flex; align-items: center; gap: 8px; padding: 2px 0; font-size: 0.84rem; }
+.xp-got li i { flex: none; width: 10px; height: 10px; border: 2px solid #d8304a; border-radius: 50%; }
+.xp-got li span { flex: 1; }
 .xp-got li small { color: #ecd39a; white-space: nowrap; }
 .xp-back.hub-option { z-index: 3; bottom: calc(36px + env(safe-area-inset-bottom)); }
-.xp-note { position: absolute; left: 50%; top: 15vh; z-index: 4; transform: translateX(-50%); padding: 10px 26px; font-family: 'Noto Serif JP', serif; letter-spacing: 0.08em; background: rgba(10, 8, 18, 0.92); border: 1px solid #8a8299; color: #ddd6ef; animation: xp-note 3.2s ease-out both; pointer-events: none; }
-.xp-note.ok { border-color: #ecd39a; color: #fff; box-shadow: 0 0 24px rgba(217, 181, 106, 0.35); }
-@keyframes xp-note { 0% { opacity: 0; transform: translate(-50%, -8px); } 8% { opacity: 1; transform: translate(-50%, 0); } 85% { opacity: 1; } 100% { opacity: 0; } }
 /* 真実を、まかせる（討論2のあと） */
 .xp-truth .hub-actions { flex-direction: column; }
 
