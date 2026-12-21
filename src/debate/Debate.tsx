@@ -523,7 +523,6 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
   const tone: Tone = cur ? toneOf(cur) : stmt ? (stmt.red && !lost ? 'claim' : 'say') : giving ? 'say' : 'idle';
   const camCue = seq * 100 + li;
 
-  const round = current(shown);
   const left = Math.max(0, shown.deadline - shown.t);
   const cutWho = cur?.kind === 'cutin' ? WHO_ID[cur.who] : undefined;
 
@@ -564,7 +563,7 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
             <small>
               論点 {Math.min(shown.round + 1, debateOf(shown).rounds.length)} / {debateOf(shown).rounds.length}
             </small>
-            <b>「{round.title}」</b>
+            {/* 論点の見出し（「撮影のときに、殺された」など）は出さない。正解の赤い言葉と同じ文で、答えになってしまう（12/21 本人「答えすぎる」）。結果の画面にだけ出す */}
             <span className="dg-tries" title="この論点で、まちがえてよい回数">
               {Array.from({ length: MAX_MISS }, (_, i) => (
                 <i key={i} className={i < MAX_MISS - shown.misses ? 'on' : ''} />
