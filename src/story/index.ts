@@ -49,6 +49,14 @@ export const exploreScene = (title: string): StoryPage[] => EXPLORE.chapters.fin
  */
 const endingOf = (name: string): StoryPage[] => EP1.chapters.find((c) => c.title === `エンディング ${name}`)?.before ?? [];
 export const NEW_ENDINGS = { kiryu: endingOf('霧生の答え'), kamishiro: endingOf('雨宮の答え'), tsukishiro: endingOf('月城の答え'), true: endingOf('三人の答え'), bad: endingOf('船') };
+/**
+ * 真エンドの ED（12/21 本人「ページ32と33の間で、この ED 流せるといいね」）: 真エンドの紙芝居の、船の一枚絵のページ（32ページ目）のあと、
+ * 最後の「TRUE END」（33ページ目）の前で、ED の動画を流す（src/ui/EdMovie.tsx）。この数は、ED より前のページの数
+ */
+export const TRUE_ED_AT = (() => {
+  const i = NEW_ENDINGS.true.findIndex((p) => p.img === 'end/cg-true-end');
+  return i < 0 ? NEW_ENDINGS.true.length : i + 1;
+})();
 /** 1時間ごとの場面（9つ） */
 export const NIGHT: StoryPage[][] = parseScript(night).chapters.map((c) => c.before);
 /** エンディング（チャプター番号順: 雨宮・霧生・月城・三人・船） */

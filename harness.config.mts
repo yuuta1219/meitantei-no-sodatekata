@@ -8,7 +8,7 @@ export const CONFIG = {
   /** ゲームの名前（OGP・シェア文・一覧ページの見出しに使う） */
   title: '名探偵の育てかた',
   /** 本番の URL（OGP の画像は絶対 URL でないと SNS で出ない） */
-  siteUrl: 'https://example.vercel.app',
+  siteUrl: 'https://meitantei-no-sodatekata.vercel.app',
   /** シェアのハッシュタグ（# なし） */
   hashtag: '名探偵の育てかた',
 

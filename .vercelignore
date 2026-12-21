@@ -1,0 +1,9 @@
+# Vercel に上げないもの（scripts/deploy.sh。Vercel の上で npm run build する）
+# 元の絵（1GB）・ビルドの出力・鍵（.env / .env.local）・作業場
+art/
+dist/
+node_modules/
+.env
+.env.*
+.claude/
+.DS_Store

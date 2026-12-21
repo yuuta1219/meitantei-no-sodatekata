@@ -19,11 +19,14 @@ mkdirSync(tmp, { recursive: true });
 
 /** ここを書き換える: 使う絵（public/story/ の下、拡張子なし）と文字 */
 const og = {
-  cover: 'ep1/01-cover',
-  kick: '',
-  sub: '一言でどんなゲームか',
-  tag: '補足（全N話・フルボイス など）',
-  episodes: ['ep1/01-cover'],
+  // 12/21: 嵐のテラスの氷室とやにかわ（いまの見た目の2人。ネタバレの絵は使わない）
+  cover: 'ep1/cg-terrace-two',
+  kick: '犯人が、探偵を育てる。',
+  sub: '自称名探偵の迷推理を、崩させろ。',
+  tag: 'ブラウザで遊べるミステリーADV・フルボイス',
+  episodes: [] as string[],
+  /** 話ごとのクリア画像とシェア用ページを作るか（このゲームは1本の話なので、作らない） */
+  share: false,
 };
 
 const img = (p: string) => `file://${join(ROOT, CONFIG.storyImageDir, p)}.jpg`;
@@ -35,10 +38,10 @@ function render(template: string, params: Record<string, string>, outJpg: string
   console.log('作った:', outJpg);
 }
 
-render('ogp.html', { bg: img(og.cover), kick: og.kick, title: CONFIG.title, sub: og.sub, tag: og.tag }, join(ROOT, 'public/ogp.jpg'));
+render('ogp.html', { bg: img(og.cover), kick: og.kick, title: '名探偵の 育てかた', sub: og.sub, tag: og.tag }, join(ROOT, 'public/ogp.jpg'));
 
-mkdirSync(join(ROOT, 'public/share'), { recursive: true });
-CONFIG.scripts.forEach((f, i) => {
+if (og.share) mkdirSync(join(ROOT, 'public/share'), { recursive: true });
+if (og.share) CONFIG.scripts.forEach((f, i) => {
   const n = i + 1;
   const sc = parseScript(readFileSync(join(ROOT, f), 'utf8'));
   const last = n === CONFIG.scripts.length;

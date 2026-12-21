@@ -44,7 +44,7 @@ PROMPT MAGIC（声で唱える魔法バトル）を作ったときのやり方�
 | 開発サーバーの `/live/`（`src/live/`） | 育てるパートの試作（12/7）。配信の画面で、時間がとまらずに進む。遊び方を3つ切りかえられる（`?v=a` 配信の卓／`b` 名なしのコメント／`c` 言いかけて、やめる）。本番には出ない。いまのリビングの画面（Hub）とは別 |
 | 開発サーバーの `/debate/`（`src/debate/`） | 討論パートの試作（12/21）。討論は2つ: `?d=1` で討論1「地下の密室」（`debate1.ts`。22:45〜23:15、論点2つ）、なしで討論2「やにかわの説を崩す」（0:00〜2:00、論点5つ）。画面は `Debate.tsx`（ゲームの /play/ からも呼べる。`main.tsx` は開発用の入口）。決まりは `rounds.ts` の `DEBATES`。真の探偵＝討論1・2で自分の論点を全部自分で気づけた探偵（`?out=kiryu` で、討論1で言われた・探索で渡せていない扱い）。PC だけ。配信の画面を全画面で（外枠はシナリオ編と同じ）。three.js で夜のリビングの広い円卓を4人が立ってかこみ、話す人へカメラが回りこむ（`Stage3D.tsx`。床・円卓の素材は Codex で描いた `public/debate/*.jpg`、もとは `art/debate-tex/`）。討論2は、やにかわの黒田犯人説を5つの論点で崩す。セリフは全部、画面に流れる文字（横・縦・ななめ・ズーム）。赤い言葉を押す。論点1だけ氷室がヒント→探偵が詰まる→氷室の手持ちを渡す。論点2〜5は、討論の前のゲーム（まだ無い）で探偵に渡せていた前提で、押すだけで探偵がカットインで気づく（`?lack=E3` で「渡せていない」＝何も起きない）。正解の言葉を押すと、そのセリフがその場に止まって残り、赤い糸が飛んできて赤い言葉に巻きつく（カメラはふだんどおり動く）。ほどけるとセリフが1文字ずつ砕け散り、0.2秒ほどあとにカットイン（`RedThreads.tsx`。糸の描き方はエンディングMVの説明書 `kyozai-video/lessons/meitantei-ed/RED-THREAD.md` のまま）。立ち絵は表情・しぐさの差分つき（`public/sprite/<id>-<face>.webp`、もとは `art/debate-sprite/`。どのセリフでどの差分かは `faces.ts` の表。カットインが出ると、やにかわは動揺・ほかの探偵はおどろく）。カットインはその人の一番かっこいいポーズ（`<id>-cutin.webp`）と決め台詞（`faces.ts` の `KIME`）。名前は出さない。1周しても解けなければ、氷室のチャットの窓を押してもう一度。まちがいは1つの論点につき3回まで。決まりと会話は `rounds.ts`（テストは `tests/debate.test.ts`）、推理の文とカードは `data.ts`。開発用フック `window.__debate`。本番には出ない |
 | `scripts/chrome.sh` / `scripts/shot.mjs` | ヘッドレス Chrome とスクショ |
-| `scripts/deploy.sh` | ビルド → Vercel 本番 → 反映を待って確認（本人の指示があるときだけ） |
+| `scripts/deploy.sh` | ビルド → Vercel 本番 → 反映を待って確認（本人の指示があるときだけ）。`zsh scripts/deploy.sh https://meitantei-no-sodatekata.vercel.app/play/ play`。Vercel のプロジェクトは `meitantei-no-sodatekata`（CLI だけ。GitHub 連携は切ってある＝push してもデプロイされない）。上げないものは `.vercelignore`（art・.env など）、ビルドの設定は `vercel.json` |
 
 ## ゲーム側で用意すると楽なもの（前回うまくいった形）
 - 台本は**テキストファイル**にして、ゲームはそれを読む（`scripts/lib/story.mts` の parseScript をそのまま使える）
@@ -53,6 +53,10 @@ PROMPT MAGIC（声で唱える魔法バトル）を作ったときのやり方�
 - 画面: ワールドマップ（話を選ぶ）→ すごろくマップ（チャプターを選ぶ）→ 紙芝居 → 戦闘 → 紙芝居。最後の話の最後のマスはエンドロール
 - 進み具合は localStorage。Safari は7日開かないと消えることがある（引き継ぎコードを用意するとよい）
 - LP（紹介ページ）を `/`、ゲームを `/play/` に分ける
+  - このゲームの LP は `index.html`（静的な HTML。あらすじ・遊び方の3つ（画面写真は `public/lp/`）・登場人物・遊ぶまえに・クレジット）。OGP は `public/ogp.jpg`（`scripts/og.mts`）、ファビコンは `public/favicon.svg` ほか。ネタバレの絵は使わない
+  - ゲームのタイトル: 「つづきから」（章の頭 `CHECKPOINT` に来るたびに localStorage の `smaho.resume` に残す。エンディングで消す）、「はじめから」、1回クリアしたら「探索1から」。スマホでは PC をすすめる文を出す
+  - /cast/（声の候補を聞きくらべる作業用ページ）は本番に出さない（vite.config.ts の入力に入れていない）
+  - 真エンドの ED の動画: 真エンドの紙芝居の32ページ目（船の一枚絵）のあと、33ページ目「TRUE END」の前に流す（`src/ui/EdMovie.tsx`・`TRUE_ED_AT`）。動画は `public/ed/meitantei-ed.mp4`（もとは kyozai-video の meitantei-ed-v1.mp4 を 720p にしたもの）
 - **法廷パロの流れ（12/21〜。いまのゲームの流れ）**: 2章 カフェ → 探索1 → 討論1「地下の密室」→ 2章 ボタン → 選択 → 確定 → ケーキの箱 → 探索2 → 討論2 → エンディング（`src/ui/App.tsx`）
   - 探索: 地図で場所を選ぶ → 探偵がついてくる → 紙芝居 → 氷室が言うヒントの3択（紙芝居の選択肢と同じ）→ 当たりなら、その探偵が手がかりを持つ。文は `story/explore.txt`（チャプター名「探索1 <場所>」「… 気づいた／だめ1／だめ2」）、決まりは `src/game/explore.ts`（場所・ついてくる人・当たり・動ける回数。テストは `tests/explore.test.ts`）、画面は `src/ui/Explore.tsx`。開発用 `__dev.go('x1')`、`window.__explore.all()`
   - 紙芝居の直す案: `story/court-fix.txt`（チャプター名「<ep1 の章>｜<そのページにある文>」）。ゲームは ep1.txt を読むときに、そのページの行を差しかえる（`src/story/index.ts` の `COURT_MIDPOINT`・`COURT_AFTER_MID`）。ep1.txt と midplot の本文は、本人がチェックしてから直す

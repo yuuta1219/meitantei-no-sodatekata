@@ -9,3 +9,4 @@ art/
 
 # Claude Code が、並行の作業のために作る作業場
 .claude/worktrees/
+.env*

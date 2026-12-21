@@ -8,12 +8,12 @@ export default defineConfig({
   base: './',
   server: { port: 5173 },
   build: {
-    // ページは3つ: ルート = LP（紹介ページ）、/play/ = ゲーム本体、/cast/ = キャラ紹介（見た目と声のサンプル）
+    // ページは2つ: ルート = LP（紹介ページ）、/play/ = ゲーム本体
+    // /cast/（キャラの見た目と声の候補を聞きくらべる作業用ページ）は、開発サーバーだけ（12/21 本人「このリンクいらない」）
     rollupOptions: {
       input: {
         lp: resolve(__dirname, 'index.html'),
         play: resolve(__dirname, 'play/index.html'),
-        cast: resolve(__dirname, 'cast/index.html'),
       },
     },
   },

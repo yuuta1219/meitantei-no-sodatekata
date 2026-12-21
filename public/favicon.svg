@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- 名探偵の育てかた: 虫めがねと、赤い糸 -->
+  <rect width="64" height="64" rx="14" fill="#0b0a12"/>
+  <path d="M8 50 C 18 40, 22 56, 32 46 S 48 34, 56 44" fill="none" stroke="#c0394f" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="27" cy="26" r="13" fill="rgba(217,181,106,0.12)" stroke="#d9b56a" stroke-width="5"/>
+  <path d="M36.5 35.5 L 48 47" stroke="#d9b56a" stroke-width="7" stroke-linecap="round"/>
+</svg>
