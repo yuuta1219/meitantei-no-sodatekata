@@ -39,7 +39,7 @@ export interface CgDef {
 
 export const CG_PARTS: Record<string, CgDef> = {
   // ---- 重ねる動きだけの絵（部品は動かさない。12/21 本人「パーツを動かす方針に。すべる動きはやめて」）
-  'c1/cg-bloodstain': { fx: [{ id: 'candle', x: 50, y: 45, w: 110, h: 90 }] },
+  // 血の絵（c1/cg-bloodstain・c2/cg-pit）には、ろうそくの光を重ねない（12/21 本人「血があるシーン、点滅してるし赤くない」。オレンジの光が血の上でちらついていた）
   'c1/cg-cctv': { fx: [{ id: 'noise' }, { id: 'candle', x: 46, y: 12, w: 7, h: 6 }, { id: 'candle', x: 67, y: 6, w: 4 }, { id: 'candle', x: 83.5, y: 43, w: 3 }, { id: 'candle', x: 32, y: 23, w: 3 }] },
   'c1/cg-minato-back': { fx: [{ id: 'screen', x: 58.5, y: 62, w: 5, h: 4 }] },
   'c1/cg-red-rain': { fx: [{ id: 'candle', x: 10, y: 24, w: 4 }] },
@@ -51,7 +51,6 @@ export const CG_PARTS: Record<string, CgDef> = {
   'c2/cg-photo-cake': { fx: [{ id: 'candle', x: 50, y: 46, w: 8, h: 5 }, { id: 'candle', x: 44, y: 10, w: 6 }] },
   'c2/cg-photo-park': { fx: [{ id: 'dapple', x: 50, y: 70, w: 100, h: 60 }] },
   'c2/cg-photo-sea': { fx: [{ id: 'glint', x: 50, y: 85, w: 100, h: 30 }] },
-  'c2/cg-pit': { fx: [{ id: 'candle', x: 47, y: 45, w: 22, h: 18 }] },
   'end/cg-footage': { fx: [{ id: 'noise' }, { id: 'clouds' }] },
   'end/cg-handcuff': { fx: [{ id: 'dust', x: 26, y: 28, w: 34, h: 50 }, { id: 'candle', x: 82.4, y: 22.5, w: 3 }] },
   'end/cg-himuro-smile': { fx: [{ id: 'screen', x: 70, y: 30, w: 34, h: 30 }, { id: 'candle', x: 46, y: 6, w: 8, h: 6 }] },

@@ -32,11 +32,11 @@ export const BGM_PLAN: Record<string, BgmPlan> = {
       { at: img('ep1/cg-masked'), bgm: 'incident' },
     ],
   },
-  // 1章: 配信が切れたあと → 離れへ走る → 地下室 → リビング（だまりこむ）→ やにかわの推理 → 氷室の回想・頭をかかえる
+  // 1章: 入ってすぐから search-night（配信が切れたあと → 離れへ走る）→ 地下室 → リビング（だまりこむ）→ やにかわの推理 → 氷室の回想・頭をかかえる
+  // 12/21 本人「1章はいってすぐ、BGM はミナトをさがせ！のやつでいい」
   chapter1: {
-    start: 'night-calm',
+    start: 'search-night',
     cues: [
-      { at: bg('corridor1f'), bgm: 'search-night' },
       { at: bg('basement'), bgm: 'basement' },
       { at: bg('living-night'), bgm: 'night-calm' },
       { at: says('いちばんいいソファ'), bgm: 'yanikawa-theory' },

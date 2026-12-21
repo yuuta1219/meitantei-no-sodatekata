@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<meta name="theme-color" content="#0b0a12" />
+<title>攻略メモ（β版）｜名探偵の育てかた</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&family=Noto+Serif+JP:wght@600;900&display=swap" rel="stylesheet" />
+<style>
+:root { --bg: #0b0a12; --panel: rgba(26, 21, 40, 0.92); --line: rgba(255, 255, 255, 0.12); --text: #ece8f2; --muted: #a9a2b8; --red: #e0485f; --gold: #d9b56a; --ok: #e0485f; --ng: #5b8fe0; --serif: 'Noto Serif JP', serif; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: 'Noto Sans JP', sans-serif; line-height: 1.85; overflow-x: hidden; }
+body::before { content: ''; position: fixed; inset: 0; background: radial-gradient(1000px 600px at 80% -10%, rgba(192, 57, 79, 0.18), transparent 60%), radial-gradient(900px 600px at 0% 110%, rgba(217, 181, 106, 0.08), transparent 60%); pointer-events: none; z-index: -1; }
+.wrap { max-width: 860px; margin: 0 auto; padding: 40px 16px 80px; }
+header h1 span { display: inline-block; }
+header h1 { font-family: var(--serif); font-weight: 900; font-size: clamp(26px, 6vw, 40px); letter-spacing: 0.06em; margin: 6px 0 4px; }
+.kicker { color: var(--gold); letter-spacing: 0.2em; font-size: 13px; font-weight: 700; }
+.warn { margin: 18px 0; padding: 12px 16px; border: 1px solid rgba(224, 72, 95, 0.5); background: rgba(139, 30, 45, 0.18); border-radius: 10px; font-size: 14px; }
+.play { display: inline-block; margin-top: 6px; padding: 10px 22px; border-radius: 999px; background: linear-gradient(180deg, #c0394f, #8b1e2d); color: #fff; font-weight: 900; text-decoration: none; letter-spacing: 0.1em; }
+details { margin: 14px 0; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+summary { cursor: pointer; padding: 14px 18px; font-family: var(--serif); font-weight: 900; font-size: 19px; letter-spacing: 0.04em; list-style: none; display: flex; align-items: center; gap: 10px; }
+summary::-webkit-details-marker { display: none; }
+summary::before { content: '▸'; color: var(--gold); transition: transform 0.2s; }
+details[open] > summary::before { transform: rotate(90deg); }
+summary small { font-family: 'Noto Sans JP', sans-serif; font-weight: 400; font-size: 13px; color: var(--muted); margin-left: auto; }
+.body { padding: 0 18px 18px; }
+h3 { font-family: var(--serif); font-size: 17px; margin: 18px 0 8px; color: var(--gold); }
+.lead { color: var(--muted); font-size: 14px; margin: 4px 0 12px; }
+.cards { display: grid; gap: 10px; }
+.card { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; background: rgba(255, 255, 255, 0.03); }
+.card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; margin-bottom: 6px; }
+.place { font-weight: 900; font-size: 16px; }
+.num { color: var(--gold); font-weight: 900; font-size: 13px; letter-spacing: 0.1em; }
+.tag { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0 8px; }
+.choices { list-style: none; padding: 0; margin: 6px 0; display: grid; gap: 4px; }
+.choices li { font-size: 14px; color: var(--muted); display: flex; gap: 8px; }
+.choices li b, .choices li span { flex: 0 0 auto; width: 1.2em; text-align: center; }
+.choices li span { color: var(--ng); }
+.choices li.ok { color: var(--text); font-weight: 700; }
+.choices li.ok b { color: var(--ok); }
+.ans { margin: 6px 0; font-size: 15px; }
+.need, .get, .use { margin: 4px 0; font-size: 13px; color: var(--muted); }
+.get b { color: var(--text); }
+.red { color: var(--red); font-weight: 900; }
+.route { padding-left: 1.3em; margin: 8px 0; }
+.route > li { margin: 8px 0; }
+.route ul { padding-left: 1.1em; margin: 4px 0; font-size: 14px; color: var(--muted); }
+.checks { margin: 4px 0; padding-left: 1.2em; font-size: 14px; }
+.rules { padding-left: 1.2em; font-size: 14px; }
+.rules li { margin: 4px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--gold); font-weight: 700; white-space: nowrap; }
+footer { margin-top: 40px; color: var(--muted); font-size: 12px; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="kicker">β版 テスト用</div>
+  <h1><span>名探偵の育てかた</span>　<span>攻略メモ</span></h1>
+  <div class="warn"><b>ネタバレ注意。</b>まずは何も見ずに遊んでみてください。詰まったときや、ほかのエンディングを見たいときに、見たいところだけ開いてください。</div>
+  <a class="play" href="../play/">ゲームを遊ぶ ▶</a>
+</header>
+
+<details>
+  <summary>遊び方のきほん<small>ネタバレなし</small></summary>
+  <div class="body">
+    <ul class="rules">
+      <li>PC で遊ぶのがおすすめです（討論は PC 向け）。音が出ます。</li>
+      <li>流れ: プロローグ → 1章 → 2章 カフェ → <b>探索1</b> → <b>討論1</b> → 2章 → <b>探索2</b> → <b>討論2</b> → エンディング</li>
+      <li>途中でやめても、タイトルの「つづきから」で章の頭からやりなおせます。1回クリアすると「探索1から」も出ます。</li>
+      <li><b>探索</b>: 地図で場所を選ぶと、探偵がついてきます。最後に、氷室がかけることばを3つから選びます。<b>相手が自分で気づけるヒント</b>が当たり（言いすぎ・関係ない話ははずれ）。当たると、その探偵が手がかりを持ちます。</li>
+      <li><b>討論</b>: やにかわのセリフが流れます。<b>まちがっているところ（赤い言葉）</b>を押します。正しい赤い言葉を押すと、手がかりを持っている探偵が自分で気づきます。</li>
+      <li>討論は時間制限つき。会話が1周すると 3分、まちがえると 8分、氷室が渡すと 5分すすみます。1つの論点でまちがえてよいのは 2回まで（3回目で、氷室が答えを言ってしまいます）。</li>
+      <li>探偵が手がかりを持っていない論点は、赤い言葉が出ません。1周すると、氷室が自分で言ってしまいます（そういう演出です）。</li>
+    </ul>
+  </div>
+</details>
+
+<details>
+  <summary>真エンドまでの最短ルート<small>ぜんぶの正解</small></summary>
+  <div class="body"><ol class="route">
+<li><b>プロローグ・1章・2章 カフェ</b>（読むだけ）</li>
+<li><b>探索1</b><ul><li>地下の廊下（霧生）→「この扉の内がわも、見てみますか」</li><li>厨房（行くだけ）</li><li>リビングの機械（月城）→「この動画、どこから広まったか、おぼえていますか」</li></ul></li>
+<li><b>討論1「密室の話を、崩させる」</b><ul><li>「<span class="red">ミナトくんを地下の部屋に入れた</span>」を押す → 「厨房のカメラの記録」を渡す</li><li>「<span class="red">閉めれば、鍵はかかる</span>」を押す</li></ul></li>
+<li><b>2章 ボタン</b> → 最後の選択で「<b>なにもしない</b>」</li>
+<li><b>探索2</b>（全部の場所で当たりを選ぶ）<ul><li>リビングの機械（行くだけ）</li><li>2階の廊下（雨宮）→「20時から先は、まだ、だれも見ていません」</li><li>リビングのテーブル（雨宮）→「打った時刻も、残っているんでしょうか」</li><li>離れ（霧生）→「しみの形を、見てもらえますか」</li><li>物置の前（月城）→「さっき、黒田さんは、ここで何を聞いていましたか」</li><li>ミナトの控室（月城）→「前の企画のページも、残っているみたいです」</li><li>氷室の控室（月城）→「この島に来た人の書類です。わたしのも、あります」</li><li>玄関（雨宮）→「中庭の砂は、雨の前は、白かったですよね」</li></ul></li>
+<li><b>討論2「やにかわの説を、崩させる」</b><ul><li>「<span class="red">撮影のときに、殺された</span>」を押す → 「配信の予約の記録」を渡す</li><li>「<span class="red">ミナトくんの指紋で予約した</span>」を押す</li><li>「<span class="red">落ちたときに、死んだ</span>」を押す</li><li>「<span class="red">そのあいだに上の部屋へ行った</span>」を押す</li><li>「<span class="red">ドッキリなんて、黒田くんが言ってるだけ</span>」を押す</li></ul></li>
+<li><b>エンディング</b>: 3人とも真の探偵なら、そのまま真エンド（TRUE END。ED の動画が流れる）</li>
+</ol></div>
+</details>
+
+<details>
+  <summary>探索1の当たり<small>3か所</small></summary>
+  <div class="body"><p class="lead">22:30〜。動ける回数は <b>4回</b>、行く場所は <b>3か所</b>（はずれても、あと 1回は行きなおせる）。○が当たりのヒント。</p>
+<div class="cards"><div class="card">
+  <div class="card-head"><span class="place">地下の廊下</span><span class="tag">地下</span><span class="tag">霧生がついてくる</span></div>
+  <ol class="choices"><li class="ok"><b>○</b>この扉の内がわも、見てみますか</li><li class=""><span>×</span>つきあたりの扉も、かんぬきだと思います</li><li class=""><span>×</span>ここは、冷えますね</li></ol>
+  <p class="get">手に入る: <b>地下のほかの扉</b>（霧生が持つ）</p>
+  <p class="use">使いみち: 討論1の論点2（霧生が気づく）</p>
+</div>
+<div class="card">
+  <div class="card-head"><span class="place">厨房</span><span class="tag">1階</span><span class="tag">氷室ひとり</span></div>
+  <p class="ans">選択肢なし。行けば、氷室の手もとに入る</p>
+  <p class="get">手に入る: <b>厨房のカメラの記録</b></p>
+  <p class="use">使いみち: 討論1の論点1（雨宮が気づく）</p>
+</div>
+<div class="card">
+  <div class="card-head"><span class="place">リビングの機械</span><span class="tag">1階</span><span class="tag">月城がついてくる</span></div>
+  <ol class="choices"><li class="ok"><b>○</b>この動画、どこから広まったか、おぼえていますか</li><li class=""><span>×</span>この子は、裏切っていません</li><li class=""><span>×</span>黒田さんは、むかしから、こういう人です</li></ol>
+  <p class="get">手に入る: <b>黒田の昔の切り抜き動画</b>（月城が持つ）</p>
+  <p class="use">使いみち: エンディングで月城が使う（月城が真の探偵になるのに必要）</p>
+</div></div></div>
+</details>
+
+<details>
+  <summary>討論1の正解<small>「密室の話を、崩させる」</small></summary>
+  <div class="body"><p class="lead">23時15分（やにかわが配信でまとめる）までに、2つの論点を崩させれば成功。</p>
+<div class="cards"><div class="card">
+  <div class="card-head"><span class="num">論点1</span><span class="place">やにかわ「ミナトくんを、地下の部屋に入れた」</span><span class="tag">雨宮が気づく</span></div>
+  <p class="ans">① 赤い言葉「<b class="red">ミナトくんを地下の部屋に入れた</b>」を押す<br>② 氷室の手持ちから「<b>厨房のカメラの記録</b>」を雨宮に渡す</p>
+  <p class="use">ほかの赤い言葉（「上の離れには、いなかった」「部屋にいなかったのは、ぼくと黒田くんだけ」）は、まちがい</p>
+</div>
+<div class="card">
+  <div class="card-head"><span class="num">論点2</span><span class="place">やにかわ「閉めれば、鍵はかかる」</span><span class="tag">霧生が気づく</span></div>
+  <p class="ans">赤い言葉「<b class="red">閉めれば、鍵はかかる</b>」を押す → 霧生が自分で気づく</p>
+<p class="need">霧生が「<b>地下のほかの扉</b>」を持っていること（探索1の「地下の廊下」で手に入る）。持っていないと、赤い言葉が出ず、1周したところで氷室が言ってしまう</p>
+  <p class="use">ほかの赤い言葉（「ほかにも道がある」「中からしか、かけられない」）は、まちがい</p>
+</div></div></div>
+</details>
+
+<details>
+  <summary>2章の選択<small>分かれ道</small></summary>
+  <div class="body">
+    <p class="ans">「<b>なにもしない</b>」→ 物語がつづく（確定 → ケーキの箱 → 探索2）</p>
+    <p class="use">「自供する」→ 狂人END（そこで終わり。タイトルにもどる）</p>
+  </div>
+</details>
+
+<details>
+  <summary>探索2の当たり<small>8か所</small></summary>
+  <div class="body"><p class="lead">23:30〜。動ける回数は <b>10回</b>、行く場所は <b>8か所</b>（はずれても、あと 2回は行きなおせる）。○が当たりのヒント。</p>
+<div class="cards"><div class="card">
+  <div class="card-head"><span class="place">リビングの機械</span><span class="tag">1階</span><span class="tag">氷室ひとり</span></div>
+  <p class="ans">選択肢なし。行けば、氷室の手もとに入る</p>
+  <p class="get">手に入る: <b>配信の予約の記録</b></p>
+  <p class="use">使いみち: 討論2の論点1（霧生が気づく）</p>
+</div>
+<div class="card">
+  <div class="card-head"><span class="place">2階の廊下</span><span class="tag">2階</span><span class="tag">雨宮がついてくる</span></div>
+  <ol class="choices"><li class="ok"><b>○</b>20時から先は、まだ、だれも見ていません</li><li class=""><span>×</span>黒田さんのドアは、20時52分まで開きません</li><li class=""><span>×</span>このカメラは、去年つけたものです</li></ol>
+  <p class="get">手に入る: <b>2階の廊下のカメラ（20時から）</b>（雨宮が持つ）</p>
+  <p class="use">使いみち: 討論2の論点2（雨宮が気づく）</p>
+</div>
+<div class="card">
+  <div class="card-head"><span class="place">リビングのテーブル</span><span class="tag">1階</span><span class="tag">雨宮がついてくる</span></div>
+  <ol class="choices"><li class="ok"><b>○</b>打った時刻も、残っているんでしょうか</li><li class=""><span>×</span>21時から21時40分まで、黒田さんはここにいました</li><li class=""><span>×</span>黒田さんは、スマホを4台も持ってきていたんですね</li></ol>
+  <p class="get">手に入る: <b>黒田の4台目のスマホ</b>（雨宮が持つ）</p>
+  <p class="use">使いみち: 討論2の論点4（雨宮が気づく）</p>
+</div>
+<div class="card">
+  <div class="card-head"><span class="place">離れ</span><span class="tag">1階</span><span class="tag">霧生がついてくる</span></div>
+  <ol class="choices"><li class=""><span>×</span>しみは、板の切れ目で、まっすぐ切れています</li><li class="ok"><b>○</b>しみの形を、見てもらえますか</li><li class=""><span>×</span>盾は、ミナトさんが自分で飾ったものです</li></ol>
+  <p class="get">手に入る: <b>離れの床の血のしみ</b>（霧生が持つ）</p>
+  <p class="use">使いみち: 討論2の論点3（霧生が気づく）</p>
+</div>
+<div class="card">
+  <div class="card-head"><span class="place">物置の前</span><span class="tag">1階</span><span class="tag">月城がついてくる</span></div>
+  <ol class="choices"><li class=""><span>×</span>黒田さんは、ミナトさんが起きたかを聞きました。犯人なら聞きません</li><li class=""><span>×</span>黒田さんは、朝まで、ここから出られません</li><li class="ok"><b>○</b>さっき、黒田さんは、ここで何を聞いていましたか</li></ol>
+  <p class="get">手に入る: <b>黒田「ミナトは。あいつ、起きたか」</b>（月城が持つ）</p>
+  <p class="use">使いみち: 討論2の論点5（月城が気づく）</p>
+</div>
+<div class="card">
+  <div class="card-head"><span class="place">ミナトの控室</span><span class="tag">2階</span><span class="tag">月城がついてくる</span></div>
+  <ol class="choices"><li class=""><span>×</span>3年前のページを、見てください</li><li class="ok"><b>○</b>前の企画のページも、残っているみたいです</li><li class=""><span>×</span>今夜の企画は、どこまで書いてあるんでしょう</li></ol>
+  <p class="get">手に入る: <b>ミナトの企画ノート</b>（月城が持つ）</p>
+  <p class="use">使いみち: エンディングで月城が使う（月城が真の探偵になるのに必要）</p>
+</div>
+<div class="card">
+  <div class="card-head"><span class="place">氷室の控室</span><span class="tag">2階</span><span class="tag">月城がついてくる</span></div>
+  <ol class="choices"><li class=""><span>×</span>やにかわさんの書類も、ありますよ</li><li class=""><span>×</span>わたしの書類の、家族の欄を見てください</li><li class="ok"><b>○</b>この島に来た人の書類です。わたしのも、あります</li></ol>
+  <p class="get">手に入る: <b>この島に来た人の応募書類</b>（月城が持つ）</p>
+  <p class="use">使いみち: エンディングで月城が使う（月城が真の探偵になるのに必要）</p>
+</div>
+<div class="card">
+  <div class="card-head"><span class="place">玄関</span><span class="tag">1階</span><span class="tag">雨宮がついてくる</span></div>
+  <ol class="choices"><li class=""><span>×</span>靴の溝に白い砂が残っているのは、2足だけです</li><li class=""><span>×</span>この靴箱は、館ができたときからあるそうです</li><li class="ok"><b>○</b>中庭の砂は、雨の前は、白かったですよね</li></ol>
+  <p class="get">手に入る: <b>全員の靴</b>（雨宮が持つ）</p>
+  <p class="use">使いみち: エンディングで雨宮が使う（雨宮が真の探偵になるのに必要）</p>
+</div></div></div>
+</details>
+
+<details>
+  <summary>討論2の正解<small>「やにかわの説を、崩させる」</small></summary>
+  <div class="body"><p class="lead">2時の「まとめの配信」までに、5つの論点を崩させれば成功。</p>
+<div class="cards"><div class="card">
+  <div class="card-head"><span class="num">論点1</span><span class="place">やにかわ「撮影のときに、殺された」</span><span class="tag">霧生が気づく</span></div>
+  <p class="ans">① 赤い言葉「<b class="red">撮影のときに、殺された</b>」を押す<br>② 氷室の手持ちから「<b>配信の予約の記録</b>」を霧生に渡す</p>
+  <p class="use">ほかの赤い言葉（「覆面の背丈は、黒田くんと同じ」「20時に部屋にもどった」）は、まちがい</p>
+</div>
+<div class="card">
+  <div class="card-head"><span class="num">論点2</span><span class="place">やにかわ「ミナトくんの指紋で、予約した」</span><span class="tag">雨宮が気づく</span></div>
+  <p class="ans">赤い言葉「<b class="red">ミナトくんの指紋で予約した</b>」を押す → 雨宮が自分で気づく</p>
+<p class="need">雨宮が「<b>2階の廊下のカメラ（20時から）</b>」を持っていること（探索2の「2階の廊下」で手に入る）。持っていないと、赤い言葉が出ず、1周したところで氷室が言ってしまう</p>
+  <p class="use">ほかの赤い言葉（「死んだ人の指紋でも、ひらく」「5分くらい、ずれる」）は、まちがい</p>
+</div>
+<div class="card">
+  <div class="card-head"><span class="num">論点3</span><span class="place">やにかわ「落ちたときに、死んだ」</span><span class="tag">霧生が気づく</span></div>
+  <p class="ans">赤い言葉「<b class="red">落ちたときに、死んだ</b>」を押す → 霧生が自分で気づく</p>
+<p class="need">霧生が「<b>離れの床の血のしみ</b>」を持っていること（探索2の「離れ」で手に入る）。持っていないと、赤い言葉が出ず、1周したところで氷室が言ってしまう</p>
+  <p class="use">ほかの赤い言葉（「死んだふりをする台本」「頭から落ちたら、ひとたまりもない」「盾も、いっしょに下に落ちていた」）は、まちがい</p>
+</div>
+<div class="card">
+  <div class="card-head"><span class="num">論点4</span><span class="place">やにかわ「そのあいだに、上の部屋へ行った」</span><span class="tag">雨宮が気づく</span></div>
+  <p class="ans">赤い言葉「<b class="red">そのあいだに上の部屋へ行った</b>」を押す → 雨宮が自分で気づく</p>
+<p class="need">雨宮が「<b>黒田の4台目のスマホ</b>」を持っていること（探索2の「リビングのテーブル」で手に入る）。持っていないと、赤い言葉が出ず、1周したところで氷室が言ってしまう</p>
+  <p class="use">ほかの赤い言葉（「赤い雨で消えた」「こっそり動くのが得意」）は、まちがい</p>
+</div>
+<div class="card">
+  <div class="card-head"><span class="num">論点5</span><span class="place">やにかわ「ドッキリなんて、黒田くんが言ってるだけ」</span><span class="tag">月城が気づく</span></div>
+  <p class="ans">赤い言葉「<b class="red">ドッキリなんて、黒田くんが言ってるだけ</b>」を押す → 月城が自分で気づく</p>
+<p class="need">月城が「<b>黒田「ミナトは。あいつ、起きたか」</b>」を持っていること（探索2の「物置の前」で手に入る）。持っていないと、赤い言葉が出ず、1周したところで氷室が言ってしまう</p>
+  <p class="use">ほかの赤い言葉（「上で殴る人と、ボタンで下ろす人」「組んでる人は、たいてい相手をかばう」）は、まちがい</p>
+</div></div></div>
+</details>
+
+<details>
+  <summary>エンディングの分かれかた<small>5つ</small></summary>
+  <div class="body">
+    <p class="lead">討論2のあと、<b>真の探偵</b>（自分の目で気づけた探偵）が何人いるかで決まります。</p>
+    <table>
+      <tr><th>真の探偵</th><th>エンディング</th></tr>
+      <tr><td>3人</td><td><b>TRUE END「三人の答え」</b>（途中で ED の動画が流れます）</td></tr>
+      <tr><td>1〜2人</td><td>「だれに、真実をまかせる？」で選んだ人のエンディング（<b>霧生の答え</b>／<b>雨宮の答え</b>／<b>月城の答え</b>）</td></tr>
+      <tr><td>0人・討論で時間切れ</td><td><b>BAD END「船」</b></td></tr>
+      <tr><td>2章で「自供する」</td><td><b>狂人END</b></td></tr>
+    </table>
+    <h3>真の探偵になる条件</h3>
+    <p class="lead">次の全部を満たした探偵が「真の探偵」です。どれか1つでも、氷室が言ってしまったり（まちがい3回・手がかりを持っていない）、手がかりを持っていなかったりすると、なれません。</p>
+    <div class="cards"><div class="card"><div class="card-head"><span class="place">霧生</span></div><ul class="checks"><li>討論1の論点2を、自分で気づく（「地下のほかの扉」を持たせておく）</li><li>討論2の論点1を、自分で気づく（氷室が正しいものを渡す）</li><li>討論2の論点3を、自分で気づく（「離れの床の血のしみ」を持たせておく）</li></ul></div>
+<div class="card"><div class="card-head"><span class="place">雨宮</span></div><ul class="checks"><li>討論1の論点1を、自分で気づく（氷室が正しいものを渡す）</li><li>討論2の論点2を、自分で気づく（「2階の廊下のカメラ（20時から）」を持たせておく）</li><li>討論2の論点4を、自分で気づく（「黒田の4台目のスマホ」を持たせておく）</li><li>「全員の靴」を持っている（探索2の「玄関」）</li></ul></div>
+<div class="card"><div class="card-head"><span class="place">月城</span></div><ul class="checks"><li>討論2の論点5を、自分で気づく（「黒田「ミナトは。あいつ、起きたか」」を持たせておく）</li><li>「黒田の昔の切り抜き動画」を持っている（探索1の「リビングの機械」）</li><li>「ミナトの企画ノート」を持っている（探索2の「ミナトの控室」）</li><li>「この島に来た人の応募書類」を持っている（探索2の「氷室の控室」）</li></ul></div></div>
+  </div>
+</details>
+
+<footer>β版のための非公開ページです（ゲームからはリンクしていません）。内容はゲームの決まりから自動で作っています。</footer>
+</div>
+</body>
+</html>
