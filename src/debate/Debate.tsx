@@ -294,6 +294,8 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
     if (id) setFaces((f) => (f[id] === face ? f : { ...f, [id]: face }));
   }, []);
   const chatBox = useRef<HTMLDivElement>(null);
+  /** アンケートの票の数（コメントが流れるたびに、少しずつふえる） */
+  const votes = useRef(21000 + Math.floor(Math.random() * 3000));
   const pushChat = useCallback((items: Chat[]) => setChat((c) => [...c, ...items].slice(-60)), []);
 
   const cur = queue[0];
@@ -422,6 +424,7 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
     const tick = () => {
       if (!alive) return;
       const n = Math.random() < 0.22 ? 2 + Math.floor(Math.random() * 2) : 1;
+      votes.current += 2 + Math.floor(Math.random() * 24);
       pushChat(Array.from({ length: n }, () => chatterOf(dsRef.current.op)));
       timer = window.setTimeout(tick, 220 + Math.random() * 520);
     };
@@ -600,12 +603,28 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
       {/* ================= 右はし: コメント（いつも出す。渡すものを選ぶ窓は、この上に出る） */}
       {showChat && (
         <aside className="dg-chat">
-          <div className="dg-meter">
-            <span>黒田が犯人</span>
-            <i>
-              <b style={{ width: `${shown.op.kuroda}%` }} />
-            </i>
-            <strong>{shown.op.kuroda}%</strong>
+          {/* 視聴者アンケート（YouTube のライブのアンケート風。12/21 本人「黒田が犯人とかをアンケート風に」）。
+              思う = 黒田派＋やにかわファン、まだわからない = わからない人＋証拠を出せという人、スタッフがあやしい = 氷室を見ている人 */}
+          <div className="dg-poll">
+            <div className="dg-poll-k">
+              <i />
+              アンケート
+            </div>
+            <b className="dg-poll-q">黒田が犯人だと思う？</b>
+            {(
+              [
+                ['思う', shown.op.kuroda + shown.op.fan, 'yes'],
+                ['まだわからない', shown.op.unsure + shown.op.evidence, 'mid'],
+                ['スタッフがあやしい', shown.op.himuro, 'sus'],
+              ] as const
+            ).map(([label, pct, k], _, all) => (
+              <div key={k} className={`dg-poll-o ${k}${pct === Math.max(...all.map((x) => x[1])) ? ' top' : ''}`}>
+                <i style={{ width: `${pct}%` }} />
+                <span>{label}</span>
+                <strong>{pct}%</strong>
+              </div>
+            ))}
+            <small className="dg-poll-n">{votes.current.toLocaleString()} 票</small>
           </div>
           <div className="dg-msgs" ref={chatBox}>
             {chat.map((c) =>

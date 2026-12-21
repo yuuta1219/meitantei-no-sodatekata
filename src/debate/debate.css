@@ -81,21 +81,30 @@ button:disabled { cursor: default; }
 
 /* ---- 右はし: コメント（背景は半透明。討論ターンのあいだは出さない） */
 /* コメント欄は、背景のすぐ上（いちばん下）。セリフ・会話の箱・カットインなどは、ぜんぶこの上（12/21 本人） */
-.dg-chat { position: absolute; right: 30px; top: 30px; bottom: 220px; z-index: 1; pointer-events: none; width: 340px; display: flex; flex-direction: column; background: linear-gradient(90deg, rgba(8, 6, 14, 0.1), rgba(8, 6, 14, 0.5)); border-left: 1px solid rgba(217, 181, 106, 0.18); backdrop-filter: blur(3px); animation: dg-in 0.4s ease-out; }
-.dg-meter { display: flex; align-items: center; gap: 8px; padding: 12px 14px 10px; font-size: 0.86rem; color: #d6d0e2; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
-.dg-meter i { flex: 1; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
-.dg-meter i b { display: block; height: 100%; background: var(--g-kuroda); transition: width 0.9s ease; }
-.dg-meter strong { font-variant-numeric: tabular-nums; color: #ffb3bf; }
-.dg-msgs { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 14px 12px; display: flex; flex-direction: column; gap: 6px; scrollbar-width: none; -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 50px); mask-image: linear-gradient(to bottom, transparent 0, #000 50px); }
-.dg-m { font-size: 1.02rem; line-height: 1.45; text-shadow: 0 1px 3px #000, 0 0 2px #000; animation: dg-in 0.25s ease-out; overflow-wrap: anywhere; }
-.dg-m b { margin-right: 8px; color: #b9b3c6; font-weight: 400; font-size: 0.86rem; }
+.dg-chat { position: absolute; right: 30px; top: 30px; bottom: 34px; z-index: 1; pointer-events: none; width: 270px; display: flex; flex-direction: column; background: linear-gradient(90deg, rgba(8, 6, 14, 0.1), rgba(8, 6, 14, 0.5)); border-left: 1px solid rgba(217, 181, 106, 0.18); backdrop-filter: blur(3px); animation: dg-in 0.4s ease-out; }
+/* 視聴者アンケート（YouTube のライブのアンケート風） */
+.dg-poll { flex: none; margin: 8px 8px 4px; padding: 9px 11px 8px; border-radius: 10px; background: rgba(24, 20, 34, 0.88); border: 1px solid rgba(255, 255, 255, 0.12); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4); }
+.dg-poll-k { display: flex; align-items: center; gap: 5px; font-size: 0.64rem; letter-spacing: 0.08em; color: #b9b3c6; }
+.dg-poll-k i { width: 12px; height: 10px; background: linear-gradient(90deg, #b9b3c6 0 3px, transparent 3px 4.5px, #b9b3c6 4.5px 7.5px, transparent 7.5px 9px, #b9b3c6 9px); -webkit-mask-image: linear-gradient(to top, #000 100%, #000); clip-path: polygon(0 40%, 25% 40%, 25% 100%, 0 100%, 0 40%, 37% 0, 62% 0, 62% 100%, 37% 100%, 37% 0, 75% 60%, 100% 60%, 100% 100%, 75% 100%); }
+.dg-poll-q { display: block; margin: 3px 0 6px; font-size: 0.82rem; color: #fff; }
+.dg-poll-o { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 4px; padding: 4px 8px; overflow: hidden; border-radius: 5px; background: rgba(255, 255, 255, 0.08); font-size: 0.74rem; color: #e6e0ee; }
+.dg-poll-o i { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(255, 255, 255, 0.16); transition: width 0.9s ease; }
+.dg-poll-o.yes i { background: rgba(224, 69, 94, 0.55); }
+.dg-poll-o.sus i { background: rgba(120, 160, 255, 0.4); }
+.dg-poll-o span, .dg-poll-o strong { position: relative; }
+.dg-poll-o strong { font-variant-numeric: tabular-nums; font-weight: 700; }
+.dg-poll-o.top { color: #fff; font-weight: 700; }
+.dg-poll-n { display: block; margin-top: 6px; font-size: 0.62rem; color: #9a93ad; font-variant-numeric: tabular-nums; }
+.dg-msgs { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 10px 10px; display: flex; flex-direction: column; gap: 4px; scrollbar-width: none; -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 50px); mask-image: linear-gradient(to bottom, transparent 0, #000 50px); }
+.dg-m { font-size: 0.8rem; line-height: 1.4; text-shadow: 0 1px 3px #000, 0 0 2px #000; animation: dg-in 0.25s ease-out; overflow-wrap: anywhere; }
+.dg-m b { margin-right: 6px; color: #b9b3c6; font-weight: 400; font-size: 0.68rem; }
 .dg-m.burst span { font-weight: 700; color: #fff; }
 /* スパチャ（金額で色の段がかわる。t1 青 → t7 赤） */
-.dg-sc { flex: none; overflow: hidden; border-radius: 6px; font-size: 0.95rem; line-height: 1.45; color: #fff; background: var(--sc2); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45); animation: dg-sc-in 0.35s cubic-bezier(0.2, 1.4, 0.4, 1); overflow-wrap: anywhere; }
-.dg-sc-head { display: flex; align-items: baseline; gap: 8px; padding: 5px 10px 4px; background: var(--sc1); }
-.dg-sc-head b { font-weight: 400; font-size: 0.82rem; opacity: 0.92; }
-.dg-sc-head strong { font-size: 1rem; letter-spacing: 0.02em; }
-.dg-sc > span { display: block; padding: 5px 10px 7px; font-weight: 700; }
+.dg-sc { flex: none; overflow: hidden; border-radius: 5px; font-size: 0.76rem; line-height: 1.4; color: #fff; background: var(--sc2); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45); animation: dg-sc-in 0.35s cubic-bezier(0.2, 1.4, 0.4, 1); overflow-wrap: anywhere; }
+.dg-sc-head { display: flex; align-items: baseline; gap: 6px; padding: 3px 8px 2px; background: var(--sc1); }
+.dg-sc-head b { font-weight: 400; font-size: 0.66rem; opacity: 0.92; }
+.dg-sc-head strong { font-size: 0.8rem; letter-spacing: 0.02em; }
+.dg-sc > span { display: block; padding: 3px 8px 5px; font-weight: 700; }
 .dg-sc.t1 { --sc1: #1565c0; --sc2: #1e88e5; }
 .dg-sc.t2 { --sc1: #00a4bf; --sc2: #00b8d4; }
 .dg-sc.t3 { --sc1: #00bfa5; --sc2: #1de9b6; color: #062a24; }
