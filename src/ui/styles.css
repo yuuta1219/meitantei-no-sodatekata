@@ -86,8 +86,7 @@ button:disabled { cursor: not-allowed; opacity: 0.4; }
    translate / scale は、別々の性質なので、同時にかけても打ち消しあわない */
 .ks-layered { overflow: hidden; }
 .ks-l { position: absolute; left: -2.5%; top: -2.5%; width: 105%; height: 105%; object-fit: cover; pointer-events: none; }
-.ks-l-bg { animation: ks-drift-bg 17s ease-in-out infinite alternate; }
-.ks-l-fg { transform-origin: 50% 100%; animation: ks-drift-fg 11s ease-in-out infinite alternate, ks-breathe 4.6s ease-in-out infinite; }
+/* 奥と手前を逆にただよわせる動きは、やめた（12/21 本人「地面を滑ってるみたい」）。奥と手前は止めたまま、手前の動きの名前（.ks-lay-*）のときだけ手前を動かす */
 @keyframes ks-drift-bg { from { translate: -0.7% 0.25%; } to { translate: 0.7% -0.25%; } }
 @keyframes ks-drift-fg { from { translate: 0.9% 0; } to { translate: -0.9% 0.15%; } }
 @keyframes ks-breathe { 0%, 100% { scale: 1; } 50% { scale: 1.009; } }
@@ -135,11 +134,69 @@ button:disabled { cursor: not-allowed; opacity: 0.4; }
 .ks-fx.ks-fx-clouds { background: radial-gradient(ellipse 30% 22% at 20% 40%, rgba(10, 8, 20, 0.32), transparent), radial-gradient(ellipse 26% 18% at 70% 60%, rgba(10, 8, 20, 0.26), transparent); background-size: 200% 100%; mix-blend-mode: multiply; animation: ks-clouds 40s linear infinite; }
 @keyframes ks-clouds { from { background-position: 0 0; } to { background-position: -200% 0; } }
 /* 画面のちらつき（モニター・テレビ） */
-.ks-fx.ks-fx-screen { left: calc(var(--x) - var(--w) / 2); top: calc(var(--y) - var(--h) / 2); right: auto; bottom: auto; width: var(--w); height: var(--h); background: rgba(180, 200, 255, 0.14); mix-blend-mode: screen; animation: ks-flicker 2.6s steps(1) infinite; }
+.ks-fx.ks-fx-screen { left: calc(var(--x) - var(--w) / 2); top: calc(var(--y) - var(--h) / 2); right: auto; bottom: auto; width: var(--w); height: var(--h); background: radial-gradient(closest-side, rgba(190, 210, 255, 0.24), rgba(190, 210, 255, 0.1) 65%, transparent); mix-blend-mode: screen; animation: ks-flicker 2.6s steps(1) infinite; }
 /* 遠くのいなずま: たまに、白く光る */
 .ks-fx.ks-fx-lightning { background: radial-gradient(ellipse 45% 35% at var(--x, 50%) var(--y, 30%), rgba(235, 235, 255, 0.55), transparent); mix-blend-mode: screen; opacity: 0; animation: ks-lightning 7s linear infinite; }
 @keyframes ks-lightning { 0%, 86%, 100% { opacity: 0; } 87% { opacity: 1; } 88% { opacity: 0.2; } 90% { opacity: 0.85; } 93% { opacity: 0; } }
 /* 海のきらめき（下半分に、明るいすじが横に流れる） */
+/* 木もれ日: やわらかい光のまだらが、ゆっくりゆれる */
+.ks-fx.ks-fx-dapple { left: calc(var(--x, 50%) - var(--w, 100%) / 2); top: calc(var(--y, 50%) - var(--h, 100%) / 2); right: auto; bottom: auto; width: var(--w, 100%); height: var(--h, 100%);
+  background-image: radial-gradient(ellipse 22px 14px, rgba(255, 244, 210, 0.55), transparent), radial-gradient(ellipse 34px 20px, rgba(255, 244, 210, 0.35), transparent);
+  background-size: 140px 90px, 200px 130px; background-position: 0 0, 60px 40px; mix-blend-mode: soft-light;
+  -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent); mask-image: radial-gradient(closest-side, #000 55%, transparent);
+  animation: ks-dapple 9s ease-in-out infinite alternate, ks-twinkle 2.8s ease-in-out infinite; }
+@keyframes ks-dapple { from { background-position: 0 0, 60px 40px; } to { background-position: 26px 10px, 30px 56px; } }
+/* きらっと光る点（鍵など）: ときどき、十字の光がひらく */
+.ks-fx.ks-fx-sparkle { left: calc(var(--x) - var(--w)); top: calc(var(--y) - var(--w)); right: auto; bottom: auto; width: calc(var(--w) * 2); height: calc(var(--w) * 2 * 1.5);
+  background: radial-gradient(closest-side, rgba(255, 250, 230, 0.95), rgba(255, 230, 180, 0.3) 30%, transparent 60%), linear-gradient(90deg, transparent 46%, rgba(255, 250, 230, 0.8) 50%, transparent 54%), linear-gradient(0deg, transparent 46%, rgba(255, 250, 230, 0.8) 50%, transparent 54%);
+  mix-blend-mode: screen; opacity: 0; animation: ks-sparkle 3.2s ease-in-out infinite; }
+@keyframes ks-sparkle { 0%, 55%, 100% { opacity: 0; scale: 0.4; } 70% { opacity: 1; scale: 1; rotate: 20deg; } 85% { opacity: 0; scale: 0.6; } }
+/* たちのぼる煙（タバコ）: うすい煙のかたまりが、ゆれながら上へのぼって消える */
+.ks-fx.ks-fx-smoke { left: calc(var(--x) - 3%); top: calc(var(--y) - 18%); right: auto; bottom: auto; width: 6%; height: 18%; }
+.ks-fx.ks-fx-smoke::before, .ks-fx.ks-fx-smoke::after { content: ''; position: absolute; left: 30%; bottom: 0; width: 40%; height: 26%; border-radius: 50%; background: radial-gradient(closest-side, rgba(230, 226, 240, 0.5), transparent); filter: blur(3px); animation: ks-smoke 4.2s ease-out infinite; }
+.ks-fx.ks-fx-smoke::after { animation-delay: 2.1s; }
+@keyframes ks-smoke { 0% { translate: 0 0; scale: 0.5; opacity: 0; } 15% { opacity: 0.85; } 50% { translate: 18% -160%; scale: 1.1; } 100% { translate: -24% -330%; scale: 1.8; opacity: 0; } }
+/* 降る雨: ななめの細いすじが、下へ流れつづける */
+.ks-fx.ks-fx-rain { background-image: repeating-linear-gradient(100deg, transparent 0 22px, rgba(200, 210, 235, 0.18) 22px 23px, transparent 23px 47px); background-size: 120px 260px; mix-blend-mode: screen; animation: ks-rainfx 0.55s linear infinite; }
+@keyframes ks-rainfx { from { background-position: 0 0; } to { background-position: -46px 260px; } }
+/* うかぶ（浮き輪など、水の上のもの）: 手前の2枚の絵が、ゆっくり上下する */
+.ks-lay-bob .ks-l-fg { transform-origin: 50% 100%; animation: ks-bob 3.4s ease-in-out infinite; }
+@keyframes ks-bob { 0%, 100% { translate: 0 0; rotate: 0deg; } 50% { translate: 0 -0.7%; rotate: -0.4deg; } }
+/* 部品の動き（いろいろ） */
+/* 手がふるえる（小さく、不規則に） */
+.ks-a-tremble { animation: ks-tremble 0.7s linear infinite; }
+@keyframes ks-tremble { 0%, 100% { translate: 0 0; } 15% { translate: 0.07% 0.05%; } 30% { translate: -0.05% 0.02%; } 50% { translate: 0.04% -0.04%; } 70% { translate: -0.06% 0.03%; } 85% { translate: 0.03% 0.05%; } }
+/* 体ぜんたいが、ときどき、ふるえる（頭をかかえる氷室） */
+.ks-a-shiver { animation: ks-shiver 3.6s ease-in-out infinite; }
+@keyframes ks-shiver { 0%, 55%, 100% { translate: 0 0; rotate: 0deg; } 62% { translate: 0.08% 0.12%; rotate: 0.15deg; } 68% { translate: -0.06% 0.18%; rotate: -0.1deg; } 74% { translate: 0.05% 0.1%; rotate: 0.1deg; } 82% { translate: 0 0.05%; rotate: 0deg; } }
+/* 指さす（ビシッ、ビシッ、と2回つきだして、しばらく止まる）。手首を軸に回す */
+.ks-a-jab { animation: ks-jab 2.4s ease-in-out infinite; }
+@keyframes ks-jab { 0%, 100% { rotate: 0deg; } 10% { rotate: -7deg; } 18% { rotate: 1deg; } 26% { rotate: -6deg; } 36% { rotate: 0deg; } }
+/* 両手を前に出して「ちがう、ちがう」（小さく左右にふる） */
+.ks-a-flail { animation: ks-flail 0.9s ease-in-out infinite alternate; }
+@keyframes ks-flail { from { rotate: -1.4deg; translate: -0.15% 0; } to { rotate: 1.4deg; translate: 0.15% 0; } }
+/* スマホを見せる腕: ひじを軸に、ゆっくり左右に */
+.ks-a-show { animation: ks-show 2.6s ease-in-out infinite alternate; }
+@keyframes ks-show { from { rotate: -2deg; } to { rotate: 1.5deg; } }
+/* 手をふる: ひじを軸に、大きめに左右 */
+.ks-a-wave { animation: ks-wave 0.55s ease-in-out infinite alternate; }
+@keyframes ks-wave { from { rotate: -8deg; } to { rotate: 8deg; } }
+/* キーボードを打つ: 指が細かく上下 */
+.ks-a-type { animation: ks-type 0.36s steps(2) infinite; }
+@keyframes ks-type { 0% { translate: 0 0; } 50% { translate: 0.05% 0.12%; } }
+/* 指でさす（えりもと）: 手首を軸に、ゆっくり、とん、とん */
+.ks-a-tap { animation: ks-tap 2.2s ease-in-out infinite; }
+@keyframes ks-tap { 0%, 50%, 100% { rotate: 0deg; } 60% { rotate: -3deg; } 70% { rotate: 0deg; } 80% { rotate: -3deg; } 90% { rotate: 0deg; } }
+/* カードを持つ手: ゆっくり少しかたむける */
+.ks-a-tilt { animation: ks-tilt 3.2s ease-in-out infinite alternate; }
+@keyframes ks-tilt { from { rotate: -1.5deg; } to { rotate: 1.5deg; } }
+/* スマホをしまう／取りだす手: 少し上下 */
+.ks-a-pull { animation: ks-pull 3s ease-in-out infinite; }
+@keyframes ks-pull { 0%, 100% { translate: 0 0; } 50% { translate: 0 -0.8%; } }
+/* ノートをめくろうとする手: ゆっくり少し持ちあげる */
+.ks-a-lift { animation: ks-lift 4s ease-in-out infinite; }
+@keyframes ks-lift { 0%, 100% { translate: 0 0; rotate: 0deg; } 50% { translate: -0.3% -0.4%; rotate: -1.2deg; } }
+
 /* 海のきらめき: 横長の小さな光のつぶが、ゆっくり横へ流れて、またたく（--x・--y・--w・--h の範囲だけ） */
 .ks-fx.ks-fx-glint { left: calc(var(--x, 50%) - var(--w, 100%) / 2); top: calc(var(--y, 80%) - var(--h, 30%) / 2); right: auto; bottom: auto; width: var(--w, 100%); height: var(--h, 30%);
   background-image: radial-gradient(ellipse 13px 1.6px, rgba(255, 232, 205, 0.95), transparent), radial-gradient(ellipse 8px 1.2px, rgba(255, 232, 205, 0.75), transparent);

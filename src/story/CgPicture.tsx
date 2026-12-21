@@ -3,10 +3,13 @@
  * 12/21 本人「一枚絵は Live2D みたいにレイヤー分けして、基本的に少し動くように」
  *            「cg-true-end なら髪の毛がゆれる、cg-carrot なら耳がぴこぴこして、フォークでニンジンを動かす動作を続ける感じ」
  *
+ * 12/21 本人「動くだけのやつ、違和感すごい。地面を滑ってるみたい。パーツを動かす方針に」→ 絵ぜんたいや人をまるごとすべらせる動きは使わない
+ *
  * 出し方は3とおり（上ほど優先）:
- *   1. 部品ごとに動かす（cgParts.ts の CG_PARTS）… public/story/<絵>.<部品>.webp（奥は .bg.jpg）を重ねて、部品ごとに動き（ゆれる・ぴこぴこ・行ったり来たり）をつける
- *   2. 奥と手前の2枚（layers.json）… 奥はただよい、手前は逆に少し動いて、息をする
- *   3. 1枚の絵
+ *   1. 部品ごとに動かす（cgParts.ts の CG_PARTS）… public/story/<絵>.<部品>.webp（部品を抜いた絵ぜんたいは .base.jpg、奥は .bg.jpg）を重ねて、
+ *      部品ごとに動き（指さす・手がふるえる・ぴこぴこ・行ったり来たり）をつける。髪は網の目で曲げて、風になびかせる（HairWind.tsx）
+ *   2. 奥と手前の2枚（layers.json）… 手前の雨が流れる・浮き輪が水にうく、だけ（scripts/layers.sh の MODE）
+ *   3. 1枚の絵（上に、ろうそく・ノイズ・煙などを重ねる）
  * 動きは src/ui/styles.css の .ks-a-*（部品）・.ks-scene-*（絵ぜんたい）・.ks-fx-*（光などの重ね）
  */
 import layers from './layers.json';
@@ -19,8 +22,12 @@ const HAIR: Record<string, HairDef> = { 'true-end': trueEndHair as HairDef };
 
 const LAYERS = layers as Record<string, string>;
 
-/** その絵が、どの出し方になるか */
-export const cgKind = (key: string): 'parts' | 'layers' | 'flat' => (CG_PARTS[key]?.parts ? 'parts' : LAYERS[key] !== undefined ? 'layers' : 'flat');
+/**
+ * その絵が、どの出し方になるか。
+ * 12/21 本人「動くだけのやつ、違和感すごい。地面を滑ってるみたい。パーツを動かす方針に」:
+ *   奥と手前を逆にただよわせる動き・人がまるごとふくらむ動きはやめた。奥と手前の2枚は、手前に動きの名前（rain など）があるときだけ使う
+ */
+export const cgKind = (key: string): 'parts' | 'layers' | 'flat' => (CG_PARTS[key]?.parts ? 'parts' : LAYERS[key] ? 'layers' : 'flat');
 /** 動くか（部品・レイヤー・重ねる動きのどれかがある） */
 export const cgMoves = (key: string): boolean => cgKind(key) !== 'flat' || !!CG_PARTS[key]?.fx?.length;
 
@@ -58,16 +65,25 @@ export function CgPicture({ base, k, mode = 'all', onError }: { base: string; k:
   if (kind === 'parts') {
     return (
       <div className={`ks-img ks-parts${scene}${still}`}>
-        {def!.parts!.map((p, i) => (
+        {def!.parts!.map((p, i) =>
+          p.bend ? (
+            <HairWind
+              key={p.id}
+              dir={`${base}${k}.`}
+              def={{ box: [0, 0, 1536, 1024], root: p.bend.root, parts: [{ n: p.id, d0: p.bend.d0, d1: p.bend.d1, amp: p.bend.amp, ph: p.bend.ph ?? 0 }] }}
+              still={mode === 'still'}
+            />
+          ) : (
           <img
             key={p.id}
             className={`ks-l ks-p${p.anim ? ` ks-a-${p.anim}` : ''}`}
             style={p.origin ? { transformOrigin: p.origin } : undefined}
-            src={`${base}${k}.${p.id}.${p.ext ?? (p.id === 'bg' ? 'jpg' : 'webp')}`}
+            src={`${base}${k}.${p.id}.${p.ext ?? (p.id === 'bg' || p.id === 'base' ? 'jpg' : 'webp')}`}
             alt=""
             onError={i === 0 ? onError : undefined}
           />
-        ))}
+          ),
+        )}
         {def!.hair && HAIR[def!.hair] && <HairWind dir={`${base}${k}-hair/`} def={HAIR[def!.hair]} still={mode === 'still'} />}
         <Effects fx={fx} />
       </div>

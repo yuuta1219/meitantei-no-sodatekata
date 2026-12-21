@@ -1,7 +1,8 @@
 #!/bin/zsh
 # 部品ごとに動かす一枚絵の部品（Codex が分けた PNG）を、紙芝居用にする。
 #   zsh scripts/parts.sh
-#   art/parts/<dir>-<name>.<部品>.png → public/story/<dir>/<name>.<部品>.webp（奥 bg は .bg.jpg。長辺1440）
+#   art/parts/<dir>-<name>.<部品>.png → public/story/<dir>/<name>.<部品>.webp（奥 bg と、部品を抜いた絵ぜんたい base は .jpg。長辺1440）
+#   使わなくなった部品は art/parts/old/ へ（ここは見ない）
 #   部品が透明でなく、マゼンタ（#ff00ff）の地なら、マゼンタをぬいて透明にする
 # どの部品をどう動かすかは src/story/cgParts.ts。回す軸を決めやすいように、部品が絵のどこにあるか（%）も出す
 set -u
@@ -12,8 +13,8 @@ for f in art/parts/*.*.png(N); do
   [[ $base == src-* ]] && continue
   dir=${base%%-*}; name=${base#*-}
   mkdir -p public/story/$dir
-  if [ $part = bg ]; then
-    sips -Z 1440 -s format jpeg -s formatOptions 84 $f --out public/story/$dir/$name.bg.jpg >/dev/null
+  if [ $part = bg ] || [ $part = base ]; then
+    sips -Z 1440 -s format jpeg -s formatOptions 84 $f --out public/story/$dir/$name.$part.jpg >/dev/null
   else
     src=$f
     if ! sips -g hasAlpha $f | grep -q "hasAlpha: yes"; then

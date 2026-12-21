@@ -26,6 +26,8 @@ const bend = (T: number, w: number, amp: number, ph: number) =>
 /** still = 動かさない（/cg/ の「止める」と、動きを減らす設定のとき） */
 export function HairWind({ dir, def, still = false }: { dir: string; def: HairDef; still?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  // def は呼ぶたびに作りなおされることがあるので、中身で見る（同じなら、作りなおさない）
+  const key = JSON.stringify(def);
   useEffect(() => {
     const c = ref.current;
     if (!c) return;
@@ -132,6 +134,7 @@ export function HairWind({ dir, def, still = false }: { dir: string; def: HairDe
       cancelAnimationFrame(raf);
       imgs.forEach((im) => (im.onload = null));
     };
-  }, [dir, def, still]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dir, key, still]);
   return <canvas ref={ref} className="ks-l ks-hairwind" width={1536} height={1024} />;
 }

@@ -5,20 +5,21 @@
 #   art/layers/<dir>-<name>-bg.png（奥。人物を消して、背景を描きたしたもの）→ public/story/<dir>/<name>.bg.jpg（長辺1440・画質84）
 #   art/layers/<dir>-<name>-fg.png（手前。人物などだけ、まわりは透明）    → public/story/<dir>/<name>.fg.webp（長辺1440）
 #   fg が透明でなく、マゼンタ（#ff00ff）の地なら、マゼンタをぬいて透明にする
-# 2枚そろった絵だけを layers.json に入れる（紙芝居は、それだけ重ねて動かす。ないものは、いままでどおり1枚の絵）
-# 動き方を変えたい絵は、下の MODE に書く（rain = 手前が雨。しずかに流れる）
+# 12/21 本人「動くだけのやつ、違和感すごい。地面を滑ってるみたい。パーツを動かす方針に」:
+#   奥と手前を逆にただよわせる動きはやめた。2枚に分けて使うのは、下の MODE に書いた絵だけ（rain = 手前の雨が流れる、bob = 手前の浮き輪が水にうく）。
+#   ほかの絵のレイヤー（art/layers）は、部品を分けるときの材料として残す（public には出さない）
+#   人や手を動かすときは、部品（scripts/parts.sh・src/story/cgParts.ts）にする
 set -u
 cd ${0:A:h}/..
 typeset -A MODE
-MODE=(c1/cg-red-rain rain)
+MODE=(c1/cg-red-rain rain c2/cg-photo-sea bob)
 json="{"
 sep=""
-for bg in art/layers/*-bg.png(N); do
-  base=${bg:t:r}; base=${base%-bg}          # 例: c1-cg-hit
-  fg=art/layers/$base-fg.png
-  [ -f $fg ] || { echo "手前がまだ: $base"; continue; }
-  dir=${base%%-*}; name=${base#*-}          # c1 / cg-hit
-  key=$dir/$name
+for key in ${(k)MODE}; do
+  dir=${key%%/*}; name=${key#*/}            # c1 / cg-red-rain
+  base=$dir-$name
+  bg=art/layers/$base-bg.png; fg=art/layers/$base-fg.png
+  [ -f $bg ] && [ -f $fg ] || { echo "レイヤーがまだ: $base"; continue; }
   mkdir -p public/story/$dir
   sips -Z 1440 -s format jpeg -s formatOptions 84 $bg --out public/story/$dir/$name.bg.jpg >/dev/null
   if sips -g hasAlpha $fg | grep -q "hasAlpha: yes"; then
@@ -33,6 +34,5 @@ for bg in art/layers/*-bg.png(N); do
   sep=","
   echo "できた: $key"
 done
-for fg in art/layers/*-fg.png(N); do base=${fg:t:r}; base=${base%-fg}; [ -f art/layers/$base-bg.png ] || echo "奥がまだ: $base"; done
 print -- "$json\n}" > src/story/layers.json
 echo "src/story/layers.json: $(grep -c '":' src/story/layers.json) 枚"
