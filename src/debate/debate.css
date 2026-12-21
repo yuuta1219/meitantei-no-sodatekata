@@ -80,7 +80,8 @@ button:disabled { cursor: default; }
 .dg-help:hover { border-color: var(--gold); color: #fff; }
 
 /* ---- 右はし: コメント（背景は半透明。討論ターンのあいだは出さない） */
-.dg-chat { position: absolute; right: 30px; top: 30px; bottom: 220px; z-index: 5; pointer-events: none; width: 340px; display: flex; flex-direction: column; background: linear-gradient(90deg, rgba(8, 6, 14, 0.1), rgba(8, 6, 14, 0.5)); border-left: 1px solid rgba(217, 181, 106, 0.18); backdrop-filter: blur(3px); animation: dg-in 0.4s ease-out; }
+/* コメント欄は、背景のすぐ上（いちばん下）。セリフ・会話の箱・カットインなどは、ぜんぶこの上（12/21 本人） */
+.dg-chat { position: absolute; right: 30px; top: 30px; bottom: 220px; z-index: 1; pointer-events: none; width: 340px; display: flex; flex-direction: column; background: linear-gradient(90deg, rgba(8, 6, 14, 0.1), rgba(8, 6, 14, 0.5)); border-left: 1px solid rgba(217, 181, 106, 0.18); backdrop-filter: blur(3px); animation: dg-in 0.4s ease-out; }
 .dg-meter { display: flex; align-items: center; gap: 8px; padding: 12px 14px 10px; font-size: 0.86rem; color: #d6d0e2; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
 .dg-meter i { flex: 1; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
 .dg-meter i b { display: block; height: 100%; background: var(--g-kuroda); transition: width 0.9s ease; }
