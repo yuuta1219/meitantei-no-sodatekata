@@ -193,9 +193,9 @@ button:disabled { cursor: not-allowed; opacity: 0.4; }
 /* スマホをしまう／取りだす手: 少し上下 */
 .ks-a-pull { animation: ks-pull 3s ease-in-out infinite; }
 @keyframes ks-pull { 0%, 100% { translate: 0 0; } 50% { translate: 0 -0.8%; } }
-/* ノートをめくろうとする手: ゆっくり少し持ちあげる */
-.ks-a-lift { animation: ks-lift 4s ease-in-out infinite; }
-@keyframes ks-lift { 0%, 100% { translate: 0 0; rotate: 0deg; } 50% { translate: -0.3% -0.4%; rotate: -1.2deg; } }
+/* ノートをめくろうとする手: 袖の出ているところを軸に、指をページのはしへ少し持ちあげては、もどす */
+.ks-a-page { animation: ks-page 4.2s ease-in-out infinite; }
+@keyframes ks-page { 0%, 30%, 100% { rotate: 0deg; } 50% { rotate: 1.6deg; } 62% { rotate: 1.2deg; } 78% { rotate: 0deg; } }
 
 /* 海のきらめき: 横長の小さな光のつぶが、ゆっくり横へ流れて、またたく（--x・--y・--w・--h の範囲だけ） */
 .ks-fx.ks-fx-glint { left: calc(var(--x, 50%) - var(--w, 100%) / 2); top: calc(var(--y, 80%) - var(--h, 30%) / 2); right: auto; bottom: auto; width: var(--w, 100%); height: var(--h, 30%);
