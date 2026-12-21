@@ -117,11 +117,13 @@ button:disabled { cursor: default; }
 /* ---- 流れる文字（討論のセリフ。人や前のセリフに重なってよい） */
 .dg-flow { position: absolute; inset: 0; z-index: 4; overflow: hidden; pointer-events: none; transition: opacity 0.5s; }
 .dg.still .dg-flow { opacity: 0.12; }
-/* 流れる文字。出るときだけ、ふわっと出て、そのあとは動かない（12/21 本人「移動する系の文字、画面幅によってめっちゃ動く。やめて」）。
+/* 流れる文字。ゆっくり少しだけ動く。動く幅は px で決めて、画面の横幅に左右されない
+   （12/21 本人「移動する系の文字、画面幅によってめっちゃ動く。それやめて」→ 一度止めたら「セリフが動かなくなった、バグ？」。動きは残して、幅を小さく決めた）。
    ひとつ前のセリフだけ、うすく残す（.old。本人「1個前までしか表示しなくていい、薄く」）。
-   アニメは出るときだけ（fill-mode: backwards）。終わったあとは、下の .fl-<出し方> の形（ななめ・たて書き）のまま止まる */
-.fl { position: absolute; max-width: 72%; pointer-events: none; animation-duration: 0.45s; animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1); animation-fill-mode: backwards; transition: opacity 0.35s ease; --c: #f6ecd0; --s: rgba(40, 20, 10, 0.95); }
+   動き（.fl-<出し方>）は transform だけ。出るときのふわっと（fl-in）は、べつのアニメ（backwards）なので、.old のうすさが効く */
+.fl { position: absolute; max-width: 72%; pointer-events: none; animation-duration: var(--d), 0.45s; animation-timing-function: cubic-bezier(0.25, 0.6, 0.35, 1), ease-out; animation-fill-mode: both, backwards; transition: opacity 0.35s ease; --c: #f6ecd0; --s: rgba(40, 20, 10, 0.95); }
 .fl.old { opacity: 0.26; }
+@keyframes fl-in { from { opacity: 0; filter: blur(5px); } to { opacity: 1; filter: blur(0); } }
 .fl.who-yanikawa { --c: #fff1d6; --s: #4a2a12; }
 .fl.who-kiryu { --c: #e3d6ff; --s: #2a1846; }
 .fl.who-kamishiro { --c: #e2f8b4; --s: #26340c; }
@@ -132,18 +134,23 @@ button:disabled { cursor: default; }
 .fl-red:hover { color: #fff; background: rgba(224, 30, 70, 0.75); }
 @keyframes fl-redglow { 50% { text-shadow: 2px 0 0 #3a0010, -2px 0 0 #3a0010, 0 2px 0 #3a0010, 0 -2px 0 #3a0010, 0 0 30px rgba(255, 40, 80, 1); } }
 /* 出かたいろいろ */
-.fl-drift-l { transform: skewX(-8deg); animation-name: fl-in; }
-.fl-drift-r { transform: skewX(8deg); animation-name: fl-in; }
-@keyframes fl-in { from { opacity: 0; filter: blur(5px); } to { opacity: 1; filter: blur(0); } }
-.fl-vert { writing-mode: vertical-rl; max-height: 70vh; max-width: none; animation-name: fl-in; }
+.fl-drift-l { animation-name: fl-drift-l, fl-in; }
+@keyframes fl-drift-l { from { transform: translateX(60px) skewX(-8deg); } to { transform: translateX(-50px) skewX(-8deg); } }
+.fl-drift-r { animation-name: fl-drift-r, fl-in; }
+@keyframes fl-drift-r { from { transform: translateX(-60px) skewX(8deg); } to { transform: translateX(50px) skewX(8deg); } }
+.fl-vert { writing-mode: vertical-rl; max-height: 70vh; max-width: none; animation-name: fl-vert, fl-in; }
 .fl-vert .fl-who { margin: 0 0 0 6px; padding: 10px 1px; letter-spacing: 0.3em; }
 .fl-vert .fl-text { font-size: 2.9rem; }
-.fl-zoom { transform-origin: left top; animation-name: fl-zoom; }
-@keyframes fl-zoom { from { opacity: 0; transform: scale(1.35); filter: blur(5px); } to { opacity: 1; transform: scale(1); filter: blur(0); } }
-.fl-tilt-l { transform: rotate(-7deg); animation-name: fl-in; }
-.fl-tilt-r { transform: rotate(6deg); animation-name: fl-in; }
-.fl-spread { animation-name: fl-in; }
-.fl-spread .fl-text { animation: fl-spread-ls 0.6s cubic-bezier(0.2, 0.7, 0.3, 1) backwards; }
+@keyframes fl-vert { from { transform: translateY(-24px); } to { transform: translateY(40px); } }
+.fl-zoom { transform-origin: left top; animation-name: fl-zoom, fl-in; }
+@keyframes fl-zoom { 0% { transform: scale(1.3); } 12% { transform: scale(1.04); } 100% { transform: scale(0.97); } }
+.fl-tilt-l { animation-name: fl-tilt-l, fl-in; }
+@keyframes fl-tilt-l { from { transform: rotate(-7deg) translate(50px, 20px); } to { transform: rotate(-7deg) translate(-40px, 0); } }
+.fl-tilt-r { animation-name: fl-tilt-r, fl-in; }
+@keyframes fl-tilt-r { from { transform: rotate(6deg) translate(-50px, 0); } to { transform: rotate(6deg) translate(40px, 12px); } }
+.fl-spread { animation-name: fl-still, fl-in; }
+@keyframes fl-still { from { transform: none; } to { transform: none; } }
+.fl-spread .fl-text { animation: fl-spread-ls 0.8s cubic-bezier(0.2, 0.7, 0.3, 1) backwards; }
 @keyframes fl-spread-ls { from { letter-spacing: 0.9em; } to { letter-spacing: 0.04em; } }
 
 /* ---- 赤い糸が出ているあいだ、画面を暗くして赤を光らせる（残したセリフより下） */
