@@ -10,7 +10,7 @@
  * - 正しく気づいたら、推理する人のカットイン
  * - 氷室がアイテムを渡すのは、氷室の論点（いまは論点1）だけ。そのときだけ、右に手持ちが出る。ほかの論点は、探偵が持っているアイテムで自分で気づく
  *
- * 声は public/voice（scripts/debate-lines.ts → story/debate.txt → scripts/voice.mts）。声があるセリフは、声が終わるまで待って進む。BGM は public/bgm/debate-temp.mp3（仮）。
+ * 声は public/voice（scripts/debate-lines.ts → story/debate.txt → scripts/voice.mts）。声があるセリフは、声が終わるまで待って進む。BGM は討論1 = debate-1、討論2 = debate-2（src/story/bgm.ts）。
  * 決まりは rounds.ts。試すときは ?lack=E3 のように書くと「討論の前に、そのアイテムを渡せていなかった」にできる。
  * 開発用: window.__debate（state / click / give / retry / flush / start）
  */
@@ -25,6 +25,7 @@ import { FACES, faceOf } from './faces';
 import RedThreads, { type Target, type ThreadMode } from './RedThreads';
 import { voiceKey } from '../story/voiceKey';
 import { playSfx as playSfxAt } from '../story/script';
+import { playBgm } from '../story/bgm';
 import voiceList from '../story/voices.json';
 import './debate.css';
 
@@ -71,7 +72,7 @@ function chatterOf(op: Op): Chat {
 
 // ---------------------------------------------------------------- 声と BGM（12/21 本人: 「このデモ用に、音声を全部作っていい」「BGM は prompt-magic の ep2-battle-2 を、いったん仮で」）
 const VOICES = new Set<string>(voiceList as string[]);
-const audio = window as unknown as { __debateVoice?: HTMLAudioElement | null; __debateBgm?: HTMLAudioElement | null };
+const audio = window as unknown as { __debateVoice?: HTMLAudioElement | null };
 /** セリフの声を鳴らす（前の声は止める）。声が無ければ null */
 function playVoice(who: string, text: string): HTMLAudioElement | null {
   audio.__debateVoice?.pause();
@@ -88,15 +89,6 @@ const stopVoice = () => {
   audio.__debateVoice?.pause();
   audio.__debateVoice = null;
 };
-/** BGM（いったん仮）。開発中のホットリロードで2つ鳴らないように、鳴っているものは window に持たせて止める */
-function playBgm() {
-  audio.__debateBgm?.pause();
-  const b = new Audio(A('bgm/debate-temp.mp3'));
-  b.loop = true;
-  b.volume = 0.2;
-  void b.play().catch(() => undefined);
-  audio.__debateBgm = b;
-}
 /**
  * 1行ぶんの待ち。声があれば、声が終わるまで（＋少し）待つ。短い行でも minMs は待つ。
  * もどり値で止める（行がとばされたとき）
@@ -453,13 +445,13 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
     setFaces({});
     setStarted(true);
     setHelp(false);
-    playBgm();
+    playBgm(debate === 'd1' ? 'debate-1' : 'debate-2', A(''));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debate]);
   useEffect(
     () => () => {
       stopVoice();
-      audio.__debateBgm?.pause();
+      // BGM は止めない（次の画面が、自分の曲に切りかえる）
     },
     [],
   );

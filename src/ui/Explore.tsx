@@ -15,6 +15,7 @@ import { EXPLORE_NAME, EXPLORE_TIME, ITEM_NAME, MOVES, canGo, finished, left, mi
 import { exploreScene } from '../story';
 import { Kamishibai } from '../story/Kamishibai';
 import { playSfx } from '../story/script';
+import { playBgm } from '../story/bgm';
 import { EdgeBlur, GameFrame, Panel } from './Frame';
 
 const PUB = '../';
@@ -60,6 +61,9 @@ export function Explore({ x, onEnd }: { x: ExploreId; onEnd: (s: ExploreState) =
       floor: (f: Floor) => setFloor(f),
     };
   }, [st, spots, onEnd]);
+
+  // 地図の曲（入りの紙芝居から続いている。場所ごとの紙芝居でも、そのまま流す）
+  useEffect(() => playBgm('explore'), []);
 
   // 地図にもどったら、さっき行ったところに、はんこ（○×）を押す音。はんこの動き（styles.css の xp-stamp。0.3秒待って0.5秒）の、紙につくところで鳴らす
   useEffect(() => {

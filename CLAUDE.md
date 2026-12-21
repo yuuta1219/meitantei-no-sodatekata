@@ -51,6 +51,7 @@ PROMPT MAGIC（声で唱える魔法バトル）を作ったときのやり方�
 - 台本は**テキストファイル**にして、ゲームはそれを読む（`scripts/lib/story.mts` の parseScript をそのまま使える）
 - 紙芝居の立ち絵の差分: セリフごとの表 `src/story/storyFaces.ts`（だれの・どのセリフで・どの差分か）。ページの中で、その人がいちばん最近言ったセリフの差分を出す（`src/story/script.ts` の `stageAt`）。絵は `public/sprite/<id>-<face>.webp`、絵がある差分の一覧は `src/debate/faces.ts` の `SPRITE_FACES`
 - 声は `voiceKey(話す人, セリフ)` の名前で `public/voice/` から鳴らす。`src/story/voices.json` にある key だけ鳴らす
+- BGM は `public/bgm/<名前>.mp3`（12/21 本人が Suno で作った18曲。loudnorm I=-18・160k）。鳴らすのは `src/story/bgm.ts` の `playBgm`（同じ曲なら続ける・ちがう曲なら0.8秒で重ねて切りかえる・音量は `BGM_VOLUME` 0.2・紙芝居のスピーカーで止まる）。紙芝居のどのページから何を流すかは `src/story/bgmCues.ts`（場面ごとに最初の曲と、背景・一枚絵・色・文で切りかえる合図。App.tsx が `<Kamishibai bgm="…">` で場面の名前をわたす）。タイトル・探索の地図・討論（debate-1／debate-2。始めたときから）・「だれに、まかせる？」（choice）はそれぞれの画面で、ED の動画では止める、タイトル回収は前の曲のまま。まだ無い曲（titledrop・live-stream・bad-end・ship-end）は `FALLBACK` の曲で代わりに鳴る。answer と true-confession は同じ曲（本人）。曲が来たら `HAVE` に足す。合図が全部見つかるか・ファイルがそろっているかは `tests/bgm.test.ts`
 - 効果音は `public/sfx/`（12/21 に効果音ラボの音へ差しかえ。どの音をどこから取って、どう切ったかは `templates/sfx-sources.md`。ゲームに入れるのは OK・クレジット任意・再配布と AI の学習は禁止）。台本の【効果音】の言葉→音は `src/story/script.ts` の `sfxFor`、鳴らすのは同じファイルの `playSfx`、音量は `SFX_VOLUME` ひとつ。討論（糸・ほどける・カットイン・説がくずれる・まちがい）、探索の○×のはんこ、タイトル回収でも鳴る。全部の【効果音】に音があるかは `tests/sfx.test.ts`
 - 画面: ワールドマップ（話を選ぶ）→ すごろくマップ（チャプターを選ぶ）→ 紙芝居 → 戦闘 → 紙芝居。最後の話の最後のマスはエンドロール
 - 進み具合は localStorage。Safari は7日開かないと消えることがある（引き継ぎコードを用意するとよい）

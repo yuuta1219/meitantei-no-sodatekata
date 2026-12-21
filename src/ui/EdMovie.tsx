@@ -7,6 +7,7 @@
  * - 動画が読めないときは、とばして次へ（止まったままにしない）
  */
 import { useEffect, useRef, useState } from 'react';
+import { stopBgm } from '../story/bgm';
 
 const SRC = '../ed/meitantei-ed.mp4';
 const POSTER = '../story/end/cg-true-end.jpg';
@@ -25,6 +26,7 @@ export function EdMovie({ onDone }: { onDone: () => void }) {
   };
 
   useEffect(() => {
+    stopBgm(); // ED の動画には歌が入っているので、紙芝居の曲は止める
     ref.current?.play().catch(() => setBlocked(true));
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && finish();
     window.addEventListener('keydown', onKey);

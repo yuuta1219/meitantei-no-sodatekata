@@ -33,6 +33,7 @@ import { Hub } from './Hub';
 import { Investigate } from './Investigate';
 import { TitleDrop, TitleText } from './TitleDrop';
 import { EdMovie } from './EdMovie';
+import { playBgm } from '../story/bgm';
 
 
 type Screen = 'title' | 'prologue' | 'chapter1' | 'titledrop' | 'cafe' | 'x1in' | 'x1' | 'd1' | 'x2in' | 'x2' | 'd2' | 'truth' | 'hub' | 'midpoint' | 'madend' | 'aftermid' | 'ending2' | 'ed' | 'trueend' | 'howto' | 'night' | 'turn' | 'ending';
@@ -133,6 +134,12 @@ export function App() {
   /** 「つづきから」で始められるところ */
   const [resume, setResume] = useState<Resume | null>(loadResume);
 
+  // 紙芝居・探索・討論・ED 以外の画面の BGM（紙芝居の曲は src/story/bgmCues.ts。タイトル回収は、前の曲をそのまま続ける）
+  useEffect(() => {
+    if (screen === 'title') playBgm('title');
+    else if (screen === 'truth') playBgm('choice');
+  }, [screen]);
+
   // 章の頭に来たら、そこまでの結果を残す（前の流れ＝リビングの画面から来たときは残さない）
   useEffect(() => {
     if (!CHECKPOINT[screen] || raise.turn > 0) return;
@@ -208,12 +215,12 @@ export function App() {
     };
   }, [game]);
 
-  if (screen === 'prologue') return <Kamishibai key="prologue" pages={PROLOGUE} onDone={() => setScreen(CHAPTER1.length ? 'chapter1' : 'titledrop')} />;
-  if (screen === 'chapter1') return <Kamishibai key="chapter1" pages={CHAPTER1} onDone={() => setScreen('titledrop')} />;
+  if (screen === 'prologue') return <Kamishibai key="prologue" bgm="prologue" pages={PROLOGUE} onDone={() => setScreen(CHAPTER1.length ? 'chapter1' : 'titledrop')} />;
+  if (screen === 'chapter1') return <Kamishibai key="chapter1" bgm="chapter1" pages={CHAPTER1} onDone={() => setScreen('titledrop')} />;
   if (screen === 'titledrop') return <TitleDrop onDone={() => setScreen(CAFE.length ? 'cafe' : 'x1in')} />;
-  if (screen === 'cafe') return <Kamishibai key="cafe" pages={CAFE} onDone={() => setScreen('x1in')} />;
+  if (screen === 'cafe') return <Kamishibai key="cafe" bgm="cafe" pages={CAFE} onDone={() => setScreen('x1in')} />;
   // ---- 法廷パロ: 探索1 → 討論1
-  if (screen === 'x1in') return <Kamishibai key="x1in" pages={exploreScene('探索1 入り')} onDone={() => setScreen('x1')} />;
+  if (screen === 'x1in') return <Kamishibai key="x1in" bgm="x1in" pages={exploreScene('探索1 入り')} onDone={() => setScreen('x1')} />;
   if (screen === 'x1')
     return (
       <Explore
@@ -240,7 +247,7 @@ export function App() {
       />
     );
   // ---- 法廷パロ: 探索2 → 討論2 → エンディング
-  if (screen === 'x2in') return <Kamishibai key="x2in" pages={exploreScene('探索2 入り')} onDone={() => setScreen('x2')} />;
+  if (screen === 'x2in') return <Kamishibai key="x2in" bgm="x2in" pages={exploreScene('探索2 入り')} onDone={() => setScreen('x2')} />;
   if (screen === 'x2')
     return (
       <Explore
@@ -289,12 +296,13 @@ export function App() {
   if (screen === 'hub') return <Hub log={raise.mid ? [...HUB_LOG, { name: '2章（つづき）', pages: [...MIDPOINT, ...AFTER_MID] }] : HUB_LOG} raise={raise} setRaise={setRaise} onMidpoint={() => setScreen('midpoint')} onEnding={finishRaise} />;
   // ミッドポイントの話。最後に、選択肢「自供する／なにもしない」が、画面のまん中に出る（12/7 本人）
   // 法廷パロ: 討論1のあと。ボタンの頭とページ22は、直す案（story/court-fix.txt）で差しかえてある。前の流れ（リビングの画面から来たとき）は MIDPOINT
-  if (screen === 'midpoint') return <Kamishibai key="midpoint" pages={raise.turn > 0 ? MIDPOINT : COURT_MIDPOINT} onDone={() => setScreen('aftermid')} onChoice={(c) => setScreen(c === '自供する' ? 'madend' : 'aftermid')} />;
+  if (screen === 'midpoint') return <Kamishibai key="midpoint" bgm="midpoint" pages={raise.turn > 0 ? MIDPOINT : COURT_MIDPOINT} onDone={() => setScreen('aftermid')} onChoice={(c) => setScreen(c === '自供する' ? 'madend' : 'aftermid')} />;
   // 自供する → 狂人END → タイトルへ
   if (screen === 'madend')
     return (
       <Kamishibai
         key="madend"
+        bgm="madend"
         pages={MAD_END}
         onDone={() => {
           clearResume();
@@ -307,6 +315,7 @@ export function App() {
     return (
       <Kamishibai
         key="aftermid"
+        bgm="aftermid"
         pages={raise.turn > 0 ? AFTER_MID : COURT_AFTER_MID}
         onDone={() => {
           // 前の流れ（リビングの画面から来たとき）は、リビングの後半戦へ。法廷パロは、探索2へ
@@ -337,6 +346,7 @@ export function App() {
     return (
       <Kamishibai
         key="e2true"
+        bgm="ending:true"
         pages={NEW_ENDINGS.true.slice(edPreview ? Math.max(0, TRUE_ED_AT - ED_LEAD) : 0, TRUE_ED_AT)}
         onDone={() => {
           setEdPreview(false);
@@ -344,9 +354,9 @@ export function App() {
         }}
       />
     );
-  if (screen === 'ending2') return <Kamishibai key={`e2${end}`} pages={NEW_ENDINGS[end]} onDone={() => setScreen('title')} />;
+  if (screen === 'ending2') return <Kamishibai key={`e2${end}`} bgm={`ending:${end}`} pages={NEW_ENDINGS[end]} onDone={() => setScreen('title')} />;
   if (screen === 'ed') return <EdMovie onDone={() => setScreen(TRUE_ED_AT < NEW_ENDINGS.true.length ? 'trueend' : 'title')} />;
-  if (screen === 'trueend') return <Kamishibai key="e2true-last" pages={NEW_ENDINGS.true.slice(TRUE_ED_AT)} onDone={() => setScreen('title')} />;
+  if (screen === 'trueend') return <Kamishibai key="e2true-last" bgm="trueend" pages={NEW_ENDINGS.true.slice(TRUE_ED_AT)} onDone={() => setScreen('title')} />;
   if (screen === 'ending') return <Kamishibai key={`e${end}`} pages={ENDINGS[ENDING_CHAPTER[end] - 1]} onDone={() => setScreen('title')} />;
 
   return (

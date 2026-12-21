@@ -13,6 +13,8 @@ import { SFX_VOLUME, pageSfx, sfxFor, splitComments, spriteIdsOf, stageAt, type 
 import { voiceKey } from './voiceKey';
 import voiceList from './voices.json';
 import { VOICE_CREDIT } from './credit';
+import { playBgm, setBgmSound, stopBgm } from './bgm';
+import { BGM_PLAN, bgmAt } from './bgmCues';
 import { BaseEmblem, EdgeBlur, GameFrame, IconLog, IconSkip, IconSound, LogLine, Panel } from '../ui/Frame';
 
 /** 作ってある声（scripts/voice.mts が書く一覧）。無いセリフは鳴らさない */
@@ -55,9 +57,17 @@ const laneFree: number[] = Array(LANES).fill(0);
 
 /**
  * onChoice: 選択肢（【選択】の行）のあるページで、えらんだときに呼ぶ。渡さなければ、えらんだら onDone
+ * bgm: どの曲の流れにするか（bgmCues.ts の BGM_PLAN の名前）。渡さなければ、いま鳴っている曲をそのまま続ける（探索の場所ごとの紙芝居など）
  */
-export function Kamishibai({ pages, onDone, onChoice }: { pages: StoryPage[]; onDone: () => void; onChoice?: (choice: string) => void }) {
+export function Kamishibai({ pages, onDone, onChoice, bgm }: { pages: StoryPage[]; onDone: () => void; onChoice?: (choice: string) => void; bgm?: string }) {
   const [pageIdx, setPageIdx] = useState(0);
+  // ---- BGM（ページをめくるたびに、そのページの曲にする。同じ曲なら、そのまま続く）
+  useEffect(() => {
+    if (!bgm) return;
+    const t = bgmAt(BGM_PLAN[bgm], pages, pageIdx);
+    if (t === 'none') stopBgm();
+    else if (t) playBgm(t);
+  }, [bgm, pages, pageIdx]);
   const [lineIdx, setLineIdx] = useState(0);
   const [typed, setTyped] = useState(0);
   const [brokenImg, setBrokenImg] = useState<Record<string, boolean>>({});
@@ -119,6 +129,7 @@ export function Kamishibai({ pages, onDone, onChoice }: { pages: StoryPage[]; on
     } catch {
       /* 保存できなくてもよい */
     }
+    setBgmSound(next);
   };
 
   // 1文字ずつ出す
