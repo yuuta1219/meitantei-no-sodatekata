@@ -96,7 +96,8 @@ function waitLine(who: string, text: string, minMs: number, done: () => void): (
   if (!a) voiceOk = true;
   else {
     a.onended = () => window.setTimeout(() => ((voiceOk = true), finish()), 350);
-    a.onerror = () => ((voiceOk = true), finish());
+    // 声のファイルがまだ無い（ElevenLabs をまだ作っていない など）ときは、文の長さのぶんだけ待つ（すぐ次へ流れないように）
+    a.onerror = () => window.setTimeout(() => ((voiceOk = true), finish()), 600 + [...text].length * 110);
   }
   const t = window.setTimeout(() => ((minOk = true), finish()), minMs);
   const safety = window.setTimeout(() => ((minOk = voiceOk = true), finish()), 16000);
