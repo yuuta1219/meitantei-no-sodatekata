@@ -185,6 +185,7 @@ export function faceOf(who: string, text: string, opt: { kind?: string; red?: bo
   const hit = FACE_TABLE[who]?.[text];
   if (hit) return hit;
   if (who === '氷室' && opt.kind === 'inner') return 'think';
+  if (who === '氷室' && opt.kind === 'lost') return 'tense';
   if (who === 'やにかわ') {
     if (text.startsWith('ふう') || text.startsWith('……ふう')) return 'sigh';
     if (opt.red) return 'point';

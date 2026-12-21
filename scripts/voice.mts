@@ -78,6 +78,8 @@ for (const [key, { who, text, file }] of want) {
   }
   // SKIP_ELEVEN=1 のときは、ElevenLabs のセリフを作らずに先へ進む（VOICEVOX のぶんだけ先に作りたいとき）
   if (el && process.env.SKIP_ELEVEN) continue;
+  // ONLY=文の一部 のときは、その文をふくむセリフだけ作る（返事待ちのセリフを作らずに、決めた行だけ作りたいとき）
+  if (process.env.ONLY && !text.includes(process.env.ONLY)) continue;
   if (el) {
     const src = join(OUT, `${key}.src.mp3`);
     writeFileSync(src, await eleven(el, who, elText));

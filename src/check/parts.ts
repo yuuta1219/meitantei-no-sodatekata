@@ -6,7 +6,7 @@
 import { CARDS, LOSE_TIME, NAME, WIN_BASE, WIN_LED, WIN_OWN, type Line } from '../debate/data';
 import { FACE_LABEL, faceOf } from '../debate/faces';
 import { D1_END } from '../debate/debate1';
-import { DEBATES, DECOY, MAX_MISS, RETRY_TEXT, YANI_WIN, clickRed, give, newGame, type DebateId, type GState, type Stmt } from '../debate/rounds';
+import { DEBATES, DECOY, LOST_OPEN, MAX_MISS, RETRY_TEXT, YANI_WIN, clickRed, give, lapEnd, newGame, type DebateId, type GState, type Stmt } from '../debate/rounds';
 import { voiceKey } from '../story/voiceKey';
 import voiceList from '../story/voices.json';
 
@@ -102,7 +102,7 @@ function debateSection(id: DebateId): TextSection {
       out.push(...lines(before(g.lines, next)));
       st = g;
     } else {
-      out = [fx(`（${prep}で、${NAME[r.by]}が「${CARDS[r.answers[0]].title}」を手に入れていれば、押しただけで気づく。いなければ、何も起きない）`), ...lines(before(st.lines, next))];
+      out = [fx(`（${prep}で、${NAME[r.by]}が「${CARDS[r.answers[0]].title}」を手に入れていれば、押しただけで気づく。いなければ、下の「渡せていない」の流れ）`), ...lines(before(st.lines, next))];
     }
     pages.push({ label: `${t} 正解`, note: r.mode === 'himuro' ? '氷室の論点: 正しい言葉 → 氷室のヒント → 探偵が詰まる → 渡す' : '探偵の論点: 正しい言葉を押すだけ', lines: out });
 
@@ -112,6 +112,17 @@ function debateSection(id: DebateId): TextSection {
     for (let k = 0; k < MAX_MISS; k++) ({ s: m, lines: ml } = clickRed(m, decoyOf(i)));
     const from = ml.findIndex((l) => l.kind === 'sys');
     pages.push({ label: `${t} 3回まちがえた`, note: '氷室が自分で言ってしまって、次の論点へ', lines: lines(before(ml.slice(Math.max(0, from)), next)) });
+
+    // 探索で渡せていない（12/21 本人: はじめに特別な演出 → 赤い言葉なしで1周 → 氷室が言ってしまう）
+    if (r.mode === 'held') {
+      const ls: GState = structuredClone(s);
+      ls.held = { ...ls.held, [r.by]: ls.held[r.by].filter((x) => !r.answers.includes(x)) };
+      pages.push({
+        label: `${t} 渡せていない`,
+        note: `${prep}で、${NAME[r.by]}が「${CARDS[r.answers[0]].title}」を手に入れていないとき`,
+        lines: [...lines(LOST_OPEN), fx('（会話は、赤い言葉なしで1周流れる。押せない）'), ...lines(before(lapEnd(ls).lines, next))],
+      });
+    }
 
     // 氷室の論点の、渡しまちがい
     if (r.mode === 'himuro') {

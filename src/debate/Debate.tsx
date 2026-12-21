@@ -17,7 +17,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BaseEmblem, EdgeBlur, GameFrame } from '../ui/Frame';
 import { CARDS, CHATTER, NAME, type Line, type Op } from './data';
-import { MAX_MISS, RETRY_TEXT, clickRed, clockText, current, debateOf, give, insight, lapEnd, loopOf, newGame, solvedBy, type DebateId, type GState, type Step, type Stmt } from './rounds';
+import { MAX_MISS, RETRY_TEXT, clickRed, clockText, current, debateOf, give, insight, isLost, lapEnd, loopOf, newGame, solvedBy, type DebateId, type GState, type Step, type Stmt } from './rounds';
 import type { Det } from './data';
 import Stage3D, { type StageWho, type Tone } from './Stage3D';
 import { FACES, faceOf } from './faces';
@@ -128,11 +128,12 @@ function lineMs(text: string, kind?: string): number {
   if (kind === 'record') return 4600;
   if (kind === 'crack') return 2200;
   if (kind === 'sys') return 1500;
+  if (kind === 'lost') return 4200;
   return Math.min(5600, Math.max(2000, 1000 + text.length * 80));
 }
 
 const toneOf = (l: Line): Tone =>
-  l.kind === 'bind' || l.kind === 'unbind' ? 'claim' : l.kind === 'good' ? 'good' : l.kind === 'cutin' ? 'cutin' : l.kind === 'crack' ? 'crack' : l.kind === 'inner' ? 'inner' : l.kind === 'sys' ? 'sys' : l.kind === 'record' ? 'record' : 'say';
+  l.kind === 'bind' || l.kind === 'unbind' ? 'claim' : l.kind === 'good' ? 'good' : l.kind === 'cutin' ? 'cutin' : l.kind === 'crack' ? 'crack' : l.kind === 'inner' || l.kind === 'lost' ? 'inner' : l.kind === 'sys' ? 'sys' : l.kind === 'record' ? 'record' : 'say';
 
 // ---------------------------------------------------------------- 流れる文字
 type Variant = 'drift-l' | 'drift-r' | 'vert' | 'zoom' | 'tilt-l' | 'tilt-r' | 'spread';
@@ -178,9 +179,13 @@ function Shards({ text, from }: { text: string; from: number }) {
   );
 }
 
-/** frozenAt = この時刻（出てからのミリ秒）の形で止める（押したセリフを、画面に残すとき）。shatter = 1文字ずつ砕け散る */
-function FlyText({ f, onRed, frozenAt, shatter }: { f: Fly; onRed: (id: string, rect: DOMRect) => void; frozenAt?: number; shatter?: boolean }) {
-  const { text, red, who } = f.stmt;
+/**
+ * frozenAt = この時刻（出てからのミリ秒）の形で止める（押したセリフを、画面に残すとき）。shatter = 1文字ずつ砕け散る。
+ * plain = 赤い言葉なし（渡せていない論点。12/21 本人「赤色はなし」）
+ */
+function FlyText({ f, onRed, frozenAt, shatter, plain }: { f: Fly; onRed: (id: string, rect: DOMRect) => void; frozenAt?: number; shatter?: boolean; plain?: boolean }) {
+  const { text, who } = f.stmt;
+  const red = plain ? undefined : f.stmt.red;
   const parts = red && text.includes(red.phrase) ? text.split(red.phrase) : [text];
   const frozen = frozenAt !== undefined;
   if (shatter) {
@@ -232,7 +237,7 @@ function FlyText({ f, onRed, frozenAt, shatter }: { f: Fly; onRed: (id: string, 
 export interface DebateProps {
   /** どちらの討論か */
   debate: DebateId;
-  /** 探索で渡せていないもの（正しい言葉を押しても、何も起きない） */
+  /** 探索で渡せていないもの（その論点は、赤い言葉なしで流れて、1周したら氷室が言ってしまう） */
   lack?: string[];
   /** 真の探偵になれない探偵（討論1で氷室が言ってしまった・探索で手がかりを渡せていない） */
   out?: Det[];
@@ -276,6 +281,8 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
   const cur = queue[0];
   const busy = queue.length > 0;
   const loop = loopOf(ds);
+  /** いまの論点は、渡せていない（赤い言葉なし。1周したら、氷室が言ってしまう） */
+  const lost = isLost(ds);
   const giving = started && !busy && !ds.result && ds.awaiting;
   const looping = started && !busy && !ds.result && !ds.awaiting && !retry;
   const stmt: Stmt | undefined = looping && li < loop.length ? loop[li] : undefined;
@@ -335,7 +342,7 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
     const voiced = !silent;
     const who = cur.kind === 'inner' ? '氷室' : cur.who;
     const kind = cur.kind;
-    return waitLine(voiced ? who : '', cur.text, kind === 'cutin' ? 2000 : voiced ? 900 : lineMs(cur.text, kind), () => {
+    return waitLine(voiced ? who : '', cur.text, kind === 'cutin' ? 2000 : kind === 'lost' ? lineMs(cur.text, kind) : voiced ? 900 : lineMs(cur.text, kind), () => {
       // 巻ききったら、そのまま（論点1では、渡すものを選ぶあいだも巻かれている）。ほどけたら、消す
       if (kind === 'bind') setThreads((t) => ({ ...t, mode: 'hold' }));
 
@@ -349,6 +356,12 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
   useEffect(() => {
     if (!looping) return;
     if (li >= loop.length) {
+      // 渡せていない論点: もう一度はなく、氷室が言ってしまって、次の論点へ
+      if (isLost(dsRef.current)) {
+        act(lapEnd(dsRef.current), 0);
+        setLaps((n) => n + 1);
+        return;
+      }
       const step = lapEnd(dsRef.current);
       setDs(step.s);
       if (step.lines.length) setQueue((q) => [...q, ...step.lines]);
@@ -357,9 +370,10 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
       return;
     }
     const s = loop[li];
+    const hasRed = !!s.red && !isLost(dsRef.current);
     if (s.comments) pushChat(s.comments.map((t) => chatOf(t, true)));
-    setFace(s.who, faceOf(s.who, s.text, { red: !!s.red }));
-    const dur = lineMs(s.text) + (s.red ? 1200 : 0);
+    setFace(s.who, faceOf(s.who, s.text, { red: hasRed }));
+    const dur = lineMs(s.text) + (hasRed ? 1200 : 0);
     const n = ds.round * 100 + li + laps * 7;
     const v = VARIANTS[Math.floor(hash(n) * VARIANTS.length)];
     const fly: Fly = {
@@ -373,7 +387,7 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
       born: performance.now(),
     };
     setFlies((fs) => [...fs.slice(-2), fly]);
-    return waitLine(s.who, s.text, VOICES.has(voiceKey(s.who, s.text)) ? 900 + (s.red ? 1200 : 0) : dur, () => {
+    return waitLine(s.who, s.text, VOICES.has(voiceKey(s.who, s.text)) ? 900 + (hasRed ? 1200 : 0) : dur, () => {
       setLi(li + 1);
       setSeq((k) => k + 1);
     });
@@ -506,7 +520,7 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
           : cur.who
       : (stmt?.who ?? (giving ? NAME[current(ds).by] : ''));
   const speaker: StageWho | null = WHO_ID[speakerName] ?? null;
-  const tone: Tone = cur ? toneOf(cur) : stmt ? (stmt.red ? 'claim' : 'say') : giving ? 'say' : 'idle';
+  const tone: Tone = cur ? toneOf(cur) : stmt ? (stmt.red && !lost ? 'claim' : 'say') : giving ? 'say' : 'idle';
   const camCue = seq * 100 + li;
 
   const round = current(shown);
@@ -522,7 +536,7 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
       {/* ================= 流れる文字（討論のセリフ） */}
       <div className="dg-flow">
         {flies.map((f) => (
-          <FlyText key={f.id} f={f} onRed={onRed} />
+          <FlyText key={f.id} f={f} onRed={onRed} plain={lost} />
         ))}
       </div>
 
@@ -639,6 +653,31 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
           {cur.stamp && <span className="dg-rec-stamp">{cur.stamp}</span>}
         </div>
       )}
+      {/* 渡せていない論点の始まり（12/21 本人「最初に特別演出として、誰も気づいていない話だ。私がいうしかない」）。押すと次へ */}
+      {cur?.kind === 'lost' && (
+        <div
+          className="dg-lost"
+          key={`l${seq}`}
+          onClick={() => {
+            stopVoice();
+            setQueue((q) => q.slice(1));
+            setSeq((n) => n + 1);
+          }}
+        >
+          <div className="dg-lost-in">
+            <img src={A('sprite/himuro-tense.webp')} alt="" />
+            <div className="dg-lost-text">
+              <small>氷室</small>
+              {cur.text.split('。').map((t, i, a) => (
+                <b key={i} style={{ ['--i' as string]: i }}>
+                  {t}
+                  {i < a.length - 1 ? '。' : ''}
+                </b>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
       {cur?.kind === 'crack' && (
         <div className="dg-crack" key={`c${seq}`}>
           <span>くずれた</span>
@@ -646,7 +685,7 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
       )}
 
       {/* ================= 会話の箱（討論のあいまの反応だけ） */}
-      {cur && cur.kind !== 'cutin' && cur.kind !== 'bind' && cur.kind !== 'unbind' && (
+      {cur && cur.kind !== 'cutin' && cur.kind !== 'bind' && cur.kind !== 'unbind' && cur.kind !== 'lost' && (
         <div
           className={`dg-box${cur.kind ? ` ${cur.kind}` : ''}`}
           onClick={() => {

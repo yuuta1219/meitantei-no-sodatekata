@@ -6,7 +6,7 @@
  */
 import { writeFileSync } from 'node:fs';
 import { LOSE_TIME, WIN_BASE, WIN_LED, WIN_OWN, type Line } from '../src/debate/data';
-import { DEBATES, DECOY, MAX_MISS, RETRY_TEXT, YANI_WIN, clickRed, current, give, lapEnd, newGame, type DebateId, type GState } from '../src/debate/rounds';
+import { DEBATES, DECOY, LOST_OPEN, MAX_MISS, RETRY_TEXT, YANI_WIN, clickRed, current, give, lapEnd, newGame, type DebateId, type GState } from '../src/debate/rounds';
 
 const seen = new Map<string, { who: string; text: string; inner: boolean }>();
 const add = (ls: Line[]) => {
@@ -42,6 +42,8 @@ add(WIN_OWN);
 add(WIN_LED);
 add(LOSE_TIME);
 add(RETRY_TEXT.map((text) => ({ who: '氷室', text, kind: 'inner' as const })));
+// 渡せていない論点の始まりの特別な演出（氷室の声で読む）
+add(LOST_OPEN);
 
 // 遊んだときに組み立てられる文（推理・カットイン・渡すときのひとこと・まちがい）を、いくつかの道すじでたどる
 const run = (plan: ('solve' | 'force' | 'wrongs')[], debate: DebateId = 'd2', out: string[] = []) => {

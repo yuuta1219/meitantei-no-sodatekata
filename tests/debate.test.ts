@@ -3,7 +3,7 @@ import { FACES, FACE_TABLE, KIME, faceOf } from '../src/debate/faces';
 import { describe, expect, it } from 'vitest';
 import { CARDS, INSIGHTS } from '../src/debate/data';
 import { D1_END } from '../src/debate/debate1';
-import { DEADLINE, DEBATES, HAND, HELD, MAX_MISS, ROUNDS, clickRed, current, give, lapEnd, newGame, solvedBy, type GState } from '../src/debate/rounds';
+import { DEADLINE, DEBATES, HAND, HELD, LOST_OPEN, MAX_MISS, ROUNDS, clickRed, current, give, isLost, lapEnd, newGame, solvedBy, toldDets, type GState } from '../src/debate/rounds';
 
 const start = (lack: string[] = []) => newGame(lack).s;
 const weakOf = (s: GState) => current(s).loop.find((x) => x.red?.weak)!.red!.id;
@@ -73,11 +73,36 @@ describe('論点を崩していく', () => {
     expect(s.held.kamishiro).not.toContain('E2');
   });
 
-  it('討論の前にアイテムを渡せていなかったら、正しい言葉を押しても、何も起きない', () => {
+  it('探索で渡せていない論点は、はじめに氷室の特別な演出が入る。赤い言葉は押せない', () => {
+    const s0 = start(['E2']);
+    const a0 = clickRed(s0, weakOf(s0));
+    // 論点1（氷室の論点）を崩すと、論点2の入りのあとに、特別な演出
+    const g = give(a0.s, ROUNDS[0].answers[0]);
+    expect(g.s.round).toBe(1);
+    expect(isLost(g.s)).toBe(true);
+    expect(g.lines.slice(-LOST_OPEN.length)).toEqual(LOST_OPEN);
+    expect(LOST_OPEN[0].kind).toBe('lost');
+    // 正しい言葉も、はずれも、押しても何も起きない（まちがいにもならない）
+    for (const id of [weakOf(g.s), decoyOf(g.s)]) {
+      const a = clickRed(g.s, id);
+      expect(a.s).toBe(g.s);
+      expect(a.lines).toHaveLength(0);
+    }
+  });
+  it('渡せていない論点は、1周したら氷室が言ってしまい（失敗の流れ）、次の論点へ。その探偵は真の探偵になれない', () => {
     const s = solve(start(['E2']));
-    const a = clickRed(s, weakOf(s));
-    expect(a.s).toBe(s);
-    expect(a.lines).toHaveLength(0);
+    const l = lapEnd(s);
+    expect(l.lines.slice(0, ROUNDS[1].forced.length)).toEqual(ROUNDS[1].forced);
+    expect(l.s.round).toBe(2);
+    expect(l.s.logs[1].via).toBe('told');
+    expect(toldDets(l.s)).toEqual(['kamishiro']);
+    expect(isLost(l.s)).toBe(false);
+  });
+  it('渡せている論点は、1周しても氷室は言わない（もう一度、話してもらう）', () => {
+    const s = solve(start());
+    const l = lapEnd(s);
+    expect(l.s.round).toBe(1);
+    expect(l.lines).toHaveLength(0);
   });
 
   it('はずれの赤い言葉を押すと、まちがい', () => {
@@ -169,12 +194,16 @@ describe('討論1「地下の密室」', () => {
     // カットインは、その探偵の決め台詞
     expect(lines.filter((l) => l.kind === 'cutin').map((l) => l.text)).toEqual([KIME.雨宮, KIME.霧生]);
   });
-  it('探索1で霧生に「地下のほかの扉」を渡せていないと、論点2は押しても何も起きない', () => {
-    let s = solve(d1(['K4']));
+  it('探索1で霧生に「地下のほかの扉」を渡せていないと、論点2は赤い言葉なし。1周すると氷室が言ってしまい、それでも討論1はおわる', () => {
+    const s = solve(d1(['K4']));
     expect(s.round).toBe(1);
+    expect(isLost(s)).toBe(true);
     const a = clickRed(s, weakOf(s));
     expect(a.lines).toHaveLength(0);
-    expect(a.s.round).toBe(1);
+    const l = lapEnd(s);
+    expect(l.s.result).toBe('win');
+    expect(toldDets(l.s)).toEqual(['kiryu']);
+    expect(l.lines).toContain(D1_END[0]);
   });
   it('時間切れ（23:15）は失敗', () => {
     let s = d1();

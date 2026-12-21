@@ -37,7 +37,8 @@ export interface Line {
   /** このセリフの強調部分を押すと、手もとにとっておける発言カード */
   claim?: string;
   /** cutin = 推理する人のカットイン（text は、そのときのひとこと）／bind・unbind = 赤い糸が巻きつく・ほどける（who は巻かれる探偵。text は空） */
-  kind?: 'say' | 'inner' | 'sys' | 'crack' | 'good' | 'record' | 'cutin' | 'bind' | 'unbind';
+  /** lost = 渡せていない論点の始まりの特別な演出（氷室「……だれも、気づいていない話だ。わたしが、言うしかない」） */
+  kind?: 'say' | 'inner' | 'sys' | 'crack' | 'good' | 'record' | 'cutin' | 'bind' | 'unbind' | 'lost';
   /** このセリフが出たときに、コメント欄に流す */
   comments?: string[];
   img?: string;

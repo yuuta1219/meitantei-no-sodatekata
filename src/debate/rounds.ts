@@ -7,13 +7,17 @@
  *   「それ以降は、討論の前にアイテムを渡すゲームが成功していた前提で、正しい文字をクリックするだけで、探偵が自分で気づく」
  *   「アイテムを渡せていなかった場合は、何も起きない」「成功するとアイテムは消える」
  *   「一周したら、氷室の『まずい、気づいていない……もう一度話してもらおう』をクリックして、討論をやりなおす」
+ *   （12/21 あとで変更）「アイテム渡してない場合は、最初に特別演出として『……誰も気づいていない話だ。私が言うしかない』ってコメントが入って始まる。
+ *     赤色はなし。最後まで行ったら、氷室が答えを言う（失敗パターンが流れる）」→ isLost・LOST_OPEN・lapEnd
  *
  * ■ 遊び方
  *   論点が5つ。4人の会話（12行くらい）が流れる。会話の中の赤い言葉を押す。
  *   - はずれ（本当のことを言っているだけの言葉）を押すと、まちがい
  *   - 正しい言葉を押すと:
  *       氷室の論点（mode: himuro。いまは論点1）… 氷室がヒントを言う → 探偵が詰まる → 氷室の手持ちから1つ選んで渡す
- *       探偵の論点（mode: held）… 気づける探偵が、答えのアイテムを持っていれば、カットインで気づく（持っていなければ、何も起きない）
+ *       探偵の論点（mode: held）… 気づける探偵が、答えのアイテムを持っていれば、カットインで気づく
+ *   探偵が答えのアイテムを持っていない論点（探索で渡せていない）は、はじめに氷室の「だれも、気づいていない話だ。わたしが、言うしかない」が出て、
+ *   会話は赤い言葉なしで流れる。1周したら、氷室が自分で言ってしまって（3回まちがえたときと同じ）、次の論点へ
  *   まちがえてよいのは、1つの論点につき3回まで。こえると、氷室が自分で言ってしまって、次の論点へ。
  *   会話が1周しても解けなければ止まる（氷室の心の声を押すと、もう一度）。1周ごとに時間が進む。
  *   真の探偵が1人もいないと失敗（下の「真の探偵」）。2時（やにかわの「まとめの配信」）をこえても失敗。
@@ -405,11 +409,24 @@ export function newGame(lack: string[] = [], debate: DebateId = 'd2', out: Det[]
     op: { kuroda: 56, fan: 16, unsure: 16, evidence: 8, himuro: 4 },
     logs: d.rounds.map(() => ({ misses: 0, hints: 0 })),
   };
-  return { s, lines: [...d.rounds[0].intro] };
+  return { s, lines: introOf(s) };
 }
 
 const roundsOf = (s: GState): Round[] => DEBATES[s.debate].rounds;
 export const current = (s: GState): Round => roundsOf(s)[Math.min(s.round, roundsOf(s).length - 1)];
+/**
+ * いまの論点が、探偵の論点なのに、その探偵が答えのアイテムを持っていない（探索で渡せていない）か。
+ * そのときは、赤い言葉なしで会話が流れて、1周したら氷室が言ってしまう（12/21 本人）
+ */
+export const isLost = (s: GState): boolean => {
+  if (s.result) return false;
+  const r = current(s);
+  return r.mode === 'held' && !r.answers.some((c) => s.held[r.by]?.includes(c));
+};
+/** 渡せていない論点の始まりの特別な演出（12/21 本人「……誰も気づいていない話だ。私が言うしかない」） */
+export const LOST_OPEN: Line[] = [{ who: '氷室', kind: 'lost', text: '……だれも、気づいていない話だ。わたしが、言うしかない' }];
+/** 論点の入り（渡せていない論点なら、特別な演出をつける） */
+const introOf = (s: GState): Line[] => [...current(s).intro, ...(isLost(s) ? LOST_OPEN : [])];
 export const loopOf = (s: GState): Stmt[] => current(s).loop;
 export const redOf = (s: GState, id: string): Red | undefined => current(s).loop.find((x) => x.red?.id === id)?.red;
 /** 左上の時計。start = 討論の始まり（0:00 からの分）。無ければ討論2 */
@@ -456,7 +473,7 @@ function clear(s: GState, lines: Line[], via: Via, used?: string) {
   s.misses = 0;
   s.awaiting = false;
   if (s.round < rounds.length) {
-    lines.push(...rounds[s.round].intro);
+    lines.push(...introOf(s));
     return;
   }
   // 討論1: 2つともくずれたら、2章 ボタンへ（だれが育ったかは、討論2の終わりで決める）
@@ -506,6 +523,8 @@ export function clickRed(s0: GState, redId: string): Step {
   const lines: Line[] = [];
   const rd = redOf(s, redId);
   if (s.result || s.awaiting || !rd) return { s, lines };
+  // 渡せていない論点は、赤い言葉がない（押せない）
+  if (isLost(s)) return { s: s0, lines: [] };
   const r = current(s);
   if (!rd.weak) {
     lines.push(...DECOY[s.logs[s.round].misses % DECOY.length]);
@@ -516,9 +535,7 @@ export function clickRed(s0: GState, redId: string): Step {
     lines.push({ who: '氷室', kind: 'bind', text: '' }, ...(r.lead ?? []));
     s.awaiting = true;
   } else {
-    const used = r.answers.find((c) => s.held[r.by].includes(c));
-    // 討論の前に、アイテムを渡せていなかった。何も起きない
-    if (!used) return { s: s0, lines: [] };
+    const used = r.answers.find((c) => s.held[r.by].includes(c))!;
     clear(s, lines, 'hand', used);
   }
   endCheck(s, lines);
@@ -545,13 +562,20 @@ export function give(s0: GState, card: string): Step {
   return { s, lines };
 }
 
-/** 会話が1周したのに、だれも気づかなかった（時間が進む。氷室の心の声を押すと、もう一度） */
+/**
+ * 会話が1周したのに、だれも気づかなかった（時間が進む。氷室の心の声を押すと、もう一度）。
+ * 渡せていない論点（isLost）は、もう一度はない: 氷室が自分で言ってしまって（3回まちがえたときと同じ失敗の流れ）、次の論点へ
+ */
 export function lapEnd(s0: GState): Step {
   const s = clone(s0);
   const lines: Line[] = [];
   if (s.result) return { s, lines };
   s.t += COST.lap;
   s.op = shiftOp(s.op, { kuroda: 2, unsure: -1, evidence: -1 });
+  if (isLost(s)) {
+    lines.push(...current(s).forced);
+    clear(s, lines, 'told');
+  }
   endCheck(s, lines);
   return { s, lines };
 }
