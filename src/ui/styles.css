@@ -111,6 +111,9 @@ button:disabled { cursor: not-allowed; opacity: 0.4; }
 /* 髪: 風で、不規則にゆれる */
 .ks-a-hair { animation: ks-hair 4.2s ease-in-out infinite; }
 @keyframes ks-hair { 0%, 100% { rotate: -1deg; skew: 0deg 0deg; } 28% { rotate: 2deg; skew: -1.5deg 0deg; } 52% { rotate: 0.4deg; skew: 0deg 0deg; } 78% { rotate: 2.6deg; skew: -2deg 0deg; } }
+/* 前髪: うしろの毛先と同じ風で、少しおくれて小さくゆれる（風が強いときに、うしろへ流される） */
+.ks-a-bangs { animation: ks-bangs 4.2s ease-in-out -0.35s infinite; }
+@keyframes ks-bangs { 0%, 100% { rotate: 0.4deg; skew: 0deg 0deg; } 30% { rotate: -1.1deg; skew: 0.8deg 0deg; } 55% { rotate: 0deg; skew: 0deg 0deg; } 80% { rotate: -1.5deg; skew: 1.1deg 0deg; } }
 /* 絵ぜんたい: 船がゆっくりゆれる */
 .ks-scene-rock { animation: ks-rock 7s ease-in-out infinite alternate, ks-in 0.8s ease-out; }
 @keyframes ks-rock { from { rotate: -0.35deg; translate: 0 0.3%; } to { rotate: 0.35deg; translate: 0 -0.3%; } }

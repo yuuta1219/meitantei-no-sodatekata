@@ -45,9 +45,10 @@ export const CG_PARTS: Record<string, CgDef> = {
       { id: 'candle', x: 94.7, y: 13.3, w: 4 },
     ],
   },
-  // 真エンド: 船の上で、目をとじて風に吹かれる氷室。なびく毛先が風でゆれ、船がゆっくりゆれて、海がきらめく
+  // 真エンド: 船の上で、目をとじて風に吹かれる氷室。うしろへなびく毛先と、顔の前の前髪が、同じ風でゆれる（12/21 本人「手前の髪も」）。
+  // 船がゆっくりゆれて、海がきらめく。体は息をさせない（前髪の根もとがずれるので）
   'end/cg-true-end': {
-    parts: [{ id: 'bg' }, { id: 'hair', anim: 'hair', origin: '49.5% 40%' }, { id: 'body', anim: 'breathe' }],
+    parts: [{ id: 'bg' }, { id: 'hair', anim: 'hair', origin: '49.5% 40%' }, { id: 'body2' }, { id: 'bangs', anim: 'bangs', origin: '36.5% 34%' }],
     scene: 'rock',
     fx: [
       { id: 'glint', x: 76, y: 82, w: 50, h: 30 },
