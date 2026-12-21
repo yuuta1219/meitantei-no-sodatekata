@@ -1,7 +1,7 @@
 /**
  * 真エンドの ED の動画（12/21 本人「ページ32と33の間で、この ED 流せるといいね」）。
  * 真エンド（エンディング 三人の答え）の、船の一枚絵のページ（end/cg-true-end）のあと、最後の「TRUE END」の前に流す（App.tsx）。
- * 動画は public/ed/meitantei-ed.mp4（もとは kyozai-video/lessons/meitantei-ed/meitantei-ed-v1.mp4。Web 用に 720p にした）。
+ * 動画は public/ed/meitantei-ed.mp4（もとは kyozai-video/lessons/meitantei-ed/meitantei-ed.mp4。Web 用に 720p にした）。
  * - 終わったら、次へ。マウスを動かすと「スキップ」が出る（Esc でもとばせる）
  * - ブラウザが音つきの自動再生を止めたときは、「再生」のボタンを出す
  * - 動画が読めないときは、とばして次へ（止まったままにしない）

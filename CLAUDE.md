@@ -56,7 +56,7 @@ PROMPT MAGIC（声で唱える魔法バトル）を作ったときのやり方�
   - このゲームの LP は `index.html`（静的な HTML。あらすじ・遊び方の3つ（画面写真は `public/lp/`）・登場人物・遊ぶまえに・クレジット）。OGP は `public/ogp.jpg`（`scripts/og.mts`）、ファビコンは `public/favicon.svg` ほか。ネタバレの絵は使わない
   - ゲームのタイトル: 「つづきから」（章の頭 `CHECKPOINT` に来るたびに localStorage の `smaho.resume` に残す。エンディングで消す）、「はじめから」、1回クリアしたら「探索1から」。スマホでは PC をすすめる文を出す
   - /cast/（声の候補を聞きくらべる作業用ページ）は本番に出さない（vite.config.ts の入力に入れていない）
-  - 真エンドの ED の動画: 真エンドの紙芝居の32ページ目（船の一枚絵）のあと、33ページ目「TRUE END」の前に流す（`src/ui/EdMovie.tsx`・`TRUE_ED_AT`）。動画は `public/ed/meitantei-ed.mp4`（もとは kyozai-video の meitantei-ed-v1.mp4 を 720p にしたもの）
+  - 真エンドの ED の動画: 真エンドの紙芝居の32ページ目（船の一枚絵）のあと、33ページ目「TRUE END」の前に流す（`src/ui/EdMovie.tsx`・`TRUE_ED_AT`）。動画は `public/ed/meitantei-ed.mp4`（もとは kyozai-video の meitantei-ed.mp4 を 720p にしたもの）
 - **法廷パロの流れ（12/21〜。いまのゲームの流れ）**: 2章 カフェ → 探索1 → 討論1「地下の密室」→ 2章 ボタン → 選択 → 確定 → ケーキの箱 → 探索2 → 討論2 → エンディング（`src/ui/App.tsx`）
   - 探索: 地図で場所を選ぶ → 探偵がついてくる → 紙芝居 → 氷室が言うヒントの3択（紙芝居の選択肢と同じ）→ 当たりなら、その探偵が手がかりを持つ。文は `story/explore.txt`（チャプター名「探索1 <場所>」「… 気づいた／だめ1／だめ2」）、決まりは `src/game/explore.ts`（場所・ついてくる人・当たり・動ける回数。テストは `tests/explore.test.ts`）、画面は `src/ui/Explore.tsx`。開発用 `__dev.go('x1')`、`window.__explore.all()`
   - 紙芝居の直す案: `story/court-fix.txt`（チャプター名「<ep1 の章>｜<そのページにある文>」）。ゲームは ep1.txt を読むときに、そのページの行を差しかえる（`src/story/index.ts` の `COURT_MIDPOINT`・`COURT_AFTER_MID`）。ep1.txt と midplot の本文は、本人がチェックしてから直す
