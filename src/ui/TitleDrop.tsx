@@ -6,6 +6,7 @@
  * そろうまではクリックしても進まない。そろったらクリックで先へ。放っておいても進む。
  */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { playSfx } from '../story/script';
 
 export const GAME_TITLE = '名探偵の育てかた';
 
@@ -43,14 +44,6 @@ const LINE_STEP = 150;
 const ALL_DONE = LANDED + LINE_STEP * (CHARS.length - 1) + 500;
 const AUTO_NEXT_MS = ALL_DONE + 4500;
 
-function soundOn(): boolean {
-  try {
-    return localStorage.getItem('smaho.sound') !== 'off';
-  } catch {
-    return true;
-  }
-}
-
 export function TitleDrop({ onDone }: { onDone: () => void }) {
   const [ready, setReady] = useState(false);
   const [dots, setDots] = useState<{ x: number; y: number }[]>([]);
@@ -82,12 +75,7 @@ export function TitleDrop({ onDone }: { onDone: () => void }) {
 
   useEffect(() => {
     const timers = [
-      setTimeout(() => {
-        if (!soundOn()) return;
-        const a = new Audio('../sfx/impact.mp3');
-        a.volume = 0.4;
-        a.play().catch(() => {});
-      }, LANDED - 80),
+      setTimeout(() => playSfx('title'), LANDED - 80),
       setTimeout(() => setReady(true), ALL_DONE),
       setTimeout(() => doneRef.current(), AUTO_NEXT_MS),
     ];

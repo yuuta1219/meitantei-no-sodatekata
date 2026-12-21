@@ -14,7 +14,7 @@ import ep1 from '../../story/ep1.txt?raw';
 import { hasVoice } from '../../harness.config.mts';
 import { CAST } from '../cast/cast';
 import speakers from '../cast/speakers.json';
-import { pageSfx, parseScript, sfxFor, splitComments, stageAt, type StoryLine, type StoryPage } from '../story/script';
+import { SFX_VOLUME, pageSfx, parseScript, sfxFor, splitComments, stageAt, type StoryLine, type StoryPage } from '../story/script';
 import { VOICE_CREDIT } from '../story/credit';
 import { BaseEmblem, EdgeBlur, GameFrame, IconLog, IconSkip, IconSound } from '../ui/Frame';
 import { voiceKey } from '../story/voiceKey';
@@ -487,11 +487,11 @@ function App() {
     };
     // ページに入ったときの音と、【効果音】の行の音（ゲームと同じ）
     const pageKey = `${pos.sec}:${row.p}`;
-    if (story && lastPage.current !== pageKey) for (const k of pageSfx(story.page)) play(`${SFX}${k}.mp3`, 0.27);
+    if (story && lastPage.current !== pageKey) for (const k of pageSfx(story.page)) play(`${SFX}${k}.mp3`, SFX_VOLUME);
     lastPage.current = pageKey;
     if (story?.line.who === '') {
       const k = sfxFor(story.line.text);
-      if (k) play(`${SFX}${k}.mp3`, 0.36);
+      if (k) play(`${SFX}${k}.mp3`, SFX_VOLUME);
     }
     const key = keyAt(sec, row);
     if (key && VOICES.has(key)) {

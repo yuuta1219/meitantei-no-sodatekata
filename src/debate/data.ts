@@ -628,7 +628,7 @@ export const LOSE_TIME: Line[] = [
   { who: '氷室', kind: 'inner', text: '朝の7時に、船が来る' },
 ];
 export const WIN_BASE: Line[] = [
-  { who: '', kind: 'crack', text: 'やにかわの説「下ろす係」が、くずれた', sfx: 'clank' },
+  { who: '', kind: 'crack', text: 'やにかわの説「下ろす係」が、くずれた', sfx: 'crack' },
   { who: 'やにかわ', text: '…………' },
   { who: 'やにかわ', text: 'ふう……。一服してくるね。テラスでね', comments: ['逃げた', 'やにかわ……', 'え、じゃあだれ'] },
   { who: '霧生', text: '20時5分から21時56分のあいだに、上の部屋で、だれかがミナトさんを殴った' },

@@ -192,7 +192,7 @@ export const ROUNDS: Round[] = [
       { who: 'やにかわ', text: '……氷室さん、カメラを見てたんだね', comments: ['スタッフ何者', 'なんでそれ知ってんの'] },
     ],
     after: [
-      { who: '', kind: 'crack', text: '「撮影のときに、殺された」が、くずれた', sfx: 'clank' },
+      { who: '', kind: 'crack', text: '「撮影のときに、殺された」が、くずれた', sfx: 'crack' },
       { who: 'やにかわ', text: '……ふう。じゃあ、ミナトくんは、20時すぎまで生きてたんだね', comments: ['くずれた', 'やにかわ押されてる'] },
     ],
   },
@@ -255,7 +255,7 @@ export const ROUNDS: Round[] = [
       { who: 'やにかわ', text: '氷室さんは、なんでも覚えてるね', comments: ['スタッフこわ', 'スタッフあやしくね'] },
     ],
     after: [
-      { who: '', kind: 'crack', text: '「落ちたときに、死んだ」が、くずれた', sfx: 'clank' },
+      { who: '', kind: 'crack', text: '「落ちたときに、死んだ」が、くずれた', sfx: 'crack' },
       { who: '霧生', text: '上で殴られたのは、20時5分から21時56分のあいだ。そのあいだ、黒田さんは、部屋か、ここにいた' },
       { who: 'やにかわ', text: '……なるほどね' },
     ],
@@ -447,7 +447,7 @@ function clear(s: GState, lines: Line[], via: Via, used?: string) {
     // 赤い糸: 探偵の論点では、ここで巻きついてほどける。氷室の論点では、正しい言葉を押したときに巻きついているので、ほどけるだけ
     if (r.mode === 'held') lines.push({ who: NAME[r.by], kind: 'bind', text: '' });
     lines.push({ who: NAME[r.by], kind: 'unbind', text: '' });
-    lines.push({ who: NAME[r.by], kind: 'cutin', text: r.cutin || KIME[NAME[r.by] as keyof typeof KIME], sfx: 'chime' });
+    lines.push({ who: NAME[r.by], kind: 'cutin', text: r.cutin || KIME[NAME[r.by] as keyof typeof KIME], sfx: 'cutin' });
     if (r.mode === 'himuro') lines.push(...(r.thanks ?? []));
     else if (used) lines.push({ who: '', kind: 'sys', text: `（${NAME[r.by]}が持っていた「${CARDS[used].title}」）` });
     const ctx: Ctx = { table: new Set(s.table), offered: used ? [used] : [], via: 'hand', phase: r.phase };
@@ -491,7 +491,7 @@ function clear(s: GState, lines: Line[], via: Via, used?: string) {
     lines.push(...WIN_BASE, ...(s.grown.length === DETS.length ? WIN_OWN : WIN_LED));
   } else {
     lines.push(
-      { who: '', kind: 'crack', text: 'やにかわの説は、くずれた。でも……', sfx: 'clank' },
+      { who: '', kind: 'crack', text: 'やにかわの説は、くずれた。でも……', sfx: 'crack' },
       { who: 'やにかわ', text: 'ふう……。ぜんぶ、氷室さんの推理だね' },
       { who: 'やにかわ', text: 'スタッフさんが言うことなら、ぼくは、信じないよ', comments: ['スタッフの自作自演？', 'スタッフあやしすぎ'] },
       { who: '氷室', kind: 'inner', text: '3人とも、わたしを見ていた。自分の目では、何も見ていなかった' },

@@ -14,6 +14,7 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import { EXPLORE_NAME, EXPLORE_TIME, ITEM_NAME, MOVES, canGo, finished, left, missNo, newExplore, spotsOf, visit, type ExploreId, type ExploreState, type Floor, type Spot } from '../game/explore';
 import { exploreScene } from '../story';
 import { Kamishibai } from '../story/Kamishibai';
+import { playSfx } from '../story/script';
 import { EdgeBlur, GameFrame, Panel } from './Frame';
 
 const PUB = '../';
@@ -59,6 +60,13 @@ export function Explore({ x, onEnd }: { x: ExploreId; onEnd: (s: ExploreState) =
       floor: (f: Floor) => setFloor(f),
     };
   }, [st, spots, onEnd]);
+
+  // 地図にもどったら、さっき行ったところに、はんこ（○×）を押す音。はんこの動き（styles.css の xp-stamp。0.3秒待って0.5秒）の、紙につくところで鳴らす
+  useEffect(() => {
+    if (scene || !last) return;
+    const t = window.setTimeout(() => playSfx('stamp'), 560);
+    return () => window.clearTimeout(t);
+  }, [scene, last]);
 
   // ---- その場所の紙芝居
   if (scene) {

@@ -7,23 +7,55 @@ import { STORY_FACES } from './storyFaces';
 import { parseScript as parseBase, type ParsedScript, type StoryLine, type StoryPage } from '../../scripts/lib/story.mts';
 
 export type { ParsedScript, StoryLine, StoryPage };
-export type Sfx = 'lighter' | 'splash' | 'rumble' | 'clank' | 'impact' | 'chime';
+/**
+ * 効果音（public/sfx/<名前>.mp3）。音は効果音ラボ（https://soundeffect-lab.info/ 。ゲームに入れてよい・クレジット不要・
+ * 音のファイルだけを配る・AI の学習に使うのは禁止）から選んで、切りそろえ・音量をそろえたもの（12/21）。
+ * どの音をどこから取ったか・どう切ったかは templates/sfx-sources.md
+ */
+export type Sfx = 'waves' | 'hit' | 'cut' | 'bang' | 'bang2' | 'door' | 'key' | 'switch' | 'drop' | 'impact' | 'alarm';
+/** 効果音の音量（声は 1、BGM は 0.2）。うるさい・小さいと言われたら、ここだけ変える */
+export const SFX_VOLUME = 0.5;
+
+/** 音を出してよいか（紙芝居の右上のスピーカーで切りかえる。localStorage の smaho.sound） */
+export function soundIsOn(): boolean {
+  try {
+    return localStorage.getItem('smaho.sound') !== 'off';
+  } catch {
+    return true;
+  }
+}
+
+/** 効果音を1つ鳴らす（base = public/ への道のり。ゲームは /play/ にあるので '../'）。音が出せなくても、遊べるようにする */
+export function playSfx(name: string, base = '../'): void {
+  if (!soundIsOn()) return;
+  try {
+    const a = new Audio(`${base}sfx/${name}.mp3`);
+    a.volume = SFX_VOLUME;
+    void a.play().catch(() => undefined);
+  } catch {
+    /* 音が鳴らなくても、遊べる */
+  }
+}
 
 /** 【効果音】の言葉から鳴らす音を決める */
 export function sfxFor(text: string): Sfx | undefined {
-  if (/カチャ|ピピッ/.test(text)) return 'chime';
-  if (/ガチャン|ガコン/.test(text)) return 'clank';
-  if (/ガンッ|バキッ|ゴッ|ドン/.test(text)) return 'impact';
-  if (/ザザァ|ザバ/.test(text)) return 'splash';
-  if (/ブツッ/.test(text)) return 'rumble';
+  if (/ザザァ|ザバ/.test(text)) return 'waves';
+  if (/ブツッ/.test(text)) return 'cut';
+  if (/ドン。?ドン/.test(text)) return 'bang2';
+  if (/ドン/.test(text)) return 'bang';
+  if (/ゴッ|ガンッ|バキッ/.test(text)) return 'hit';
+  if (/ガチャン|ガコン/.test(text)) return 'door';
+  if (/カチャ/.test(text)) return 'key';
+  if (/カチ|ピピッ/.test(text)) return 'switch';
+  if (/どさ|ドサ/.test(text)) return 'drop';
   return undefined;
 }
 
-/** ページに入ったときに鳴らす音（色と演出から決める） */
+/** ページに入ったときに鳴らす音（色と演出から決める）。ゆれるページでも、【効果音】の行があれば、そちらにまかせる（2つ重ならないように） */
 export function pageSfx(p: StoryPage): string[] {
   const out: string[] = [];
   if (p.tone === 'alarm') out.push('alarm');
-  if (p.fx === 'shake') out.push('impact');
+  if (p.fx === 'shake' && !p.lines.some((l) => l.who === '')) out.push('impact');
   return out;
 }
 

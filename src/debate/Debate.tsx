@@ -24,6 +24,7 @@ import Stage3D, { type StageWho, type Tone } from './Stage3D';
 import { FACES, faceOf } from './faces';
 import RedThreads, { type Target, type ThreadMode } from './RedThreads';
 import { voiceKey } from '../story/voiceKey';
+import { playSfx as playSfxAt } from '../story/script';
 import voiceList from '../story/voices.json';
 import './debate.css';
 
@@ -129,15 +130,8 @@ function waitLine(who: string, text: string, minMs: number, done: () => void): (
   };
 }
 
-function playSfx(name: string) {
-  try {
-    const a = new Audio(A(`sfx/${name}.mp3`));
-    a.volume = 0.25;
-    void a.play().catch(() => undefined);
-  } catch {
-    /* 音が鳴らなくても、遊べる */
-  }
-}
+/** 効果音（public/sfx。音量は script.ts の SFX_VOLUME） */
+const playSfx = (name: string) => playSfxAt(name, A(''));
 
 function lineMs(text: string, kind?: string): number {
   if (kind === 'bind') return 1700;
@@ -333,13 +327,13 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
     if (!cur) return;
     if (cur.comments) pushChat(cur.comments.map((t) => chatOf(t, true)));
     if (cur.sfx) playSfx(cur.sfx);
-    else if (cur.kind === 'good') playSfx('chime');
+    else if (cur.kind === 'good') playSfx('good');
     if (cur.kind === 'bind') {
       setThreads({ mode: 'bind', cue: seq, target: pinnedRef.current?.target ?? null });
-      playSfx('rumble');
+      playSfx('bind');
     } else if (cur.kind === 'unbind') {
       setThreads((t) => (t.mode === 'off' ? t : { ...t, mode: 'unbind' }));
-      playSfx('impact');
+      playSfx('unbind');
       // 糸がほどけて、セリフが砕け散るのは、カットインの後ろで最後まで続ける
       const c = seq;
       window.setTimeout(() => {
@@ -477,6 +471,7 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
     // 討論の前に、アイテムを渡せていなかった（何も起きない）
     if (step.s === ds && step.lines.length === 0) return;
     stopVoice();
+    if (step.s.logs[ds.round].misses > ds.logs[ds.round].misses) playSfx('miss');
     if (step.lines.some((l) => l.kind === 'bind')) {
       // 正解: 押したセリフを、押した瞬間の形で残す（赤い糸は、その赤い言葉に巻きつく）
       const fly = [...flies].reverse().find((f) => f.stmt.red?.id === id);
@@ -496,6 +491,7 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
   const onGive = (card: string) => {
     if (!giving) return;
     const step = give(ds, card);
+    if (step.s.logs[ds.round].misses > ds.logs[ds.round].misses) playSfx('miss');
     act(step, step.s.round === ds.round ? li : 0);
   };
   useEffect(() => {

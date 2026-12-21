@@ -116,7 +116,7 @@ export const D1_WRONG: Record<string, Line[]> = {
 
 /** 2つともくずれたとき（このあと 2章 ボタンへ） */
 export const D1_END: Line[] = [
-  { who: '', kind: 'crack', text: '「扉から入れて、閉めただけ」が、くずれた', sfx: 'clank' },
+  { who: '', kind: 'crack', text: '「扉から入れて、閉めただけ」が、くずれた', sfx: 'crack' },
   { who: 'やにかわ', text: '…………' },
   { who: '月城', text: '扉のほかの、入り口……。あの部屋の上は、離れですよね' },
   { who: '雨宮', text: '離れの床……。血が、残ってたところ', comments: ['床？', '上から？', 'え、どういうこと'] },

@@ -9,7 +9,7 @@
  */
 import { CgPicture } from './CgPicture';
 import { useEffect, useRef, useState } from 'react';
-import { pageSfx, sfxFor, splitComments, spriteIdsOf, stageAt, type StoryPage } from './script';
+import { SFX_VOLUME, pageSfx, sfxFor, splitComments, spriteIdsOf, stageAt, type StoryPage } from './script';
 import { voiceKey } from './voiceKey';
 import voiceList from './voices.json';
 import { VOICE_CREDIT } from './credit';
@@ -94,14 +94,14 @@ export function Kamishibai({ pages, onDone, onChoice }: { pages: StoryPage[]; on
   };
   useEffect(() => {
     if (!soundOn) return;
-    for (const k of pageSfx(page)) play(`${SFX_BASE}${k}.mp3`, 0.27);
+    for (const k of pageSfx(page)) play(`${SFX_BASE}${k}.mp3`, SFX_VOLUME);
   }, [pageIdx, soundOn]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     voiceRef.current?.pause();
     if (!soundOn || isComment) return;
     if (line.who === '' || line.sfx) {
       const s = sfxFor(line.sfx ?? line.text);
-      if (s) play(`${SFX_BASE}${s}.mp3`, 0.36);
+      if (s) play(`${SFX_BASE}${s}.mp3`, SFX_VOLUME);
     }
     const who = line.who === undefined ? 'ナレーション' : line.who;
     const key = voiceKey(who, line.text);
