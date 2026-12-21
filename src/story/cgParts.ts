@@ -8,6 +8,8 @@ export interface CgPart {
   id: string;
   anim?: string;
   origin?: string;
+  /** 絵の形式（ない時は、bg が jpg、ほかは webp） */
+  ext?: 'jpg' | 'webp';
 }
 /**
  * 上に重ねる動き（部品を分けなくても使える）。x・y は中心、w・h は大きさ（どれも絵ぜんたいに対する %）
@@ -23,6 +25,8 @@ export interface Fx {
 }
 export interface CgDef {
   parts?: CgPart[];
+  /** 風になびく髪（HairWind.tsx。src/story/hair/<名前>.json と public/story/<絵>-hair/）。部品の上に重ねる */
+  hair?: string;
   scene?: string;
   fx?: Fx[];
 }
@@ -45,14 +49,16 @@ export const CG_PARTS: Record<string, CgDef> = {
       { id: 'candle', x: 94.7, y: 13.3, w: 4 },
     ],
   },
-  // 真エンド: 船の上で、目をとじて風に吹かれる氷室。うしろへなびく毛先と、顔の前の前髪が、同じ風でゆれる（12/21 本人「手前の髪も」）。
-  // 船がゆっくりゆれて、海がきらめく。体は息をさせない（前髪の根もとがずれるので）
+  // 真エンド: 船の上で、目をとじて風に吹かれる氷室。髪は、エンディングMVと同じく、うしろ髪・前髪・耳の前の毛がぜんぶ風になびく
+  // （12/21 本人「後ろ髪が動かないのは違和感。MV みたいに。細かい髪は嫌」）。土台は髪を抜いた絵。船がゆっくりゆれて、海がきらめく
   'end/cg-true-end': {
-    parts: [{ id: 'bg' }, { id: 'hair', anim: 'hair', origin: '49.5% 40%' }, { id: 'body2' }, { id: 'bangs', anim: 'bangs', origin: '36.5% 34%' }],
+    parts: [{ id: 'nohair', ext: 'jpg' }],
+    hair: 'true-end',
     scene: 'rock',
     fx: [
       { id: 'glint', x: 76, y: 82, w: 50, h: 30 },
       { id: 'glint', x: 14, y: 75, w: 24, h: 9 },
     ],
   },
+
 };

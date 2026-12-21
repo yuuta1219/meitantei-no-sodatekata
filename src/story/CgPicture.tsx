@@ -11,6 +11,11 @@
  */
 import layers from './layers.json';
 import { CG_PARTS, type Fx } from './cgParts';
+import { HairWind, type HairDef } from './HairWind';
+import trueEndHair from './hair/true-end.json';
+
+/** 風になびく髪のデータ（cgParts.ts の hair） */
+const HAIR: Record<string, HairDef> = { 'true-end': trueEndHair as HairDef };
 
 const LAYERS = layers as Record<string, string>;
 
@@ -53,16 +58,17 @@ export function CgPicture({ base, k, mode = 'all', onError }: { base: string; k:
   if (kind === 'parts') {
     return (
       <div className={`ks-img ks-parts${scene}${still}`}>
-        {def!.parts!.map((p) => (
+        {def!.parts!.map((p, i) => (
           <img
             key={p.id}
             className={`ks-l ks-p${p.anim ? ` ks-a-${p.anim}` : ''}`}
             style={p.origin ? { transformOrigin: p.origin } : undefined}
-            src={`${base}${k}.${p.id}.${p.id === 'bg' ? 'jpg' : 'webp'}`}
+            src={`${base}${k}.${p.id}.${p.ext ?? (p.id === 'bg' ? 'jpg' : 'webp')}`}
             alt=""
-            onError={p.id === 'bg' ? onError : undefined}
+            onError={i === 0 ? onError : undefined}
           />
         ))}
+        {def!.hair && HAIR[def!.hair] && <HairWind dir={`${base}${k}-hair/`} def={HAIR[def!.hair]} still={mode === 'still'} />}
         <Effects fx={fx} />
       </div>
     );
