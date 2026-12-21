@@ -15,7 +15,8 @@
 .cg-meta b { font-family: ui-monospace, monospace; font-size: 13px; color: #f3e6c4; }
 .cg-meta small { flex-basis: 100%; color: var(--muted); font-size: 12px; }
 .cg-badge { padding: 0 7px; border-radius: 4px; font-size: 11px; color: var(--muted); border: 1px solid var(--line); }
-.cg-badge.on { color: #c8f0d0; border-color: rgba(111, 174, 124, 0.6); background: rgba(111, 174, 124, 0.18); }
+.cg-badge.layers { color: #c8f0d0; border-color: rgba(111, 174, 124, 0.6); background: rgba(111, 174, 124, 0.18); }
+.cg-badge.parts { color: #fff; border-color: #d9b56a; background: rgba(217, 181, 106, 0.35); }
 /* 手前だけのときは、透明のところがわかるように、市松もようの上に出す */
 .cg-mode-fg { background: repeating-conic-gradient(#2a2a35 0% 25%, #3a3a48 0% 50%) 50% / 28px 28px; }
 

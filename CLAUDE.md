@@ -36,6 +36,8 @@ PROMPT MAGIC（声で唱える魔法バトル）を作ったときのやり方�
 | `scripts/scenes.mts` | 紙芝居の一覧ページ `art/scenes.html`（絵のないページは赤） |
 | `scripts/og.mts` | OGP・話ごとのクリア画像・シェア用ページ |
 | `scripts/codex-images.sh` | Codex で絵を並列に描く（モデルは GPT-6.3-Astra。`CODEX_MODEL=` で変えられる。Codex は `codex update` で最新に） |
+| `scripts/parts.sh` | 一枚絵を部品ごとに動かすための部品（`art/parts/<dir>-<name>.<部品>.png`。Codex に `art/parts/PROMPT.md` で分けてもらう）を `public/story/<dir>/<name>.<部品>.webp`（奥は `.bg.jpg`）にして、部品が絵のどこにあるか（回す軸を決める目安）を出す。どの部品をどう動かすか（耳ぴこぴこ・髪がゆれる・フォークで行ったり来たり など）は `src/story/cgParts.ts`、動きは `src/ui/styles.css` の `.ks-a-*`。部品を分けなくても使える重ねる動き（ろうそく・映像のノイズ・ほこり・雲の影・画面のちらつき・いなずま・海のきらめき）も `cgParts.ts` の `fx`。紙芝居と /cg/ は同じ `src/story/CgPicture.tsx` で出す |
+| 開発サーバーの `/cg/`（`src/cg/`） | 一枚絵の一覧。台本で使う一枚絵を出てくる順に、動くまま見られる。押すと大きく、動く・止める・もとの絵（2枚の絵は奥だけ・手前だけも）。本番には出ない |
 | `scripts/layers.sh` | 一枚絵のレイヤー（`art/layers/<dir>-<name>-bg.png`＝人物を消した奥、`-fg.png`＝人物などだけの手前）を、`public/story/<dir>/<name>.bg.jpg`・`.fg.webp` にして、`src/story/layers.json` を書きなおす。紙芝居は、ここにある絵だけ2枚を重ねて少しずつ動かす（Live2D 風。奥はただよい、手前は逆に動いて息をする。雨は流れる）。レイヤー分けは Codex に頼む（`art/layers/PROMPT.md`） |
 | `scripts/to-jpg.sh` | PNG を紙芝居用 JPEG（長辺1440）に |
 | 開発サーバーの `/check/`（`src/check/`） | 台本・絵・声の確認ページ（ゲームで流れる形の完全版）。上の帯に、ゲームの流れの順で全部ならぶ（色: 紙芝居・探索・討論）。紙芝居は ep1.txt を絵つきで（2章は、直す案 `story/court-fix.txt` を当てた、ゲームと同じ文）。探索1・2は `story/explore.txt` を絵つきで（場所ごとの見出し、当たりの選択肢に【当たり】）。討論1・2は文字だけ（`src/check/parts.ts`。rounds.ts を動かして流れる順に。正解の道・3回まちがえた道・渡しまちがい・結末）。どれも、行をクリックで声を聞く・続けて再生・しるしをつけてコピー。本番には出ない |

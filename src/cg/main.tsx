@@ -10,13 +10,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import ep1 from '../../story/ep1.txt?raw';
 import explore from '../../story/explore.txt?raw';
-import layers from '../story/layers.json';
+import { CgPicture, cgKind, cgMoves } from '../story/CgPicture';
 import { parseScript } from '../story/script';
 import '../ui/styles.css';
 import './cg.css';
 
 const IMG = '../story/';
-const LAYERS = layers as Record<string, string>;
 
 interface Use {
   where: string;
@@ -46,28 +45,21 @@ function collect(): Cg[] {
   return [...map.values()];
 }
 
-type Mode = 'all' | 'bg' | 'fg' | 'orig';
-const MODE_NAME: Record<Mode, string> = { all: '重ねる（動く）', bg: '奥だけ', fg: '手前だけ', orig: 'もとの絵' };
+type Mode = 'all' | 'still' | 'bg' | 'fg' | 'orig';
+const MODE_NAME: Record<Mode, string> = { all: '動く', still: '止める', bg: '奥だけ', fg: '手前だけ', orig: 'もとの絵' };
+const KIND_NAME = { parts: '部品ごとに動く', layers: '動く（奥と手前）', flat: 'まだ1枚' } as const;
 
-/** 一枚絵。レイヤーがあれば、紙芝居と同じように重ねて動かす */
-function Picture({ k, mode = 'all' }: { k: string; mode?: Mode }) {
-  const lay = LAYERS[k] !== undefined;
-  if (!lay || mode === 'orig') return <img className="ks-img" src={`${IMG}${k}.jpg`} alt="" />;
-  return (
-    <div className={`ks-img ks-layered${LAYERS[k] ? ` ks-lay-${LAYERS[k]}` : ''} cg-mode-${mode}`}>
-      {mode !== 'fg' && <img className="ks-l ks-l-bg" src={`${IMG}${k}.bg.jpg`} alt="" />}
-      {mode !== 'bg' && <img className="ks-l ks-l-fg" src={`${IMG}${k}.fg.webp`} alt="" />}
-    </div>
-  );
-}
+/** 一枚絵（紙芝居と同じ CgPicture） */
+const Picture = ({ k, mode = 'all' }: { k: string; mode?: Mode }) => <CgPicture base={IMG} k={k} mode={mode} />;
 
 function App() {
   const all = useMemo(collect, []);
   const [filter, setFilter] = useState<'all' | 'moving' | 'still'>('all');
   const [open, setOpen] = useState<number | null>(null);
   const [mode, setMode] = useState<Mode>('all');
-  const list = all.filter((c) => (filter === 'all' ? true : filter === 'moving' ? LAYERS[c.key] !== undefined : LAYERS[c.key] === undefined));
-  const moving = all.filter((c) => LAYERS[c.key] !== undefined).length;
+  const list = all.filter((c) => (filter === 'all' ? true : filter === 'moving' ? cgMoves(c.key) : !cgMoves(c.key)));
+  const moving = all.filter((c) => cgMoves(c.key)).length;
+  const parts = all.filter((c) => cgKind(c.key) === 'parts').length;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -86,7 +78,7 @@ function App() {
       <header className="cg-top">
         <h1>一枚絵の一覧</h1>
         <span className="cg-count">
-          全部で {all.length} 枚 ／ 動く（レイヤーあり） {moving} 枚
+          全部で {all.length} 枚 ／ 動く {moving} 枚（うち、部品ごとに動く {parts} 枚）
         </span>
         <nav>
           {(['all', 'moving', 'still'] as const).map((f) => (
@@ -104,7 +96,7 @@ function App() {
             </div>
             <div className="cg-meta">
               <b>{c.key}</b>
-              <span className={`cg-badge${LAYERS[c.key] !== undefined ? ' on' : ''}`}>{LAYERS[c.key] !== undefined ? (LAYERS[c.key] === 'rain' ? '動く（雨）' : '動く') : 'まだ1枚'}</span>
+              <span className={`cg-badge ${cgKind(c.key)}`}>{cgKind(c.key) === 'flat' && cgMoves(c.key) ? '光などが動く' : KIND_NAME[cgKind(c.key)]}</span>
               <small>{c.uses[0].where}{c.uses.length > 1 ? ` ほか${c.uses.length - 1}ページ` : ''}</small>
             </div>
           </button>
@@ -119,8 +111,8 @@ function App() {
           <div className="cg-view-bar" onClick={(e) => e.stopPropagation()}>
             <button onClick={() => setOpen((open! - 1 + list.length) % list.length)}>← 前</button>
             <b>{cur.key}</b>
-            {LAYERS[cur.key] !== undefined ? (
-              (['all', 'bg', 'fg', 'orig'] as Mode[]).map((m) => (
+            {cgMoves(cur.key) ? (
+              (cgKind(cur.key) === 'layers' ? (['all', 'bg', 'fg', 'orig'] as Mode[]) : (['all', 'still', 'orig'] as Mode[])).map((m) => (
                 <button key={m} className={mode === m ? 'on' : ''} onClick={() => setMode(m)}>
                   {MODE_NAME[m]}
                 </button>

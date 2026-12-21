@@ -95,7 +95,59 @@ button:disabled { cursor: not-allowed; opacity: 0.4; }
 .ks-lay-rain .ks-l-fg { animation: ks-rain 2.4s linear infinite, ks-rain-glow 3.1s ease-in-out infinite alternate; }
 @keyframes ks-rain { from { translate: 0 -1.2%; } to { translate: -0.4% 1.2%; } }
 @keyframes ks-rain-glow { from { opacity: 0.75; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .ks-l-bg, .ks-l-fg { animation: none; } }
+/* ---- 部品ごとに動かす一枚絵（CgPicture.tsx・cgParts.ts）。部品は .ks-l と同じ大きさで重ね、.ks-a-<動き> で動かす（軸は style の transform-origin） */
+.ks-parts { overflow: hidden; }
+.ks-a-breathe { transform-origin: 50% 100%; animation: ks-breathe 4.6s ease-in-out infinite; }
+/* 耳: しばらく止まって、ぴこっ、ぴこっ（左右で少しずらす） */
+.ks-a-ear { animation: ks-ear 3.6s ease-in-out infinite; }
+.ks-a-ear2 { animation: ks-ear2 4.3s ease-in-out 0.4s infinite; }
+@keyframes ks-ear { 0%, 60%, 100% { rotate: 0deg; } 64% { rotate: -9deg; } 68% { rotate: 3deg; } 72% { rotate: -6deg; } 77% { rotate: 0deg; } }
+@keyframes ks-ear2 { 0%, 55%, 100% { rotate: 0deg; } 59% { rotate: 8deg; } 63% { rotate: -3deg; } 67% { rotate: 5deg; } 72% { rotate: 0deg; } }
+/* 前足: 肩を軸に、フォークで行ったり来たり。ニンジンは、フォークの先といっしょに動く */
+.ks-a-poke { animation: ks-poke 2.4s ease-in-out infinite; }
+.ks-a-nudge { animation: ks-nudge 2.4s ease-in-out infinite; }
+@keyframes ks-poke { 0%, 100% { translate: 0 0; rotate: 0deg; } 45%, 55% { translate: 1.4% 0.3%; rotate: -1deg; } }
+@keyframes ks-nudge { 0%, 100% { translate: 0 0; } 45%, 55% { translate: 1.56% 0.12%; } }
+/* 髪: 風で、不規則にゆれる */
+.ks-a-hair { animation: ks-hair 4.2s ease-in-out infinite; }
+@keyframes ks-hair { 0%, 100% { rotate: -1deg; skew: 0deg 0deg; } 28% { rotate: 2deg; skew: -1.5deg 0deg; } 52% { rotate: 0.4deg; skew: 0deg 0deg; } 78% { rotate: 2.6deg; skew: -2deg 0deg; } }
+/* 絵ぜんたい: 船がゆっくりゆれる */
+.ks-scene-rock { animation: ks-rock 7s ease-in-out infinite alternate, ks-in 0.8s ease-out; }
+@keyframes ks-rock { from { rotate: -0.35deg; translate: 0 0.3%; } to { rotate: 0.35deg; translate: 0 -0.3%; } }
+/* ---- 上に重ねる動き（cgParts.ts の Fx）。位置は --x・--y（中心）、大きさは --w・--h */
+.ks-fx { position: absolute; inset: 0; pointer-events: none; }
+/* ろうそく・ランプの炎: あたたかい光が、不規則にゆらぐ */
+.ks-fx.ks-fx-candle { left: calc(var(--x) - var(--w)); top: calc(var(--y) - var(--h)); right: auto; bottom: auto; width: calc(var(--w) * 2); height: calc(var(--h) * 2); background: radial-gradient(closest-side, rgba(255, 196, 120, 0.55), rgba(255, 150, 70, 0.18) 45%, transparent 75%); mix-blend-mode: screen; animation: ks-flicker 1.9s steps(1) infinite, ks-flicker2 3.3s ease-in-out infinite; }
+@keyframes ks-flicker { 0% { opacity: 0.9; } 13% { opacity: 0.7; } 21% { opacity: 1; } 37% { opacity: 0.78; } 52% { opacity: 0.95; } 64% { opacity: 0.72; } 81% { opacity: 1; } }
+@keyframes ks-flicker2 { 0%, 100% { scale: 1; } 50% { scale: 1.08 0.96; } }
+/* 監視カメラ・録画の映像: 走査線と、ときどき横にずれるノイズの帯 */
+.ks-fx.ks-fx-noise { background: repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 3px); mix-blend-mode: overlay; animation: ks-scan 0.35s steps(2) infinite; }
+.ks-fx.ks-fx-noise::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 7%; background: linear-gradient(to bottom, transparent, rgba(255, 255, 255, 0.12), transparent); animation: ks-bar 5.5s linear infinite; }
+@keyframes ks-scan { from { background-position: 0 0; } to { background-position: 0 3px; } }
+@keyframes ks-bar { 0% { top: -8%; } 100% { top: 108%; } }
+/* 光の中を舞うほこり: 小さな光のつぶが、ゆっくり上へ流れる */
+.ks-fx.ks-fx-dust { left: calc(var(--x) - var(--w) / 2); top: calc(var(--y) - var(--h) / 2); right: auto; bottom: auto; width: var(--w); height: var(--h); background-image: radial-gradient(circle, rgba(255, 240, 210, 0.85) 0 1.5px, transparent 2.5px), radial-gradient(circle, rgba(255, 240, 210, 0.6) 0 1px, transparent 2px); background-size: 90px 110px, 60px 70px; background-position: 0 0, 30px 20px; mix-blend-mode: screen; -webkit-mask-image: radial-gradient(closest-side, #000 40%, transparent); mask-image: radial-gradient(closest-side, #000 40%, transparent); animation: ks-dust 16s linear infinite; }
+@keyframes ks-dust { from { background-position: 0 0, 30px 20px; } to { background-position: 40px -330px, 70px -260px; } }
+/* 流れる雲の影: 大きなうすい影が、ゆっくり横切る */
+.ks-fx.ks-fx-clouds { background: radial-gradient(ellipse 30% 22% at 20% 40%, rgba(10, 8, 20, 0.32), transparent), radial-gradient(ellipse 26% 18% at 70% 60%, rgba(10, 8, 20, 0.26), transparent); background-size: 200% 100%; mix-blend-mode: multiply; animation: ks-clouds 40s linear infinite; }
+@keyframes ks-clouds { from { background-position: 0 0; } to { background-position: -200% 0; } }
+/* 画面のちらつき（モニター・テレビ） */
+.ks-fx.ks-fx-screen { left: calc(var(--x) - var(--w) / 2); top: calc(var(--y) - var(--h) / 2); right: auto; bottom: auto; width: var(--w); height: var(--h); background: rgba(180, 200, 255, 0.14); mix-blend-mode: screen; animation: ks-flicker 2.6s steps(1) infinite; }
+/* 遠くのいなずま: たまに、白く光る */
+.ks-fx.ks-fx-lightning { background: radial-gradient(ellipse 45% 35% at var(--x, 50%) var(--y, 30%), rgba(235, 235, 255, 0.55), transparent); mix-blend-mode: screen; opacity: 0; animation: ks-lightning 7s linear infinite; }
+@keyframes ks-lightning { 0%, 86%, 100% { opacity: 0; } 87% { opacity: 1; } 88% { opacity: 0.2; } 90% { opacity: 0.85; } 93% { opacity: 0; } }
+/* 海のきらめき（下半分に、明るいすじが横に流れる） */
+/* 海のきらめき: 横長の小さな光のつぶが、ゆっくり横へ流れて、またたく（--x・--y・--w・--h の範囲だけ） */
+.ks-fx.ks-fx-glint { left: calc(var(--x, 50%) - var(--w, 100%) / 2); top: calc(var(--y, 80%) - var(--h, 30%) / 2); right: auto; bottom: auto; width: var(--w, 100%); height: var(--h, 30%);
+  background-image: radial-gradient(ellipse 13px 1.6px, rgba(255, 232, 205, 0.95), transparent), radial-gradient(ellipse 8px 1.2px, rgba(255, 232, 205, 0.75), transparent);
+  background-size: 130px 37px, 86px 29px; background-position: 0 0, 40px 14px; mix-blend-mode: screen;
+  -webkit-mask-image: radial-gradient(closest-side, #000 45%, transparent); mask-image: radial-gradient(closest-side, #000 45%, transparent);
+  animation: ks-glint 14s linear infinite, ks-twinkle 1.7s steps(2) infinite; }
+@keyframes ks-glint { from { background-position: 0 0, 40px 14px; } to { background-position: -260px 0, -132px 14px; } }
+@keyframes ks-twinkle { 0% { opacity: 0.55; } 50% { opacity: 0.95; } }
+/* 止める（/cg/ の「止める」） */
+.ks-still, .ks-still * { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .ks-l-bg, .ks-l-fg, .ks-p, .ks-parts, .ks-fx { animation: none; } }
 /* 背景は動かさない。立ち絵は、下にそろえてまん中に置く */
 .ks-bg { animation: ks-in 0.6s ease-out; }
 .ks-sprite { position: absolute; left: 50%; bottom: 0; height: 92%; max-width: 96%; object-fit: contain; object-position: bottom; transform: translateX(-50%); filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.55)); animation: ks-sprite-in 0.25s ease-out; transition: left 0.3s ease, filter 0.25s ease; pointer-events: none; }

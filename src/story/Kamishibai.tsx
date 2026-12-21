@@ -7,7 +7,7 @@
  *   - 色:live のページは、LIVE の表示と枠が出る
  *   - 「コメント」の行は、画面の上を右から左へ流れて、待たずに次の行へ進む
  */
-import layers from './layers.json';
+import { CgPicture } from './CgPicture';
 import { useEffect, useRef, useState } from 'react';
 import { pageSfx, sfxFor, splitComments, spriteIdsOf, stageAt, type StoryPage } from './script';
 import { voiceKey } from './voiceKey';
@@ -20,12 +20,7 @@ const VOICES = new Set<string>(voiceList as string[]);
 const SOUND_KEY = 'smaho.sound';
 /** ゲームは /play/ にあるので、public/ はひとつ上 */
 const IMG_BASE = '../story/';
-/**
- * レイヤー分けした一枚絵（12/21 本人「一枚絵は Live2D みたいにレイヤー分けして、基本的に少し動くように」）。
- * src/story/layers.json にある絵は、public/story/<絵>.bg.jpg（奥）と <絵>.fg.webp（手前。人物など）を重ねて、少しずつ動かす。
- * 値: "" = ふつう（奥はゆっくりただよい、手前は逆に少し動き、息をするように少しふくらむ）／"rain" = 手前が雨（しずかに流れる）
- */
-const LAYERS = layers as Record<string, string>;
+// 一枚絵（部品ごとに動かす・奥と手前の2枚・1枚）は CgPicture.tsx
 /** 立ち絵（背景を切りぬいた絵）。public/sprite/<id>.webp。だれがどの絵かは script.ts の SPRITE_ID */
 const SPRITE_BASE = '../sprite/';
 const VOICE_BASE = '../voice/';
@@ -245,14 +240,7 @@ export function Kamishibai({ pages, onDone, onChoice }: { pages: StoryPage[]; on
       <div className="ks-stage">
         {/* 背景・一枚絵・立ち絵・コメントは、全部この中 */}
         <div className="ks-canvas">
-          {img && page.img && LAYERS[page.img] !== undefined ? (
-            <div key={page.img} className={`ks-img ks-layered${LAYERS[page.img] ? ` ks-lay-${LAYERS[page.img]}` : ''}`}>
-              <img className="ks-l ks-l-bg" src={`${IMG_BASE}${page.img}.bg.jpg`} alt="" onError={() => setBrokenImg((b) => ({ ...b, [page.img!]: true }))} />
-              <img className="ks-l ks-l-fg" src={`${IMG_BASE}${page.img}.fg.webp`} alt="" />
-            </div>
-          ) : (
-            img && <img key={page.img} className="ks-img" src={img} alt="" onError={() => setBrokenImg((b) => ({ ...b, [page.img!]: true }))} />
-          )}
+          {img && page.img && <CgPicture key={page.img} base={IMG_BASE} k={page.img} onError={() => setBrokenImg((b) => ({ ...b, [page.img!]: true }))} />}
           {bg && <img key={bgName} className="ks-img ks-bg" src={bg} alt="" onError={() => setBrokenImg((b) => ({ ...b, [bgName!]: true }))} />}
           {/* 立ち絵どうしの重なり順（しゃべっている人が手前）が、文字の箱より上に出ないように、1つの層にまとめる */}
           <div className="ks-sprites">
