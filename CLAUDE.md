@@ -49,7 +49,11 @@ PROMPT MAGIC（声で唱える魔法バトル）を作ったときのやり方�
 - 画面: ワールドマップ（話を選ぶ）→ すごろくマップ（チャプターを選ぶ）→ 紙芝居 → 戦闘 → 紙芝居。最後の話の最後のマスはエンドロール
 - 進み具合は localStorage。Safari は7日開かないと消えることがある（引き継ぎコードを用意するとよい）
 - LP（紹介ページ）を `/`、ゲームを `/play/` に分ける
-- リビングの画面（育てるパートの前半戦）: `src/ui/Hub.tsx`、中身（人を押す場所・雑談・手がかり6つ・渡したあとの会話・地図）は `src/game/hub.ts`、決まり（当たり・外れ・ターン。midplot のビート8）は `src/game/raise.ts`（テストは `tests/raise.test.ts`）。開発サーバーで `__dev.go('hub')`。会話の立ち絵は2人まで（`src/story/script.ts` の `stageAt`）。台本のページ見出しに `立ち絵:氷室=himuro-laugh` と書くと、そのページだけ、その人の立ち絵を別の絵（`public/sprite/<名前>.webp`。表情ちがい）にできる（書き出しは `scripts/midplot-to-ep1.py` の `E_SPRITES`）
+- **法廷パロの流れ（12/21〜。いまのゲームの流れ）**: 2章 カフェ → 探索1 → 討論1「地下の密室」→ 2章 ボタン → 選択 → 確定 → ケーキの箱 → 探索2 → 討論2 → エンディング（`src/ui/App.tsx`）
+  - 探索: 地図で場所を選ぶ → 探偵がついてくる → 紙芝居 → 氷室が言うヒントの3択（紙芝居の選択肢と同じ）→ 当たりなら、その探偵が手がかりを持つ。文は `story/explore.txt`（チャプター名「探索1 <場所>」「… 気づいた／だめ1／だめ2」）、決まりは `src/game/explore.ts`（場所・ついてくる人・当たり・動ける回数。テストは `tests/explore.test.ts`）、画面は `src/ui/Explore.tsx`。開発用 `__dev.go('x1')`、`window.__explore.all()`
+  - 紙芝居の直す案: `story/court-fix.txt`（チャプター名「<ep1 の章>｜<そのページにある文>」）。ゲームは ep1.txt を読むときに、そのページの行を差しかえる（`src/story/index.ts` の `COURT_MIDPOINT`・`COURT_AFTER_MID`）。ep1.txt と midplot の本文は、本人がチェックしてから直す
+  - エンディング: 真の探偵（討論1・2で自分の論点を全部自分で気づき、探索でエンディングの手がかり（雨宮は靴、月城は動機の3つ）も持っている探偵）が3人 → 真エンド、1〜2人 →「真実を、まかせる」、0人・時間切れ → 船
+- 前の流れ: リビングの画面（育てるパートの前半戦。いまは流れから外してある。`__dev.go('hub')`）: `src/ui/Hub.tsx`、中身（人を押す場所・雑談・手がかり6つ・渡したあとの会話・地図）は `src/game/hub.ts`、決まり（当たり・外れ・ターン。midplot のビート8）は `src/game/raise.ts`（テストは `tests/raise.test.ts`）。開発サーバーで `__dev.go('hub')`。会話の立ち絵は2人まで（`src/story/script.ts` の `stageAt`）。台本のページ見出しに `立ち絵:氷室=himuro-laugh` と書くと、そのページだけ、その人の立ち絵を別の絵（`public/sprite/<名前>.webp`。表情ちがい）にできる（書き出しは `scripts/midplot-to-ep1.py` の `E_SPRITES`）
 
 ## midplot（プロット・本文・伏線の管理）
 

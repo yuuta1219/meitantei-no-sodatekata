@@ -2,6 +2,8 @@
 import ep1 from '../../story/ep1.txt?raw';
 import night from '../../story/night.txt?raw';
 import endings from '../../story/endings.txt?raw';
+import explore from '../../story/explore.txt?raw';
+import courtFix from '../../story/court-fix.txt?raw';
 import { parseScript, type StoryPage } from './script';
 
 const EP1 = parseScript(ep1);
@@ -18,6 +20,27 @@ export const MIDPOINT: StoryPage[] = [...chapter2('ボタン'), ...chapter2('選
 export const MAD_END: StoryPage[] = chapter2('自供する');
 /** 「なにもしない」をえらんだあと（確定 → 回想2。このあと、後半戦） */
 export const AFTER_MID: StoryPage[] = [...chapter2('確定'), ...chapter2('ケーキの箱')];
+/**
+ * 法廷パロの流れ（12/21 本人「一旦これで作って」）: 2章を読むときに、story/court-fix.txt の直す案で、ページの行を差しかえる。
+ * ep1.txt と midplot の本文は、まだ直していない（本人がチェックしてから入れる）。チャプター名は「<ep1 の章>｜<そのページにある文>」
+ */
+const FIXES = parseScript(courtFix).chapters.map((c) => {
+  const [chapter, find] = c.title.split('｜');
+  return { chapter, find, lines: c.before[0]?.lines ?? [] };
+});
+const patched = (name: string): StoryPage[] =>
+  chapter2(name).map((p) => {
+    const f = FIXES.find((x) => x.chapter === `2章 ${name}` && p.lines.some((l) => l.text.includes(x.find)));
+    return f ? { ...p, lines: f.lines } : p;
+  });
+/** 法廷パロのミッドポイント（討論1のあと）: ボタン（直す案入り）→ 選択 */
+export const COURT_MIDPOINT: StoryPage[] = [...patched('ボタン'), ...chapter2('選択')];
+/** 法廷パロの「なにもしない」のあと: 確定（直す案入り）→ ケーキの箱。このあと、探索2 */
+export const COURT_AFTER_MID: StoryPage[] = [...patched('確定'), ...chapter2('ケーキの箱')];
+/** 探索パートの紙芝居（story/explore.txt）。チャプター名でさがす（例: 「探索1 入り」「探索2 離れ 気づいた」） */
+const EXPLORE = parseScript(explore);
+export const exploreScene = (title: string): StoryPage[] => EXPLORE.chapters.find((c) => c.title === title)?.before ?? [];
+
 /**
  * 新しい形のエンディング（12/7。midplot の第三幕「エンディング」の話ごと）。
  * だれに真実をまかせたかで決まる: 霧生（ハウ）・雨宮（フー）・月城（ホワイ）・3人（真エンド）・だれもいない（バッドエンド）

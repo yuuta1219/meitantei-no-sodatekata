@@ -1,0 +1,84 @@
+/** 探索パート（src/game/explore.ts）の決まりと、台本（story/explore.txt）がそろっているかを確かめる */
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { DEBATES } from '../src/debate/rounds';
+import { ENDING_NEEDS, ITEM_NAME, MOVES, SPOTS, canGo, finished, lackFor, missNo, missingEnding, newExplore, spotsOf, visit } from '../src/game/explore';
+import { parseScript } from '../scripts/lib/story.mts';
+
+const SC = parseScript(readFileSync(new URL('../story/explore.txt', import.meta.url), 'utf8'));
+const chapter = (t: string) => SC.chapters.find((c) => c.title === t);
+const title = (x: string, place: string) => `${x === 'x1' ? '探索1' : '探索2'} ${place}`;
+
+describe('台本', () => {
+  it('どの場所にも話があり、ついてくる人のいる場所は、最後に3択と「気づいた」「だめ1」「だめ2」がある', () => {
+    for (const sp of SPOTS) {
+      const c = chapter(title(sp.x, sp.place));
+      expect(c, sp.id).toBeTruthy();
+      if (sp.with) {
+        expect(c!.before.at(-1)!.choices).toHaveLength(3);
+        for (const k of ['気づいた', 'だめ1', 'だめ2']) expect(chapter(`${title(sp.x, sp.place)} ${k}`), `${sp.id} ${k}`).toBeTruthy();
+      } else expect(c!.before.some((p) => p.choices)).toBe(false);
+    }
+    expect(chapter('探索1 入り')).toBeTruthy();
+    expect(chapter('探索2 入り')).toBeTruthy();
+  });
+  it('ついてくる人は、その場面で話す', () => {
+    const NAME = { kiryu: '霧生', kamishiro: '雨宮', tsukishiro: '月城' } as const;
+    for (const sp of SPOTS.filter((x) => x.with)) {
+      const lines = chapter(title(sp.x, sp.place))!.before.flatMap((p) => p.lines);
+      expect(lines.some((l) => l.who === NAME[sp.with!]), sp.id).toBe(true);
+    }
+  });
+});
+
+describe('決まり', () => {
+  it('当たりを選ぶと、ついてきた探偵が持つ。はずれだと持てないが、もう一度行ける', () => {
+    const sp = SPOTS.find((x) => x.id === 'x1-doors')!;
+    let s = newExplore('x1');
+    const bad = visit(s, sp, (sp.ok! + 1) % 3);
+    expect(bad.ok).toBe(false);
+    expect(bad.state.got.K4).toBeUndefined();
+    expect(canGo(bad.state, sp)).toBe(true);
+    s = visit(bad.state, sp, sp.ok).state;
+    expect(s.got.K4).toBe('kiryu');
+    expect(canGo(s, sp)).toBe(false);
+    expect(s.used).toBe(2);
+  });
+  it('氷室ひとりの場所は、選択肢なしで氷室の手もとに入る', () => {
+    const sp = SPOTS.find((x) => x.id === 'x1-kitchen')!;
+    expect(visit(newExplore('x1'), sp).state.got.K1).toBe('himuro');
+  });
+  it('動ける回数がなくなると、終わり。全部手に入れても終わり', () => {
+    let s = newExplore('x1');
+    const sp = SPOTS.find((x) => x.id === 'x1-clip')!;
+    for (let i = 0; i < MOVES.x1; i++) s = visit(s, sp, (sp.ok! + 1) % 3).state;
+    expect(finished(s)).toBe(true);
+    let t = newExplore('x2');
+    for (const x of spotsOf('x2')) t = visit(t, x, x.ok).state;
+    expect(finished(t)).toBe(true);
+  });
+  it('はずれの話は、書いた順に だめ1・だめ2', () => {
+    const sp = SPOTS.find((x) => x.id === 'x2-blood')!; // 当たりは2番目
+    expect(missNo(sp, 0)).toBe(1);
+    expect(missNo(sp, 2)).toBe(2);
+  });
+  it('討論の前に探偵へ渡すもの（held）は、全部、探索の当たりで、その探偵が持てる', () => {
+    for (const d of Object.values(DEBATES)) {
+      for (const [det, items] of Object.entries(d.held)) for (const i of items) expect(SPOTS.some((sp) => sp.item === i && sp.with === det), `${d.id} ${det} ${i}`).toBe(true);
+      // 氷室の論点の答えは、氷室ひとりの場所で手に入る（討論1・2とも）
+      const himuro = d.rounds.find((r) => r.mode === 'himuro')!;
+      expect(SPOTS.some((sp) => sp.with === null && himuro.answers.includes(sp.item))).toBe(true);
+    }
+    for (const [det, items] of Object.entries(ENDING_NEEDS)) for (const i of items) expect(SPOTS.some((sp) => sp.item === i && sp.with === det)).toBe(true);
+    for (const sp of SPOTS) expect(ITEM_NAME[sp.item]).toBeTruthy();
+  });
+  it('手に入らなかったものは、討論で「持っていない」。エンディングの手がかりがない探偵は、真の探偵になれない', () => {
+    let s1 = newExplore('x1');
+    s1 = visit(s1, SPOTS.find((x) => x.id === 'x1-clip')!, 0).state;
+    expect(lackFor(DEBATES.d1.held, s1)).toEqual(['K4']);
+    let s2 = newExplore('x2');
+    for (const x of spotsOf('x2').filter((x) => x.item !== 'shoes')) s2 = visit(s2, x, x.ok).state;
+    expect(lackFor(DEBATES.d2.held, s1, s2)).toEqual([]);
+    expect(missingEnding(s1, s2)).toEqual(['kamishiro']);
+  });
+});

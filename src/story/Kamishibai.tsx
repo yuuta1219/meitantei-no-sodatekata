@@ -302,7 +302,8 @@ export function Kamishibai({ pages, onDone, onChoice }: { pages: StoryPage[]; on
 
       {/* 選択肢: 画面のまん中にボタンでならべる（12/7 本人）。えらぶまで、ほかのところを押しても進まない */}
       {choosing && page.choices && (
-        <div className="ks-choices" onClick={(e) => e.stopPropagation()}>
+        // 長い選択肢（探索のヒントの3択など）は、横に広く、字のあいだをつめる
+        <div className={`ks-choices${page.choices.some((c) => c.length > 10) ? ' long' : ''}`} onClick={(e) => e.stopPropagation()}>
           {page.choices.map((c) => (
             <button key={c} className="ks-choice" onClick={() => choose(c)}>
               {c}

@@ -11,6 +11,9 @@
  * どこに入れるかは、各パートの after（紙芝居の章の名前。その章のすぐあと）で決める。
  */
 import ep1 from '../../story/ep1.txt?raw';
+import exploreTxt from '../../story/explore.txt?raw';
+import courtFix from '../../story/court-fix.txt?raw';
+import { ENDING_NEEDS, EXPLORE_NAME, ITEM_NAME, MOVES, SPOTS, type ExploreId } from '../game/explore';
 import { hasVoice } from '../../harness.config.mts';
 import { CARDS, LOSE_TIME, NAME, WIN_BASE, WIN_LED, WIN_OWN, type Line } from '../debate/data';
 import { FACE_LABEL, faceOf } from '../debate/faces';
@@ -20,7 +23,7 @@ import { HUB_ALL, HUB_FINAL, HUB_HIT, HUB_ITEMS, HUB_MISS, HUB_NEAR, HUB_PEOPLE,
 import { parseScript, type StoryLine } from '../story/script';
 import { voiceKey } from '../story/voiceKey';
 import voiceList from '../story/voices.json';
-import { DEBATE2_FIXES, ENDING_NOTES, EXPLORE1, EXPLORE2, FIXES, type DLine, type Explore } from './drafts';
+import { DEBATE2_FIXES, ENDING_NOTES } from './drafts';
 
 export interface TextLine {
   /** 話す人（'' = 地の文・演出） */
@@ -73,7 +76,6 @@ function fromLine(l: Line, draft = false): TextLine {
   const f = kind === 'cutin' ? 'cutin' : who ? faceOf(who, l.text, { kind }) : '';
   return { who: l.who, text: l.text, kind, voice: draft && key && !VOICES.has(key) ? null : key, face: f ? FACE_LABEL[f] : undefined, comments: l.comments };
 }
-const fromD = (l: DLine): TextLine => (l.kind === 'note' ? fx(l.text) : fromLine(l, true));
 const fromStmt = (x: Stmt, draft = false): TextLine => {
   const f = faceOf(x.who, x.text, { red: !!x.red });
   const key = voiceKey(x.who, x.text);
@@ -81,7 +83,6 @@ const fromStmt = (x: Stmt, draft = false): TextLine => {
 };
 const fx = (text: string): TextLine => ({ who: '', text, kind: 'fx', voice: null });
 const lines = (ls: Line[]) => ls.map((l) => fromLine(l));
-const dlines = (ls: DLine[]) => ls.map(fromD);
 
 /** 紙芝居の1行（ep1.txt）→ 確認ページの1行 */
 function fromStory(l: StoryLine): TextLine {
@@ -106,34 +107,55 @@ const before = (ls: Line[], mark: Line | undefined) => {
   return i < 0 ? ls : ls.slice(0, i);
 };
 
-// ================================================================ 探索（下書き）
-function exploreSection(x: Explore, after: string, about: string): TextSection {
+// ================================================================ 探索（story/explore.txt。遊べる。決まりは src/game/explore.ts）
+const EX = parseScript(exploreTxt);
+const exPages = (title: string) => EX.chapters.find((c) => c.title === title)?.before ?? [];
+const NAMES: Record<string, string> = { kiryu: '霧生', kamishiro: '雨宮', tsukishiro: '月城' };
+function exploreSection(x: ExploreId, after: string, about: string): TextSection {
   const pages: TextPage[] = [];
-  pages.push({ label: '入り（紙芝居に足す）', note: '探索が始まる前の、紙芝居の足し', tone: 'new', lines: dlines(x.enter) });
-  pages.push({ label: '遊び方（案）', lines: x.rules.map(fx) });
+  const name = EXPLORE_NAME[x];
+  const story = (title: string) => exPages(title).flatMap((p) => p.lines.map(fromStory));
+  pages.push({ label: '入り', note: '探索が始まる前の紙芝居', lines: story(`${name} 入り`) });
+  const spots = SPOTS.filter((sp) => sp.x === x);
+  const use = (item: string) => {
+    for (const [d, items] of Object.entries(ENDING_NEEDS)) if (items.includes(item)) return `エンディング（${NAMES[d]}）で使う`;
+    return x === 'x1' ? '討論1で使う' : '討論2で使う';
+  };
   pages.push({
-    label: '渡しておくもの',
-    note: '次の討論で使う。渡せていないと、正しい言葉を押しても何も起きない',
-    lines: x.finds.filter((f) => f.give || f.to === '').map((f) => ({ who: f.to ? `${f.to} ← ${f.name}` : `氷室が持っておく ← ${f.name}`, text: f.where, kind: 'item', voice: null })),
+    label: '場所と、手に入るもの',
+    note: `動ける回数は${MOVES[x]}回。はずれたら、回数が残っていれば、もう一度行ける`,
+    lines: spots.map((sp) => ({ who: `${sp.place}（${sp.with ? `${NAMES[sp.with]}がついてくる` : 'ひとりで行く'}）`, text: `${ITEM_NAME[sp.item]} → ${sp.with ? NAMES[sp.with] : '氷室の手もと'}。${use(sp.item)}`, kind: 'item', voice: null })),
   });
-  for (const f of x.finds) {
-    pages.push({ label: `見つける: ${f.name}`, note: f.where, tone: 'new', lines: lines(f.find).map((l) => ({ ...l, voice: l.voice && VOICES.has(l.voice) ? l.voice : null })) });
-    if (f.give) pages.push({ label: `渡す: ${f.to} ← ${f.name}`, note: '合う人に渡したとき。まだ気づかない（気づくのは、討論のカットイン）', tone: 'new', lines: f.give.map((l) => fromLine(l, true)) });
+  for (const sp of spots) {
+    const t = `${name} ${sp.place}`;
+    const scene = exPages(t);
+    const choices = scene.at(-1)?.choices ?? [];
+    const lines = story(t);
+    if (choices.length) lines.push(fx(`（選択肢: ${choices.map((c, i) => (i === sp.ok ? `【当たり】${c}` : c)).join(' ／ ')}）`));
+    pages.push({ label: sp.place, note: sp.with ? `${NAMES[sp.with]}がついてくる → ${ITEM_NAME[sp.item]}` : `ひとりで → ${ITEM_NAME[sp.item]}（選択肢なし）`, lines });
+    if (!choices.length) continue;
+    const wrong = [0, 1, 2].filter((i) => i !== sp.ok);
+    pages.push({ label: `${sp.place} 気づいた`, note: `「${choices[sp.ok!]}」を選んだとき → ${NAMES[sp.with!]}が持つ`, lines: story(`${t} 気づいた`) });
+    pages.push({ label: `${sp.place} だめ1`, note: `「${choices[wrong[0]]}」を選んだとき`, lines: story(`${t} だめ1`) });
+    pages.push({ label: `${sp.place} だめ2`, note: `「${choices[wrong[1]]}」を選んだとき`, lines: story(`${t} だめ2`) });
   }
-  pages.push({ label: '渡す（合わない人）', note: '人ごと。この人では、討論で気づけない', tone: 'new', lines: x.miss.map((l) => fromLine(l, true)) });
-  pages.push({ label: 'やにかわに渡す', tone: 'new', lines: x.yani.map((l) => fromLine(l, true)) });
-  return { kind: 'text', part: '探索', status: '下書き', name: x.name, after, about, pages };
+  return { kind: 'text', part: '探索', status: '遊べる', name, after, about, pages };
 }
 
-// ================================================================ 紙芝居の直す案
+// ================================================================ 紙芝居の直す案（story/court-fix.txt。ゲームでは、ep1 を読むときに差しかえている）
+const FIX = parseScript(courtFix).chapters.map((c) => {
+  const [chapter, find] = c.title.split('｜');
+  return { chapter, find, lines: c.before[0]?.lines ?? [] };
+});
 function fixSection(chapter: string): TextSection {
   const pages: TextPage[] = [];
-  for (const f of FIXES.filter((x) => x.chapter === chapter)) {
+  for (const f of FIX.filter((x) => x.chapter === chapter)) {
     const now = storyPage(f.chapter, f.find);
-    pages.push({ label: `${f.label} いまの文`, note: f.why, tone: 'now', lines: now.lines });
-    pages.push({ label: `${f.label} 直す案`, tone: 'new', lines: f.next.map((l) => fromLine(l, true)) });
+    const label = `${f.chapter} ページ（「${f.find.slice(0, 12)}…」）`;
+    pages.push({ label: `${label} いまの文`, note: 'ep1.txt（midplot の本文）', tone: 'now', lines: now.lines });
+    pages.push({ label: `${label} 直す案`, note: 'ゲームでは、こちらに差しかえている', tone: 'new', lines: f.lines.map(fromStory) });
   }
-  return { kind: 'text', part: '直す案', status: '直す案', name: `${chapter} 直す案`, after: chapter, about: `${chapter}の中で、法廷パロにしたときに文が変わるところ。いまの文（ep1.txt）と、直す案をならべている。ep1.txt と midplot の本文は、まだ直していない。`, pages };
+  return { kind: 'text', part: '直す案', status: '直す案', name: `${chapter} 直す案`, after: chapter, about: `${chapter}の中で、法廷パロにしたときに文が変わるところ（story/court-fix.txt）。ゲームでは、ep1.txt を読むときに、直す案に差しかえている。ep1.txt と midplot の本文は、まだ直していない。`, pages };
 }
 
 // ================================================================ 討論（決まりを動かして作る）
@@ -191,7 +213,7 @@ function debateSection(id: DebateId): TextSection {
     return {
       kind: 'text',
       part: '討論',
-      status: 'できている',
+      status: '遊べる',
       name: '討論1「地下の密室」',
       after: '2章 カフェ',
       about: '/debate/?d=1 で遊べる。1章でやにかわが言った「扉から入れて、閉めただけ」（ep1 1章 ページ64）を、論点2つで崩す、はじめての討論。崩れると「扉のほかの入り口」→ 2章 ボタンの頭（氷室「見ていただきたい記録があります」）につながる。決まり（rounds.ts の DEBATES.d1、データは debate1.ts）を動かして、流れる順に並べている。',
@@ -225,7 +247,7 @@ function debateSection(id: DebateId): TextSection {
   return {
     kind: 'text',
     part: '討論',
-    status: 'できている',
+    status: '遊べる',
     name: '討論2「やにかわの説を崩す」',
     after: '2章 ケーキの箱',
     about: '/debate/ の試作（遊べる）。2章 ボタンでやにかわが言いなおした説を、論点5つで崩す。ゲームの決まり（src/debate/rounds.ts）をここで動かして、流れる順に並べている。赤い言葉の「正解」「はずれ」、立ち絵の差分、声も、ゲームと同じ決め方。',
@@ -280,11 +302,11 @@ function hubSection(): TextSection {
 }
 
 export const TEXT_SECTIONS: TextSection[] = [
-  exploreSection(EXPLORE1, '2章 カフェ', '1章のあと、やにかわの「扉から入れて、閉めただけ」を崩すための探索（下書き）。館を調べて手がかりを集め、討論1の前に探偵へ渡す。渡しても、その場では気づかない（気づくのは討論）。いまのリビングの画面（前半戦）に置きかわる。'),
+  exploreSection('x1', '2章 カフェ', '遊べる（/play/）。地図で場所を選ぶと、探偵がついてくる。紙芝居のあと、氷室が言うヒントを3つから選ぶ。相手が自分で気づけるヒントなら、その探偵が手がかりを持つ（討論で、その探偵が気づける）。文は story/explore.txt（みこの下書き）、決まりは src/game/explore.ts。'),
   debateSection('d1'),
   fixSection('2章 ボタン'),
   fixSection('2章 確定'),
-  exploreSection(EXPLORE2, '2章 ケーキの箱', '2章のあと、討論2（/debate/）の前の探索（下書き）。討論2の論点2〜5で探偵が使うもの（rounds.ts の HELD）を集めて渡す。いまのリビングの画面（後半戦）に置きかわる。'),
+  exploreSection('x2', '2章 ケーキの箱', '遊べる（/play/）。探索1と同じ形。討論2の論点2〜5で探偵が使うもの（rounds.ts の HELD）と、エンディングで使うもの（雨宮の靴、月城の動機の3つ）を集める。エンディングの手がかりがない探偵は、真の探偵になれない。'),
   debateSection('d2'),
   endingSection(),
   hubSection(),
