@@ -1,6 +1,7 @@
 /**
  * 台本・絵・声の確認ページ（作る人用）。開発サーバーの /check/ で開く（本番には出ない。vite.config.ts の入力に入れていない）。
- * 上の帯は、ゲームの流れの順: 紙芝居（story/ep1.txt。絵と声つき）の章のあいだに、法廷パロの探索・討論・直す案（文字だけ。parts.ts）を入れて並べる。
+ * 上の帯は、ゲームの流れの順（12/21 本人「完全バージョン」）: 紙芝居（ep1.txt。2章は直す案 story/court-fix.txt を当てた、ゲームと同じ文）の章のあいだに、
+ * 探索（story/explore.txt。紙芝居と同じく絵つき。場所ごとの見出しと、当たりの選択肢のしるし）と、討論（文字だけ。parts.ts）を入れて並べる。
  * 紙芝居は、全ページを上から並べて、絵と声をまとめて確かめる。
  *   - 左: ゲームと同じ見た目の画面（絵・立ち絵・色）。ゲームの CSS（.ks-*）をそのまま使う
  *   - 右: ページの一覧。行をクリックすると、その行の声が鳴る。「続けて再生」で、選んだ行から最後まで順番に鳴る
@@ -21,6 +22,8 @@ import voiceList from '../story/voices.json';
 import '../ui/styles.css';
 import './check.css';
 import { TEXT_SECTIONS, type TextLine, type TextSection } from './parts';
+import { courtPages, exploreScene } from '../story';
+import { EXPLORE_NAME, ITEM_NAME, MOVES, SPOTS, type ExploreId } from '../game/explore';
 
 /** このページは /check/ にあるので、public/ はひとつ上（ゲームの /play/ と同じ） */
 const IMG = '../story/';
@@ -46,34 +49,62 @@ interface Row {
   p: number;
   l: number;
 }
-/** 紙芝居（絵と声つき） */
+/** 確認ページの1ページ。探索のページには、見出し（場所）と説明、当たりの選択肢をつける */
+type CheckPage = StoryPage & { label?: string; note?: string; ok?: number };
+/** 紙芝居（絵と声つき）。探索も、この形で出す */
 interface StorySection {
   kind: 'story';
   part: string;
   name: string;
-  pages: StoryPage[];
+  pages: CheckPage[];
   rows: Row[];
+  /** 紙芝居のどの章のすぐあとに入れるか */
+  after?: string;
+  /** 一覧のいちばん上に出す説明 */
+  about?: string;
 }
 /** 探索・討論（文字だけ。parts.ts） */
 type TextSec = TextSection & { rows: Row[] };
 type Section = StorySection | TextSec;
 const withRows = <T extends { pages: { lines: unknown[] }[] }>(s: T): T & { rows: Row[] } => ({ ...s, rows: s.pages.flatMap((pg, p) => pg.lines.map((_, l) => ({ p, l }))) });
 const SC = parseScript(ep1);
-const STORY: Section[] = [{ name: 'プロローグ', pages: SC.prologue }, ...SC.chapters.map((c) => ({ name: c.title, pages: [...c.before, ...c.after] }))]
+// 2章は、直す案（story/court-fix.txt）を当てた、ゲームと同じ文
+const STORY: Section[] = [{ name: 'プロローグ', pages: SC.prologue }, ...SC.chapters.map((c) => ({ name: c.title, pages: courtPages(c.title, [...c.before, ...c.after]) }))]
   .filter((s) => s.pages.length > 0)
   .map((s) => withRows({ kind: 'story' as const, part: '紙芝居', ...s }));
-/** ゲームの流れの順: 紙芝居の章のすぐあとに、その章を after にした探索・討論・直す案を入れる（after が無いものは、いちばんうしろ） */
-const SECTIONS: Section[] = (() => {
-  const out: Section[] = [];
-  for (const st of STORY) {
-    out.push(st);
-    out.push(...TEXT_SECTIONS.filter((t) => t.after === st.name).map(withRows));
+
+/** 探索（story/explore.txt）を、紙芝居と同じ形で。入り → 場所ごとに「会話と3択」→「当たり」「はずれ」「はずれ」 */
+const DNAME: Record<string, string> = { kiryu: '霧生', kamishiro: '雨宮', tsukishiro: '月城' };
+function exploreSection(x: ExploreId, after: string): StorySection {
+  const name = EXPLORE_NAME[x];
+  const pages: CheckPage[] = [];
+  const add = (title: string, label: string, note?: string, ok?: number) =>
+    exploreScene(title).forEach((pg, i) => pages.push({ ...pg, label: i === 0 ? label : undefined, note: i === 0 ? note : undefined, ok: pg.choices ? ok : undefined }));
+  add(`${name} 入り`, '入り');
+  const spots = SPOTS.filter((sp) => sp.x === x);
+  for (const sp of spots) {
+    const t = `${name} ${sp.place}`;
+    add(t, sp.place, sp.with ? `${DNAME[sp.with]}がついてくる。当たりなら、${DNAME[sp.with]}が「${ITEM_NAME[sp.item]}」を持つ` : `ひとりで行く。選択肢なしで「${ITEM_NAME[sp.item]}」がわたしの手もとに入る`, sp.ok);
+    if (!sp.with) continue;
+    const choices = exploreScene(t).at(-1)?.choices ?? [];
+    const wrong = [0, 1, 2].filter((i) => i !== sp.ok);
+    add(`${t} 気づいた`, `${sp.place}　当たり`, `「${choices[sp.ok!]}」を選んだとき`);
+    add(`${t} だめ1`, `${sp.place}　はずれ`, `「${choices[wrong[0]]}」を選んだとき（手に入らない。回数が残れば、もう一度行ける）`);
+    add(`${t} だめ2`, `${sp.place}　はずれ`, `「${choices[wrong[1]]}」を選んだとき（手に入らない。回数が残れば、もう一度行ける）`);
   }
-  out.push(...TEXT_SECTIONS.filter((t) => !t.after || !STORY.some((st) => st.name === t.after)).map(withRows));
-  return out;
-})();
-/** 直す案がある紙芝居の章 */
-const HAS_FIX = new Set(TEXT_SECTIONS.filter((t) => t.part === '直す案').map((t) => t.after));
+  return withRows({
+    kind: 'story' as const,
+    part: '探索',
+    name,
+    pages,
+    after,
+    about: `地図で場所を選ぶと、探偵がついてくる。紙芝居のあと、画面のまん中に、わたしが言うヒントの3択が出る。相手が自分で気づけるヒントなら、その探偵が手がかりを持つ（次の討論で、その人が気づける）。動ける回数は${MOVES[x]}回。場所: ${spots.map((sp) => sp.place).join('・')}`,
+  });
+}
+
+/** ゲームの流れの順: 紙芝居の章のすぐあとに、その章を after にした探索・討論を入れる */
+const EXTRA: Section[] = [exploreSection('x1', '2章 カフェ'), ...TEXT_SECTIONS.filter((t) => t.after === '2章 カフェ').map(withRows), exploreSection('x2', '2章 ケーキの箱'), ...TEXT_SECTIONS.filter((t) => t.after !== '2章 カフェ').map(withRows)];
+const SECTIONS: Section[] = STORY.flatMap((st) => [st, ...EXTRA.filter((x) => x.after === st.name)]);
 
 /** その行の声のファイル名。声をつけない行（コメント・効果音）は null。決め方は scripts/voice.mts と同じ */
 function voiceOf(line: StoryLine): string | null {
@@ -257,6 +288,12 @@ const PageCard = memo(function PageCard({ sec, p, first, curL, flags, spoken, on
     <section className={`ck-page ${curL >= 0 ? 'cur' : ''}`}>
       <Thumb page={page} same={same} />
       <div className="ck-body">
+        {page.label && (
+          <div className="ck-plabel">
+            <b>{page.label}</b>
+            {page.note && <small>{page.note}</small>}
+          </div>
+        )}
         <div className="ck-pid">
           ページ{p + 1}
           <span>
@@ -279,7 +316,17 @@ const PageCard = memo(function PageCard({ sec, p, first, curL, flags, spoken, on
             </button>
           );
         })}
-        {page.choices && <div className="ck-choices">選択肢（画面のまん中に出る）: {page.choices.join(' ／ ')}</div>}
+        {page.choices && (
+          <div className="ck-choices">
+            選択肢（画面のまん中に出る）:{' '}
+            {page.choices.map((c, i) => (
+              <span key={c} className={page.ok === i ? 'ok' : ''}>
+                {i > 0 && ' ／ '}
+                {page.ok === i ? `【当たり】${c}` : c}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );
@@ -556,7 +603,6 @@ function App() {
           <i className="p-紙芝居">紙芝居</i>
           <i className="p-探索">探索</i>
           <i className="p-討論">討論</i>
-          <i className="p-直す案">直す案</i>
         </span>
         {todos.length > 0 && (
           <button className="ck-todo" onClick={() => pick(todos.find((i) => i > pos.cur) ?? todos[0])}>
@@ -568,7 +614,7 @@ function App() {
           {SECTIONS.map((s, i) => (
             <button key={s.name} className={`p-${s.part} ${i === pos.sec ? 'on' : ''}`} onClick={() => openSection(i)} title={s.kind === 'text' ? s.about : undefined}>
               {s.name}
-              {s.kind === 'text' ? <small className={`st st-${s.status}`}>{s.status}</small> : HAS_FIX.has(s.name) ? <small className="st st-直す案">直す案あり</small> : <small>{s.pages.length}</small>}
+              <small>{s.pages.length}</small>
             </button>
           ))}
         </nav>
@@ -629,7 +675,7 @@ function App() {
         </aside>
 
         <div className="ck-list">
-          {sec.kind === 'text' && <p className="ck-about">{sec.about}</p>}
+          {sec.about && <p className="ck-about">{sec.about}</p>}
           {sec.kind === 'story'
             ? sec.pages.map((_, p) => <PageCard key={`${sec.name}-${p}`} sec={sec} p={p} first={firsts[p]} curL={row.p === p ? row.l : -1} flags={flags} spoken={spoken} onPick={onPick} />)
             : sec.pages.map((_, p) => <TextPageCard key={`${sec.name}-${p}`} sec={sec} p={p} first={firsts[p]} curL={row.p === p ? row.l : -1} flags={flags} spoken={spoken} onPick={onPick} />)}

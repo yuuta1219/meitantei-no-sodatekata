@@ -28,11 +28,13 @@ const FIXES = parseScript(courtFix).chapters.map((c) => {
   const [chapter, find] = c.title.split('｜');
   return { chapter, find, lines: c.before[0]?.lines ?? [] };
 });
-const patched = (name: string): StoryPage[] =>
-  chapter2(name).map((p) => {
-    const f = FIXES.find((x) => x.chapter === `2章 ${name}` && p.lines.some((l) => l.text.includes(x.find)));
+/** その章のページに、直す案を当てる（直す案のない章は、そのまま）。確認ページ（/check/）も、これでゲームと同じ文を出す */
+export const courtPages = (title: string, pages: StoryPage[]): StoryPage[] =>
+  pages.map((p) => {
+    const f = FIXES.find((x) => x.chapter === title && p.lines.some((l) => l.text.includes(x.find)));
     return f ? { ...p, lines: f.lines } : p;
   });
+const patched = (name: string): StoryPage[] => courtPages(`2章 ${name}`, chapter2(name));
 /** 法廷パロのミッドポイント（討論1のあと）: ボタン（直す案入り）→ 選択 */
 export const COURT_MIDPOINT: StoryPage[] = [...patched('ボタン'), ...chapter2('選択')];
 /** 法廷パロの「なにもしない」のあと: 確定（直す案入り）→ ケーキの箱。このあと、探索2 */
