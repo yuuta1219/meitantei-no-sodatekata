@@ -35,7 +35,8 @@ PROMPT MAGIC（声で唱える魔法バトル）を作ったときのやり方�
 | `scripts/check-reading.mts` | セリフの読みがなを確かめる（`--new` で未作成のものを全部） |
 | `scripts/scenes.mts` | 紙芝居の一覧ページ `art/scenes.html`（絵のないページは赤） |
 | `scripts/og.mts` | OGP・話ごとのクリア画像・シェア用ページ |
-| `scripts/codex-images.sh` | Codex で絵を並列に描く |
+| `scripts/codex-images.sh` | Codex で絵を並列に描く（モデルは GPT-6.3-Astra。`CODEX_MODEL=` で変えられる。Codex は `codex update` で最新に） |
+| `scripts/layers.sh` | 一枚絵のレイヤー（`art/layers/<dir>-<name>-bg.png`＝人物を消した奥、`-fg.png`＝人物などだけの手前）を、`public/story/<dir>/<name>.bg.jpg`・`.fg.webp` にして、`src/story/layers.json` を書きなおす。紙芝居は、ここにある絵だけ2枚を重ねて少しずつ動かす（Live2D 風。奥はただよい、手前は逆に動いて息をする。雨は流れる）。レイヤー分けは Codex に頼む（`art/layers/PROMPT.md`） |
 | `scripts/to-jpg.sh` | PNG を紙芝居用 JPEG（長辺1440）に |
 | 開発サーバーの `/check/`（`src/check/`） | 台本・絵・声の確認ページ（ゲームで流れる形の完全版）。上の帯に、ゲームの流れの順で全部ならぶ（色: 紙芝居・探索・討論）。紙芝居は ep1.txt を絵つきで（2章は、直す案 `story/court-fix.txt` を当てた、ゲームと同じ文）。探索1・2は `story/explore.txt` を絵つきで（場所ごとの見出し、当たりの選択肢に【当たり】）。討論1・2は文字だけ（`src/check/parts.ts`。rounds.ts を動かして流れる順に。正解の道・3回まちがえた道・渡しまちがい・結末）。どれも、行をクリックで声を聞く・続けて再生・しるしをつけてコピー。本番には出ない |
 | 開発サーバーの `/live/`（`src/live/`） | 育てるパートの試作（12/7）。配信の画面で、時間がとまらずに進む。遊び方を3つ切りかえられる（`?v=a` 配信の卓／`b` 名なしのコメント／`c` 言いかけて、やめる）。本番には出ない。いまのリビングの画面（Hub）とは別 |
@@ -45,6 +46,7 @@ PROMPT MAGIC（声で唱える魔法バトル）を作ったときのやり方�
 
 ## ゲーム側で用意すると楽なもの（前回うまくいった形）
 - 台本は**テキストファイル**にして、ゲームはそれを読む（`scripts/lib/story.mts` の parseScript をそのまま使える）
+- 紙芝居の立ち絵の差分: セリフごとの表 `src/story/storyFaces.ts`（だれの・どのセリフで・どの差分か）。ページの中で、その人がいちばん最近言ったセリフの差分を出す（`src/story/script.ts` の `stageAt`）。絵は `public/sprite/<id>-<face>.webp`、絵がある差分の一覧は `src/debate/faces.ts` の `SPRITE_FACES`
 - 声は `voiceKey(話す人, セリフ)` の名前で `public/voice/` から鳴らす。`src/story/voices.json` にある key だけ鳴らす
 - 画面: ワールドマップ（話を選ぶ）→ すごろくマップ（チャプターを選ぶ）→ 紙芝居 → 戦闘 → 紙芝居。最後の話の最後のマスはエンドロール
 - 進み具合は localStorage。Safari は7日開かないと消えることがある（引き継ぎコードを用意するとよい）

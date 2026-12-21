@@ -3,6 +3,7 @@
 #   scripts/codex-images.sh <絵のフォルダ> <番号:ファイル名:参考画像> ...
 # 例: scripts/codex-images.sh art/ep5b 1:22-guard-meet:ref-guard.png 2:24-sl:ref-sl.png
 # フォルダには PROMPT.md（templates/images/PROMPT.template.md から作る）と ref-*.png を置いておく。
+# モデルは GPT-6.3-Astra（12/21 本人「ASTRO の最新」）。変えたいときは CODEX_MODEL=... をつける。
 # 共通で渡す参考画像: ref-hero.png（主人公）, ref-world.png（画風）, ref-buddy.png（相棒など）。あるものだけ渡す。
 set -u
 d=$1; shift
@@ -12,7 +13,7 @@ for job in "$@"; do
   imgs=(); for r in ref-hero.png ref-world.png ref-buddy.png $ref; do [ -n "$r" ] && [ -f $r ] && imgs+=(--image $r); done
   (
     echo "PROMPT.md を読んで、その指示どおりに画像を作って保存して。今回の担当: $n 番（$f.png）だけ。すでにあるファイルは飛ばす。" \
-      | codex exec --skip-git-repo-check -s workspace-write -C . "${imgs[@]}" - > codex-$n.log 2>&1
+      | codex exec --skip-git-repo-check -m ${CODEX_MODEL:-gpt-6.3-astra} -s workspace-write -C . "${imgs[@]}" - > codex-$n.log 2>&1
     if grep -q "usage limit" codex-$n.log; then echo "上限: $n $f"; elif [ -f $f.png ]; then echo "できた: $f.png"; else echo "失敗: $n $f（codex-$n.log を見る）"; fi
   ) &
 done

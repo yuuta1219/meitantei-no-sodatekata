@@ -207,7 +207,7 @@ function Screen({ page, lineIdx, tall }: { page: StoryPage; lineIdx: number; tal
               {st.sprites
                 .filter((sp) => !broken[`sprite/${sp.id}`])
                 .map((sp) => (
-                  <img key={sp.id} className={`ks-sprite ks-sprite-${sp.id} pos-${sp.pos}${someoneSpeaks && !sp.speaking ? ' dim' : ''}${sp.speaking ? ' speaking' : ''}`} src={`${SPRITE}${sp.id}.webp`} alt="" onError={bad(`sprite/${sp.id}`)} />
+                  <img key={sp.id.split('-')[0]} className={`ks-sprite ks-sprite-${sp.id} ks-sprite-${sp.id.split('-')[0]} pos-${sp.pos}${someoneSpeaks && !sp.speaking ? ' dim' : ''}${sp.speaking ? ' speaking' : ''}`} src={`${SPRITE}${sp.id}.webp`} alt="" onError={bad(`sprite/${sp.id}`)} />
                 ))}
             </div>
             <div className="ks-tint" />

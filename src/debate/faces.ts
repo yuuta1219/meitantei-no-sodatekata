@@ -14,6 +14,19 @@ export const FACES: Record<StageWho, string[]> = {
   himuro: ['think', 'offer', 'tense'],
 };
 
+/**
+ * 絵がある差分の全部（紙芝居で使う。キーは立ち絵の名前）。討論の FACES に、紙芝居だけで使う差分を足したもの
+ * （12/21 本人「紙芝居も、作った立ち絵を合わせて。足りないなら Codex で足して」）
+ */
+export const SPRITE_FACES: Record<string, string[]> = {
+  ...FACES,
+  himuro: [...FACES.himuro, 'down', 'resolve', 'laugh'],
+  kamishiro: [...FACES.kamishiro, 'sad'],
+  tsukishiro: [...FACES.tsukishiro, 'surprise', 'sad'],
+  yanikawa: [...FACES.yanikawa, 'smoke'],
+  kuroda: ['angry', 'panic', 'down'],
+};
+
 /** 差分の名前（確認ページ /check/ に出す） */
 export const FACE_LABEL: Record<string, string> = {
   point: '得意げに指さす',
@@ -28,6 +41,13 @@ export const FACE_LABEL: Record<string, string> = {
   ask: 'たずねる',
   offer: '差しだす',
   tense: 'あせり',
+  down: 'うつむく・うなだれる',
+  resolve: '決意',
+  laugh: '笑いをこらえる',
+  sad: 'かなしい',
+  smoke: '一服',
+  angry: '怒鳴る',
+  panic: 'あせり',
   cutin: 'カットインのポーズ',
 };
 

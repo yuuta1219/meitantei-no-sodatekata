@@ -2,6 +2,8 @@
  * 台本テキスト（story/*.txt）を紙芝居のデータにする。
  * 読み方は scripts/lib/story.mts と同じ。こちらは【効果音】の言葉から鳴らす音を足す。
  */
+import { SPRITE_FACES } from '../debate/faces';
+import { STORY_FACES } from './storyFaces';
 import { parseScript as parseBase, type ParsedScript, type StoryLine, type StoryPage } from '../../scripts/lib/story.mts';
 
 export type { ParsedScript, StoryLine, StoryPage };
@@ -49,8 +51,17 @@ export interface StageSprite {
 export function stageAt(page: StoryPage, lineIdx: number, broken: Record<string, boolean> = {}): { img?: string; bg?: string; spriteId?: string; sprites: StageSprite[] } {
   const line = page.lines[lineIdx];
   const img = page.img && !broken[page.img] ? page.img : undefined;
-  // 立ち絵の名前。ページに「立ち絵:氷室=himuro-laugh」とあれば、そのページだけ、その絵にする（表情ちがい）
-  const idOf = (who: string): string | undefined => page.sprites?.[who] ?? SPRITE_ID[who];
+  // 立ち絵の名前。ページに「立ち絵:氷室=himuro-laugh」とあれば、そのページだけ、その絵にする（表情ちがい）。
+  // なければ、そのページで、その人がいちばん最近言ったセリフの差分（storyFaces.ts。絵がある差分だけ）。まだ言っていなければ、ふだんの立ち絵
+  const idOf = (who: string): string | undefined => {
+    if (page.sprites?.[who]) return page.sprites[who];
+    const base = SPRITE_ID[who];
+    if (!base) return undefined;
+    const said = [...page.lines.slice(0, lineIdx + 1)].reverse().find((l) => l.who === who);
+    const face = said ? STORY_FACES[who]?.[said.text] : undefined;
+    const id = face && SPRITE_FACES[base]?.includes(face) ? `${base}-${face}` : base;
+    return broken[`sprite/${id}`] ? base : id;
+  };
   // いま画面にいる人: いちばん最近しゃべった人。まだだれもしゃべっていなければ、次にしゃべる人
   const isPerson = (l: StoryLine) => !!l.who && !!SPRITE_ID[l.who];
   const speaker = ([...page.lines.slice(0, lineIdx + 1)].reverse().find(isPerson) ?? page.lines.slice(lineIdx + 1).find(isPerson))?.who;
@@ -88,6 +99,19 @@ export function stageAt(page: StoryPage, lineIdx: number, broken: Record<string,
   // spriteId は、いちばん最近しゃべった人（前からある形。確認ページの「足りない絵」などで使う）
   const sid = show && speaker ? idOf(speaker) : undefined;
   return { img, bg, spriteId: sid && !broken[`sprite/${sid}`] ? sid : undefined, sprites };
+}
+
+/** そのページで出るかもしれない立ち絵（差分をふくむ）。先に読みこんでおく（切りかえたときに、ちらつかないように） */
+export function spriteIdsOf(page: StoryPage): string[] {
+  const ids = new Set<string>();
+  for (const l of page.lines) {
+    const base = l.who ? SPRITE_ID[l.who] : undefined;
+    if (!base) continue;
+    ids.add(page.sprites?.[l.who!] ?? base);
+    const face = STORY_FACES[l.who!]?.[l.text];
+    if (face && SPRITE_FACES[base]?.includes(face)) ids.add(`${base}-${face}`);
+  }
+  return [...ids];
 }
 
 /** コメント行（コメント「a」「b」「c」）を1つずつに分ける */

@@ -1,0 +1,30 @@
+/* 一枚絵の一覧（/cg/）。ゲームの CSS（src/ui/styles.css）を読んだあとに、このページのぶんを足す。動きは紙芝居と同じ .ks-layered */
+.cg { max-width: 1680px; margin: 0 auto; padding: 0 16px 80px; font-size: 14px; }
+.cg button { padding: 6px 12px; border-radius: 8px; font-size: 13px; }
+.cg button.on { background: var(--accent); border-color: var(--accent); }
+.cg-top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; flex-wrap: wrap; gap: 10px 18px; padding: 12px 0; background: var(--bg); border-bottom: 1px solid var(--line); }
+.cg-top h1 { margin: 0; font-family: 'Noto Serif JP', serif; font-size: 18px; }
+.cg-count { color: var(--muted); font-size: 12.5px; }
+.cg-top nav { display: flex; gap: 6px; margin-left: auto; }
+.cg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 18px; padding-top: 16px; }
+.cg .cg-card { display: block; padding: 0; text-align: left; background: rgba(255, 255, 255, 0.02); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; cursor: zoom-in; }
+.cg .cg-card:hover { border-color: var(--gold); }
+/* 紙芝居の .ks-img は画面いっぱい（position: absolute; inset: 0）。ここでは、カードの枠の中に入れる */
+.cg-frame { position: relative; aspect-ratio: 3 / 2; overflow: hidden; background: #000; }
+.cg-meta { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; padding: 8px 12px 10px; }
+.cg-meta b { font-family: ui-monospace, monospace; font-size: 13px; color: #f3e6c4; }
+.cg-meta small { flex-basis: 100%; color: var(--muted); font-size: 12px; }
+.cg-badge { padding: 0 7px; border-radius: 4px; font-size: 11px; color: var(--muted); border: 1px solid var(--line); }
+.cg-badge.on { color: #c8f0d0; border-color: rgba(111, 174, 124, 0.6); background: rgba(111, 174, 124, 0.18); }
+/* 手前だけのときは、透明のところがわかるように、市松もようの上に出す */
+.cg-mode-fg { background: repeating-conic-gradient(#2a2a35 0% 25%, #3a3a48 0% 50%) 50% / 28px 28px; }
+
+/* ---- 大きく見る */
+.cg-view { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 20px; background: rgba(5, 4, 10, 0.94); cursor: zoom-out; }
+.cg-view-frame { position: relative; width: min(1380px, 94vw, calc((100vh - 170px) * 1.5)); aspect-ratio: 3 / 2; overflow: hidden; background: #000; border-radius: 8px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6); cursor: default; }
+.cg-view-bar { display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 8px; cursor: default; }
+.cg-view-bar b { margin: 0 8px; font-family: ui-monospace, monospace; color: #f3e6c4; }
+.cg-still { color: var(--muted); font-size: 12.5px; }
+.cg-uses { margin: 0; padding: 0; list-style: none; max-width: min(1380px, 94vw); font-size: 12.5px; color: #cfc8e0; cursor: default; }
+.cg-uses li { padding: 2px 0; }
+.cg-uses span { color: var(--gold); margin-right: 8px; }

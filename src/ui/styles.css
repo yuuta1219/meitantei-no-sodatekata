@@ -82,6 +82,20 @@ button:disabled { cursor: not-allowed; opacity: 0.4; }
 @keyframes ks-in { from { opacity: 0; } to { opacity: 1; } }
 .ks-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: ks-zoom 14s ease-out forwards, ks-in 0.8s ease-out; }
 @keyframes ks-zoom { from { transform: scale(1.02); } to { transform: scale(1.12); } }
+/* レイヤー分けした一枚絵（Kamishibai.tsx の LAYERS）。全体はいままでどおりゆっくり寄り、中の2枚が少しずつ別に動く。
+   translate / scale は、別々の性質なので、同時にかけても打ち消しあわない */
+.ks-layered { overflow: hidden; }
+.ks-l { position: absolute; left: -2.5%; top: -2.5%; width: 105%; height: 105%; object-fit: cover; pointer-events: none; }
+.ks-l-bg { animation: ks-drift-bg 17s ease-in-out infinite alternate; }
+.ks-l-fg { transform-origin: 50% 100%; animation: ks-drift-fg 11s ease-in-out infinite alternate, ks-breathe 4.6s ease-in-out infinite; }
+@keyframes ks-drift-bg { from { translate: -0.7% 0.25%; } to { translate: 0.7% -0.25%; } }
+@keyframes ks-drift-fg { from { translate: 0.9% 0; } to { translate: -0.9% 0.15%; } }
+@keyframes ks-breathe { 0%, 100% { scale: 1; } 50% { scale: 1.009; } }
+/* 手前が雨のとき: ふくらまずに、すこしずつ下へ流れて、明るさがゆらぐ */
+.ks-lay-rain .ks-l-fg { animation: ks-rain 2.4s linear infinite, ks-rain-glow 3.1s ease-in-out infinite alternate; }
+@keyframes ks-rain { from { translate: 0 -1.2%; } to { translate: -0.4% 1.2%; } }
+@keyframes ks-rain-glow { from { opacity: 0.75; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ks-l-bg, .ks-l-fg { animation: none; } }
 /* 背景は動かさない。立ち絵は、下にそろえてまん中に置く */
 .ks-bg { animation: ks-in 0.6s ease-out; }
 .ks-sprite { position: absolute; left: 50%; bottom: 0; height: 92%; max-width: 96%; object-fit: contain; object-position: bottom; transform: translateX(-50%); filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.55)); animation: ks-sprite-in 0.25s ease-out; transition: left 0.3s ease, filter 0.25s ease; pointer-events: none; }
