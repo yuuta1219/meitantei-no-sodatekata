@@ -33,6 +33,7 @@ export const HAVE = [
   'truth-approach',
   'choice',
   'answer',
+  'himuro-laugh',
   'dawn',
 ] as const;
 

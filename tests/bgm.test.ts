@@ -65,6 +65,20 @@ describe('BGM', () => {
     expect(bgmAt(BGM_PLAN.prologue, PROLOGUE, PROLOGUE.length - 1)).toBe('incident');
   });
 
+  it('真エンド: 氷室が笑いだすページから笑いの曲、ミナトの脈をとるページから answer にもどる', () => {
+    const pages = NEW_ENDINGS.true.slice(0, TRUE_ED_AT);
+    const by = bgmByPage(BGM_PLAN['ending:true'], pages);
+    const laugh = by.indexOf('himuro-laugh');
+    expect(pages[laugh].lines.some((l) => l.text === 'わたしは、笑っていた。')).toBe(true);
+    const back = by.indexOf('true-confession');
+    expect(pages[back].img).toBe('end/cg-pulse');
+    // 「わたしは、まだ、笑っていた」のページまでは、笑いの曲のまま
+    const still = pages.findIndex((p) => p.lines.some((l) => l.text === 'わたしは、まだ、笑っていた。'));
+    expect(still).toBeGreaterThan(laugh);
+    expect(still).toBeLessThan(back);
+    expect(resolveBgm('himuro-laugh')).toBe('himuro-laugh');
+  });
+
   it('ED の確認用に、真エンドの途中（朝 7:00 の桟橋）から始めても、桟橋の曲になる', () => {
     const pages = NEW_ENDINGS.true.slice(TRUE_ED_AT - 3, TRUE_ED_AT);
     expect(bgmAt(BGM_PLAN['ending:true'], pages, 0)).toBe('dawn');

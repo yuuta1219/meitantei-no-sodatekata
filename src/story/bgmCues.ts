@@ -64,11 +64,13 @@ export const BGM_PLAN: Record<string, BgmPlan> = {
   'ending:kiryu': { start: 'answer', cues: [{ at: bg('pier-dawn'), bgm: 'dawn' }] },
   'ending:kamishiro': { start: 'answer', cues: [{ at: bg('pier-dawn'), bgm: 'dawn' }] },
   'ending:tsukishiro': { start: 'answer', cues: [{ at: bg('pier-dawn'), bgm: 'dawn' }] },
-  // 真エンド: 答え合わせ → 氷室が話す（answer と同じ曲）→ 朝の桟橋。このあと ED の動画
+  // 真エンド: 答え合わせ → 氷室が笑いだす（52〜61ページ。本人が作った「The Laughing Waltz」）→ ミナトが生きていた（answer と同じ曲）→ 朝の桟橋。このあと ED の動画
+  // 12/21 本人「氷室が笑うシーン、こわい BGM」
   'ending:true': {
     start: 'answer',
     cues: [
-      { at: img('end/cg-himuro-smile'), bgm: 'true-confession' },
+      { at: (p) => p.sprites?.['氷室'] === 'himuro-laugh', bgm: 'himuro-laugh' },
+      { at: img('end/cg-pulse'), bgm: 'true-confession' },
       { at: bg('pier-dawn'), bgm: 'dawn' },
     ],
   },
