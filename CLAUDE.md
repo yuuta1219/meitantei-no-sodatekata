@@ -60,7 +60,7 @@ PROMPT MAGIC（声で唱える魔法バトル）を作ったときのやり方�
   - このゲームの LP は `index.html`（静的な HTML。あらすじ・遊び方の3つ（画面写真は `public/lp/`）・登場人物・遊ぶまえに・クレジット）。OGP は `public/ogp.jpg`（`scripts/og.mts`）、ファビコンは `public/favicon.svg` ほか。ネタバレの絵は使わない
   - ゲームのタイトル: 「つづきから」（章の頭 `CHECKPOINT` に来るたびに localStorage の `smaho.resume` に残す。エンディングで消す）、「はじめから」、1回クリアしたら「探索1から」。スマホでは PC をすすめる文を出す
   - /cast/（声の候補を聞きくらべる作業用ページ）は本番に出さない（vite.config.ts の入力に入れていない）
-  - 真エンドの ED の動画: 真エンドの紙芝居の32ページ目（船の一枚絵）のあと、33ページ目「TRUE END」の前に流す（`src/ui/EdMovie.tsx`・`TRUE_ED_AT`）。開発サーバーの `/play/?go=ed` で、ED の3ページ前（朝 7:00）から見られる。動画は `public/ed/meitantei-ed.mp4`（もとは kyozai-video の meitantei-ed.mp4 を 720p にしたもの）
+  - 真エンドの ED の動画: 真エンドの紙芝居の32ページ目（船の一枚絵）のあと、33ページ目「TRUE END」の前に流す（`src/ui/EdMovie.tsx`・`TRUE_ED_AT`）。開発サーバーの `/play/?go=ed` で、ED の3ページ前（朝 7:00）から見られる。`/play/?go=true` なら真エンドの頭から（本番では、どちらも効かない）。動画は `public/ed/meitantei-ed.mp4`（もとは kyozai-video の meitantei-ed.mp4 を 720p にしたもの）
 - **法廷パロの流れ（12/21〜。いまのゲームの流れ）**: 2章 カフェ → 探索1 → 討論1「地下の密室」→ 2章 ボタン → 選択 → 確定 → ケーキの箱 → 探索2 → 討論2 → エンディング（`src/ui/App.tsx`）
   - タイトル回収（1章のあと。`src/ui/TitleDrop.tsx`）: 星の夜空に、題字の1文字ずつがいろんな方向から降ってきて、星座のように線でつながる（12/21 本人）
   - 探索: 地図で場所を選ぶ → 探偵がついてくる → 紙芝居 → 氷室が言うヒントの3択（紙芝居の選択肢と同じ）→ 当たりなら、その探偵が手がかりを持つ。文は `story/explore.txt`（チャプター名「探索1 <場所>」「… 気づいた／だめ1／だめ2」）、決まりは `src/game/explore.ts`（場所・ついてくる人・当たり・動ける回数。テストは `tests/explore.test.ts`）、画面は `src/ui/Explore.tsx`（地図 `public/map/` はゲームの色＝暗い紫の紙と金の線に Codex で描きなおしたもの。もとは `art/map2/`。背景はリビングの絵をうっすら。大きな地図の上に、ついてくる人のちびキャラ（デフォルメ。Codex で描いた `art/chibi/` → `scripts/chibi.sh` で `public/chibi/<id>.webp`）をコマのように立たせる＝`Spot.at`。結果は○×のはんこ）。開発用 `__dev.go('x1')`、`window.__explore.all()`、`__explore.visit('x2-cam', false)`（当たり／はずれにする）

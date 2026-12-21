@@ -110,20 +110,23 @@ function saveProgress(p: Progress) {
 /**
  * 開発用: /play/?go=ed で、真エンドの ED の少し前（船が来るページ）から流す（12/21 本人「ed どうやってながれるかみたい。とばす url とかない？」）。
  * 紙芝居 → ED の動画 → TRUE END → タイトル。本番では効かない
+ * /play/?go=true で、真エンド「三人の答え」の頭（1ページ目）から（12/21 本人「ED じゃなくて、最後の真エンディングルートにとぶ URL」）
  */
 const DEV_GO = import.meta.env.DEV ? new URLSearchParams(location.search).get('go') : null;
+/** 真エンドから始める（?go=ed は ED の少し前から、?go=true は頭から） */
+const GO_TRUE = DEV_GO === 'ed' || DEV_GO === 'true';
 /** ?go=ed のとき、真エンドの紙芝居を、ED の何ページ前から始めるか */
 const ED_LEAD = 3;
 
 export function App() {
-  const [screen, setScreen] = useState<Screen>(DEV_GO === 'ed' ? 'ending2' : 'title');
+  const [screen, setScreen] = useState<Screen>(GO_TRUE ? 'ending2' : 'title');
   /** ?go=ed で来たとき（真エンドの紙芝居を、ED の少し前から） */
   const [edPreview, setEdPreview] = useState(DEV_GO === 'ed');
   const [game, setGame] = useState<GameState>(newGame);
   /** 育てるパート（リビングの画面）の進み具合 */
   const [raise, setRaise] = useState<RaiseState>(newRaise);
   const [progress, setProgress] = useState<Progress>(loadProgress);
-  const [end, setEnd] = useState<Ending>(DEV_GO === 'ed' ? 'true' : 'bad');
+  const [end, setEnd] = useState<Ending>(GO_TRUE ? 'true' : 'bad');
   /** いま何時間目か（調査の画面を出しているあいだは変えない） */
   const [hour, setHour] = useState(0);
   /** 法廷パロ: 探索1・2の結果、討論1の結果、討論2で決まった真の探偵 */
