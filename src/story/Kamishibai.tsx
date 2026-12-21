@@ -268,6 +268,8 @@ export function Kamishibai({ pages, onDone, onChoice, bgm }: { pages: StoryPage[
           <div className="ks-tint" />
           {page.fx && <div key={`fx-${pageIdx}`} className={`ks-fx ks-fx-${page.fx}`} />}
           {page.tone === 'live' && <div className="ks-live-badge">● LIVE</div>}
+          {/* 回想のページ: 色をあせさせて、左上に「回想」と出す（12/22 本人「21:56 のあと 20:30 になってとまどった。回想の見せ方を変える」） */}
+          {page.tone === 'memory' && <div className="ks-memory-badge">回想</div>}
 
           <div className="ks-flows" aria-hidden>
             {flows.map((f) => (
@@ -302,7 +304,8 @@ export function Kamishibai({ pages, onDone, onChoice, bgm }: { pages: StoryPage[
       </div>
 
       {page.title ? null : shown ? (
-        <div className={`ks-box ${shown.who === undefined || shown.who === 'ナレーション' ? 'narr' : ''}`}>
+        // 地の文は、セリフと同じく左から出す（12/22 本人「セリフと同じで」。真ん中から生えてくるのが読みにくい）。【中央】の行（時刻・場所）だけ、まん中
+        <div className={`ks-box ${shown.who === undefined || shown.who === 'ナレーション' ? 'narr' : ''}${shown.who === undefined ? ' center' : ''}`}>
           {shown.who && shown.who !== 'ナレーション' ? <div className="ks-who">{shown.who}</div> : null}
           {tools}
           <div className={`ks-text ${shown.who === '' ? 'sfx' : ''}`}>

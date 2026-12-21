@@ -119,7 +119,7 @@ function route(): string {
 <li><b>2章 ボタン</b> → 最後の選択で「<b>なにもしない</b>」</li>
 <li><b>探索2</b>（全部の場所で当たりを選ぶ）<ul>${x('x2')}</ul></li>
 <li><b>討論2「${esc(DEBATES.d2.heading)}」</b><ul>${dbt('d2')}</ul></li>
-<li><b>エンディング</b>: 3人とも真の探偵なら、そのまま真エンド（TRUE END。ED の動画が流れる）</li>
+<li><b>だれに、真実をまかせる？</b> → 「<b>3人に、まかせる</b>」で TRUE END（ED の動画が流れる）。ひとりを選ぶと、その人のエンディング</li>
 </ol>`;
 }
 
@@ -240,13 +240,13 @@ footer { margin-top: 40px; color: var(--muted); font-size: 12px; text-align: cen
 </details>
 
 <details>
-  <summary>エンディングの分かれかた<small>5つ</small></summary>
+  <summary>エンディングの分かれかた<small>6つ</small></summary>
   <div class="body">
-    <p class="lead">討論2のあと、<b>真の探偵</b>（自分の目で気づけた探偵）が何人いるかで決まります。</p>
+    <p class="lead">討論2のあと、<b>真の探偵</b>（自分の目で気づけた探偵）の中から、真実をまかせる人を選びます。<b>3人とも真の探偵にすれば、6つのうち狂人END・BAD END 以外の4つは、最後の選択だけで全部見られます。</b></p>
     <table>
       <tr><th>真の探偵</th><th>エンディング</th></tr>
-      <tr><td>3人</td><td><b>TRUE END「三人の答え」</b>（途中で ED の動画が流れます）</td></tr>
-      <tr><td>1〜2人</td><td>「だれに、真実をまかせる？」で選んだ人のエンディング（<b>霧生の答え</b>／<b>雨宮の答え</b>／<b>月城の答え</b>）</td></tr>
+      <tr><td>3人</td><td>「だれに、真実をまかせる？」で<b>「3人に、まかせる」→ TRUE END「三人の答え」</b>（途中で ED の動画が流れます）。ひとりを選ぶと、その人のエンディング</td></tr>
+      <tr><td>1〜2人</td><td>「だれに、真実をまかせる？」で選んだ人のエンディング（<b>霧生の答え</b>／<b>雨宮の答え</b>／<b>月城の答え</b>）。真の探偵になれなかった人は、選べません</td></tr>
       <tr><td>0人・討論で時間切れ</td><td><b>BAD END「船」</b></td></tr>
       <tr><td>2章で「自供する」</td><td><b>狂人END</b></td></tr>
     </table>

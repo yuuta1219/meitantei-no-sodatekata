@@ -45,7 +45,7 @@ const HUB_LOG = [
   { name: '2章', pages: CAFE },
 ];
 const SAVE_KEY = 'smaho.progress';
-const ENDING_NAME: Record<Ending, string> = { kamishiro: '雨宮の答え', kiryu: '霧生の答え', tsukishiro: '月城の答え', true: 'TRUE END　三人の答え', bad: 'BAD END' };
+const ENDING_NAME: Record<Seen, string> = { kamishiro: '雨宮の答え', kiryu: '霧生の答え', tsukishiro: '月城の答え', true: 'TRUE END　三人の答え', bad: 'BAD END', mad: '狂人END' };
 
 /** 章の頭（「つづきから」でもどれるところ）と、タイトルに出す名前。法廷パロの流れだけ */
 const CHECKPOINT: Partial<Record<Screen, string>> = {
@@ -86,9 +86,11 @@ function saveResume(r: Resume | null) {
 /** スマホ・タブレット（指で操作する、または画面がせまい）。討論は PC 向けなので、タイトルでおすすめを出す */
 const isTouch = () => typeof window !== 'undefined' && (window.matchMedia?.('(pointer: coarse)').matches || window.innerWidth < 900);
 
+/** 見たエンディング（タイトルに出す）。'mad' = 狂人END（2章で「自供する」） */
+type Seen = Ending | 'mad';
 interface Progress {
   loops: number;
-  endings: Ending[];
+  endings: Seen[];
 }
 function loadProgress(): Progress {
   try {
@@ -191,6 +193,12 @@ export function App() {
     saveProgress(p);
     setScreen('ending2');
   };
+  /** 見たエンディングを残す（狂人END は、2章の「自供する」のあと） */
+  const recordSeen = (e: Seen) => {
+    const p = { loops: progress.loops + 1, endings: [...new Set([...progress.endings, e])] };
+    setProgress(p);
+    saveProgress(p);
+  };
   const finish = (g: GameState) => {
     const e = ending(g);
     setEnd(e);
@@ -213,6 +221,11 @@ export function App() {
       ending2: (e: Ending) => {
         setEnd(e);
         setScreen('ending2');
+      },
+      // 「だれに、真実をまかせる？」を出す（例: __dev.truth(['kiryu','kamishiro','tsukishiro'])）
+      truth: (g: Det[]) => {
+        setGrown(g);
+        setScreen('truth');
       },
       game: () => game,
     };
@@ -271,7 +284,7 @@ export function App() {
         out={[...new Set([...(d1 ? toldDets(d1) : []), ...missingEnding(x1, x2)])]}
         onEnd={(g) => {
           if (g.result !== 'win' || !g.grown?.length) return finishRaise('bad');
-          if (g.grown.length === 3) return finishRaise('all');
+          // 3人とも真の探偵でも、だれにまかせるかを選べる（「3人に」を選ぶと真エンド）。12/22 本人「その場合でも選択肢でるようにする」
           setGrown(g.grown);
           setScreen('truth');
         }}
@@ -284,11 +297,19 @@ export function App() {
         <EdgeBlur />
         <GameFrame />
         <Panel title="だれに、真実をまかせる？" sub="討論のあと">
-          <p className="hub-item-text">自分の目で気づいた人に、まかせる。</p>
+          <p className="hub-item-text">
+            自分の目で気づいた人に、まかせる。
+            {grown.length < 3 && <small className="xp-truth-note">（わたしが答えを言ってしまった人には、まかせられない）</small>}
+          </p>
           <div className="hub-actions">
+            {grown.length === 3 && (
+              <button className="hub-btn primary" onClick={() => finishRaise('all')}>
+                3人に、まかせる
+              </button>
+            )}
             {grown.map((g) => (
-              <button key={g} className="hub-btn primary" onClick={() => finishRaise(g)}>
-                {DET_NAME[g]}
+              <button key={g} className={`hub-btn${grown.length === 3 ? '' : ' primary'}`} onClick={() => finishRaise(g)}>
+                {DET_NAME[g]}{grown.length === 3 ? 'だけに' : ''}
               </button>
             ))}
           </div>
@@ -308,6 +329,7 @@ export function App() {
         bgm="madend"
         pages={MAD_END}
         onDone={() => {
+          recordSeen('mad');
           clearResume();
           setScreen('title');
         }}
@@ -396,7 +418,7 @@ export function App() {
             <div>{progress.loops}回、あの夜をくり返した</div>
             <div>
               見たエンディング:{' '}
-              {(['kamishiro', 'kiryu', 'tsukishiro', 'true', 'bad'] as Ending[]).map((e) => (
+              {(['kamishiro', 'kiryu', 'tsukishiro', 'true', 'bad', 'mad'] as Seen[]).map((e) => (
                 <span key={e} className={progress.endings.includes(e) ? 'got' : 'not'}>
                   {progress.endings.includes(e) ? ENDING_NAME[e] : '？？？'}
                 </span>

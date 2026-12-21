@@ -199,6 +199,9 @@ button:disabled { cursor: default; }
 .dg-give { position: absolute; right: 36px; top: 50%; transform: translateY(-50%); z-index: 6; width: 480px; padding: 18px 18px 16px; background: linear-gradient(180deg, rgba(28, 21, 40, 0.9), rgba(10, 8, 18, 0.94)); border: 1px solid rgba(217, 181, 106, 0.6); outline: 1px solid rgba(217, 181, 106, 0.18); outline-offset: 4px; backdrop-filter: blur(6px); animation: dg-slide 0.3s ease-out; }
 @keyframes dg-slide { from { opacity: 0; transform: translate(30px, -50%); } }
 .dg-give-k { display: block; font-family: 'Noto Serif JP', serif; font-size: 1.35rem; letter-spacing: 0.14em; color: #f3e6c4; }
+.dg-give-q { margin: 8px 0 2px; padding: 8px 12px; border-left: 2px solid rgba(192, 57, 79, 0.8); background: rgba(255, 255, 255, 0.04); }
+.dg-give-q p { margin: 2px 0; font-size: 0.9rem; line-height: 1.6; color: #ece6f4; }
+.dg-give-q small { display: inline-block; min-width: 4.2em; margin-right: 6px; font-size: 0.78rem; color: var(--gold, #d9b56a); letter-spacing: 0.08em; }
 .dg-give-tries { margin: 4px 0 12px; font-size: 0.92rem; color: #d6d0e2; }
 .dg-give-tries b { color: #ff8c9b; }
 .dg-give-items { display: grid; gap: 8px; }

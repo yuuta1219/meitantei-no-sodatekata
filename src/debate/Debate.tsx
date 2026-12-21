@@ -639,6 +639,26 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
       {giving && (
         <aside className="dg-give">
           <small className="dg-give-k">{NAME[current(ds).by]}に、何を見せる？</small>
+          {/* 何に答えるのかを、パネルの中にも出す（12/22 本人のテストの人「右の選択肢が、真ん中の質問にかぶって、何を聞かれたか見づらい」） */}
+          {(() => {
+            const r = current(ds);
+            const claim = r.loop.find((s) => s.red?.weak);
+            const ask = r.lead?.filter((l) => l.who === NAME[r.by]).at(-1);
+            return (
+              <div className="dg-give-q">
+                {claim && (
+                  <p>
+                    <small>{claim.who}</small>「{claim.text}」
+                  </p>
+                )}
+                {ask && (
+                  <p>
+                    <small>{ask.who}</small>「{ask.text}」
+                  </p>
+                )}
+              </div>
+            );
+          })()}
           <p className="dg-give-tries">
             まちがえてよいのは、あと <b>{MAX_MISS - ds.misses}</b> 回
           </p>
@@ -773,18 +793,23 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
           <div className="db-panel db-intro">
             <small className="db-kicker">{debateOf(ds).kicker}</small>
             <h2>{debateOf(ds).heading}</h2>
+            {/* 12/22 本人「開始前の説明をわかりやすく」（テストの人: 赤い言葉は、まちがいを押すのか合っているのを押すのか／手がかりが無い論点で勝手に話が進むのがわからない） */}
             <ul>
               <li>
-                <b>流れるセリフの、赤い言葉を押す。</b>
-                正しい言葉なら、それに気づける探偵が、自分の口で言ってくれる。赤い言葉には、本当のことを言っているだけの言葉もまざっている。
+                <b>やにかわの話の「おかしい」赤い言葉を押す。</b>
+                手がかりと食いちがうところ・ヒントが使えそうなところ。正しければ、探偵が自分で気づいて言ってくれる。本当のことを言っているだけの赤い言葉もまざっている。
               </li>
               <li>
-                <b>探偵が持っているものは、探偵が使う。</b>
-                討論の前に渡しておいたものを、探偵が思い出す。わたしが手を出すのは、最初の論点だけ。
+                <b>探偵は、探索で手に入れた手がかりで気づく。</b>
+                わたしが手持ちから渡すのは、最初の論点だけ。
               </li>
               <li>
-                <b>まちがえてよいのは、1つの論点につき{MAX_MISS}回まで。</b>
-                こえると、わたしが自分で言ってしまう。犯人の言葉は、だれの推理にもならない。
+                <b>手がかりを持っていない論点は、赤い言葉が出ない。</b>
+                会話が1周すると、わたしが答えを言ってしまう（その探偵は、自分で気づけなかったことになる）。
+              </li>
+              <li>
+                <b>まちがえてよいのは、1つの論点につき{MAX_MISS - 1}回まで。</b>
+                {MAX_MISS}回目は、わたしが言ってしまう。1周しても気づけないときは、右の窓を押すと、もう一度話してもらえる。
               </li>
             </ul>
             <p className="db-intro-goal">{debateOf(ds).goal}</p>
