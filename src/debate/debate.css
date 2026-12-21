@@ -80,7 +80,7 @@ button:disabled { cursor: default; }
 .dg-help:hover { border-color: var(--gold); color: #fff; }
 
 /* ---- 右はし: コメント（背景は半透明。討論ターンのあいだは出さない） */
-.dg-chat { position: absolute; right: 30px; top: 30px; bottom: 220px; z-index: 5; width: 340px; display: flex; flex-direction: column; background: linear-gradient(90deg, rgba(8, 6, 14, 0.1), rgba(8, 6, 14, 0.5)); border-left: 1px solid rgba(217, 181, 106, 0.18); backdrop-filter: blur(3px); animation: dg-in 0.4s ease-out; }
+.dg-chat { position: absolute; right: 30px; top: 30px; bottom: 220px; z-index: 5; pointer-events: none; width: 340px; display: flex; flex-direction: column; background: linear-gradient(90deg, rgba(8, 6, 14, 0.1), rgba(8, 6, 14, 0.5)); border-left: 1px solid rgba(217, 181, 106, 0.18); backdrop-filter: blur(3px); animation: dg-in 0.4s ease-out; }
 .dg-meter { display: flex; align-items: center; gap: 8px; padding: 12px 14px 10px; font-size: 0.86rem; color: #d6d0e2; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
 .dg-meter i { flex: 1; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
 .dg-meter i b { display: block; height: 100%; background: var(--g-kuroda); transition: width 0.9s ease; }
@@ -89,11 +89,29 @@ button:disabled { cursor: default; }
 .dg-m { font-size: 1.02rem; line-height: 1.45; text-shadow: 0 1px 3px #000, 0 0 2px #000; animation: dg-in 0.25s ease-out; overflow-wrap: anywhere; }
 .dg-m b { margin-right: 8px; color: #b9b3c6; font-weight: 400; font-size: 0.86rem; }
 .dg-m.burst span { font-weight: 700; color: #fff; }
+/* スパチャ（金額で色の段がかわる。t1 青 → t7 赤） */
+.dg-sc { flex: none; overflow: hidden; border-radius: 6px; font-size: 0.95rem; line-height: 1.45; color: #fff; background: var(--sc2); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45); animation: dg-sc-in 0.35s cubic-bezier(0.2, 1.4, 0.4, 1); overflow-wrap: anywhere; }
+.dg-sc-head { display: flex; align-items: baseline; gap: 8px; padding: 5px 10px 4px; background: var(--sc1); }
+.dg-sc-head b { font-weight: 400; font-size: 0.82rem; opacity: 0.92; }
+.dg-sc-head strong { font-size: 1rem; letter-spacing: 0.02em; }
+.dg-sc > span { display: block; padding: 5px 10px 7px; font-weight: 700; }
+.dg-sc.t1 { --sc1: #1565c0; --sc2: #1e88e5; }
+.dg-sc.t2 { --sc1: #00a4bf; --sc2: #00b8d4; }
+.dg-sc.t3 { --sc1: #00bfa5; --sc2: #1de9b6; color: #062a24; }
+.dg-sc.t4 { --sc1: #ffb300; --sc2: #ffca28; color: #2a1d00; }
+.dg-sc.t5 { --sc1: #e65100; --sc2: #f57c00; }
+.dg-sc.t6 { --sc1: #c2185b; --sc2: #e91e63; }
+.dg-sc.t7 { --sc1: #d00000; --sc2: #e62117; }
+@keyframes dg-sc-in { from { opacity: 0; transform: translateX(18px) scale(0.96); } to { opacity: 1; transform: none; } }
 
 /* ---- 流れる文字（討論のセリフ。人や前のセリフに重なってよい） */
 .dg-flow { position: absolute; inset: 0; z-index: 4; overflow: hidden; pointer-events: none; transition: opacity 0.5s; }
 .dg.still .dg-flow { opacity: 0.12; }
-.fl { position: absolute; max-width: 72%; pointer-events: none; animation-duration: var(--d); animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1); animation-fill-mode: both; --c: #f6ecd0; --s: rgba(40, 20, 10, 0.95); }
+/* 流れる文字。出るときだけ、ふわっと出て、そのあとは動かない（12/21 本人「移動する系の文字、画面幅によってめっちゃ動く。やめて」）。
+   ひとつ前のセリフだけ、うすく残す（.old。本人「1個前までしか表示しなくていい、薄く」）。
+   アニメは出るときだけ（fill-mode: backwards）。終わったあとは、下の .fl-<出し方> の形（ななめ・たて書き）のまま止まる */
+.fl { position: absolute; max-width: 72%; pointer-events: none; animation-duration: 0.45s; animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1); animation-fill-mode: backwards; transition: opacity 0.35s ease; --c: #f6ecd0; --s: rgba(40, 20, 10, 0.95); }
+.fl.old { opacity: 0.26; }
 .fl.who-yanikawa { --c: #fff1d6; --s: #4a2a12; }
 .fl.who-kiryu { --c: #e3d6ff; --s: #2a1846; }
 .fl.who-kamishiro { --c: #e2f8b4; --s: #26340c; }
@@ -104,24 +122,19 @@ button:disabled { cursor: default; }
 .fl-red:hover { color: #fff; background: rgba(224, 30, 70, 0.75); }
 @keyframes fl-redglow { 50% { text-shadow: 2px 0 0 #3a0010, -2px 0 0 #3a0010, 0 2px 0 #3a0010, 0 -2px 0 #3a0010, 0 0 30px rgba(255, 40, 80, 1); } }
 /* 出かたいろいろ */
-.fl-drift-l { animation-name: fl-drift-l; }
-@keyframes fl-drift-l { 0% { opacity: 0; transform: translateX(18vw) skewX(-8deg); } 10% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0.15; transform: translateX(-6vw) skewX(-8deg); } }
-.fl-drift-r { animation-name: fl-drift-r; }
-@keyframes fl-drift-r { 0% { opacity: 0; transform: translateX(-16vw) skewX(8deg); } 10% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0.15; transform: translateX(8vw) skewX(8deg); } }
-.fl-vert { writing-mode: vertical-rl; max-height: 70vh; max-width: none; animation-name: fl-vert; }
+.fl-drift-l { transform: skewX(-8deg); animation-name: fl-in; }
+.fl-drift-r { transform: skewX(8deg); animation-name: fl-in; }
+@keyframes fl-in { from { opacity: 0; filter: blur(5px); } to { opacity: 1; filter: blur(0); } }
+.fl-vert { writing-mode: vertical-rl; max-height: 70vh; max-width: none; animation-name: fl-in; }
 .fl-vert .fl-who { margin: 0 0 0 6px; padding: 10px 1px; letter-spacing: 0.3em; }
 .fl-vert .fl-text { font-size: 2.9rem; }
-@keyframes fl-vert { 0% { opacity: 0; transform: translateY(-2vh); } 12% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0.15; transform: translateY(6vh); } }
-.fl-zoom { animation-name: fl-zoom; transform-origin: left top; }
-@keyframes fl-zoom { 0% { opacity: 0; transform: scale(1.5); filter: blur(6px); } 9% { opacity: 1; transform: scale(1.06); filter: blur(0); } 85% { opacity: 1; transform: scale(1); } 100% { opacity: 0.15; transform: scale(0.94); } }
-.fl-tilt-l { animation-name: fl-tilt-l; }
-@keyframes fl-tilt-l { 0% { opacity: 0; transform: rotate(-9deg) translate(10vw, 6vh); } 10% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0.15; transform: rotate(-9deg) translate(-4vw, 0); } }
-.fl-tilt-r { animation-name: fl-tilt-r; }
-@keyframes fl-tilt-r { 0% { opacity: 0; transform: rotate(7deg) translate(-10vw, 0); } 10% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0.15; transform: rotate(7deg) translate(4vw, 2vh); } }
-.fl-spread { animation-name: fl-spread; }
-.fl-spread .fl-text { animation: fl-spread-ls var(--d) cubic-bezier(0.2, 0.7, 0.3, 1) both; }
-@keyframes fl-spread { 0% { opacity: 0; } 8% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0.15; } }
-@keyframes fl-spread-ls { from { letter-spacing: 0.9em; } to { letter-spacing: 0.02em; } }
+.fl-zoom { transform-origin: left top; animation-name: fl-zoom; }
+@keyframes fl-zoom { from { opacity: 0; transform: scale(1.35); filter: blur(5px); } to { opacity: 1; transform: scale(1); filter: blur(0); } }
+.fl-tilt-l { transform: rotate(-7deg); animation-name: fl-in; }
+.fl-tilt-r { transform: rotate(6deg); animation-name: fl-in; }
+.fl-spread { animation-name: fl-in; }
+.fl-spread .fl-text { animation: fl-spread-ls 0.6s cubic-bezier(0.2, 0.7, 0.3, 1) backwards; }
+@keyframes fl-spread-ls { from { letter-spacing: 0.9em; } to { letter-spacing: 0.04em; } }
 
 /* ---- 赤い糸が出ているあいだ、画面を暗くして赤を光らせる（残したセリフより下） */
 .dg-dim { position: absolute; inset: 0; z-index: 4; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, rgba(20, 0, 8, 0.2), rgba(10, 0, 4, 0.5)); opacity: 0; transition: opacity 0.35s; }

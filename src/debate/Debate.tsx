@@ -16,7 +16,8 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BaseEmblem, EdgeBlur, GameFrame } from '../ui/Frame';
-import { CARDS, CHATTER, NAME, type Line, type Op } from './data';
+import { CARDS, NAME, type Line, type Op } from './data';
+import { chatMaker } from './chat';
 import { MAX_MISS, RETRY_TEXT, clickRed, clockText, current, debateOf, give, insight, isLost, lapEnd, loopOf, newGame, solvedBy, type DebateId, type GState, type Step, type Stmt } from './rounds';
 import type { Det } from './data';
 import Stage3D, { type StageWho, type Tone } from './Stage3D';
@@ -35,10 +36,12 @@ interface Chat {
   text: string;
   user: string;
   burst?: boolean;
+  /** スパチャ（金額と色の段） */
+  sc?: { yen: number; tier: string };
 }
 let chatId = 0;
-const rand = <T,>(a: T[]): T => a[Math.floor(Math.random() * a.length)];
-const USERS = ['たぬき寝入り', 'user-8k2qz', '夜ふかし部', 'ミナト民', 'みかん箱', 'ねこじゃらし', '考察班', '名無しの視聴者', 'ゆうれい部員', 'ぺんぎん', '終電のがした', 'かもめ', '切り抜き職人', '眠れない人', 'ソースおじさん', 'うさぎ好き'];
+/** コメントを作るもの（src/debate/chat.ts。同じ文は2回出さない。討論を始めるたびに作りなおす） */
+let maker = chatMaker();
 const OP_KEYS: (keyof Op)[] = ['kuroda', 'fan', 'unsure', 'evidence', 'himuro'];
 function weighted(op: Op): keyof Op {
   let r = Math.random() * 100;
@@ -48,7 +51,22 @@ function weighted(op: Op): keyof Op {
   }
   return 'unsure';
 }
-const chatOf = (text: string, burst = false): Chat => ({ id: ++chatId, text, user: rand(USERS), burst });
+const chatOf = (text: string, burst = false): Chat => {
+  maker.mark(text);
+  return { id: ++chatId, text, user: maker.user(), burst };
+};
+/**
+ * ふだん流れるコメント（12/21 本人「めちゃくちゃ増やして。ありえんぐらい。同じコメント2回流れないぐらい。なんならスパチャも」）。
+ * 4つに1つは、あいさつ・雑談。ほかは、そのときの視聴者の割合（op）で選ぶ。ときどきスパチャ
+ */
+function chatterOf(op: Op): Chat {
+  const g = Math.random() < 0.25 ? 'misc' : weighted(op);
+  if (Math.random() < 0.06) {
+    const sc = maker.superchat(g);
+    return { id: ++chatId, text: sc.text, user: maker.user(), sc: { yen: sc.yen, tier: sc.tier } };
+  }
+  return { id: ++chatId, text: maker.text(g), user: maker.user() };
+}
 
 // ---------------------------------------------------------------- 声と BGM（12/21 本人: 「このデモ用に、音声を全部作っていい」「BGM は prompt-magic の ep2-battle-2 を、いったん仮で」）
 const VOICES = new Set<string>(voiceList as string[]);
@@ -183,7 +201,7 @@ function Shards({ text, from }: { text: string; from: number }) {
  * frozenAt = この時刻（出てからのミリ秒）の形で止める（押したセリフを、画面に残すとき）。shatter = 1文字ずつ砕け散る。
  * plain = 赤い言葉なし（渡せていない論点。12/21 本人「赤色はなし」）
  */
-function FlyText({ f, onRed, frozenAt, shatter, plain }: { f: Fly; onRed: (id: string, rect: DOMRect) => void; frozenAt?: number; shatter?: boolean; plain?: boolean }) {
+function FlyText({ f, onRed, frozenAt, shatter, plain, old }: { f: Fly; onRed: (id: string, rect: DOMRect) => void; frozenAt?: number; shatter?: boolean; plain?: boolean; old?: boolean }) {
   const { text, who } = f.stmt;
   const red = plain ? undefined : f.stmt.red;
   const parts = red && text.includes(red.phrase) ? text.split(red.phrase) : [text];
@@ -215,7 +233,7 @@ function FlyText({ f, onRed, frozenAt, shatter, plain }: { f: Fly; onRed: (id: s
   }
   return (
     <div
-      className={`fl fl-${f.v} who-${WHO_ID[who] ?? 'x'}${frozen ? ' frozen' : ''}`}
+      className={`fl fl-${f.v} who-${WHO_ID[who] ?? 'x'}${frozen ? ' frozen' : ''}${old ? ' old' : ''}`}
       style={{ left: `${f.x}%`, top: `${f.y}%`, ['--d' as string]: `${f.dur}ms`, ...(frozen ? { ['--fz' as string]: `-${Math.round(frozenAt)}ms` } : {}) }}
     >
       <span className="fl-who">{who}</span>
@@ -276,7 +294,7 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
     if (id) setFaces((f) => (f[id] === face ? f : { ...f, [id]: face }));
   }, []);
   const chatBox = useRef<HTMLDivElement>(null);
-  const pushChat = useCallback((items: Chat[]) => setChat((c) => [...c, ...items].slice(-50)), []);
+  const pushChat = useCallback((items: Chat[]) => setChat((c) => [...c, ...items].slice(-60)), []);
 
   const cur = queue[0];
   const busy = queue.length > 0;
@@ -381,12 +399,14 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
       stmt: s,
       v,
       // 左上の情報（LIVE・論点の1行）と重ならないように、画面の上から16%より下にだけ出す
+      // ひとつ前のセリフ（うすく残す）と重ならないように、横書きは上の段と下の段に交互に出す
       x: v === 'vert' ? 8 + hash(n + 1) * 70 : 4 + hash(n + 1) * 24,
-      y: v === 'vert' ? 16 : 17 + hash(n + 2) * 34,
+      y: v === 'vert' ? 16 : (li + laps) % 2 ? 38 + hash(n + 2) * 14 : 17 + hash(n + 2) * 12,
       dur: dur + 2600,
       born: performance.now(),
     };
-    setFlies((fs) => [...fs.slice(-2), fly]);
+    // ひとつ前のセリフまでだけ残す（12/21 本人「1個前までしか表示しなくていい、薄く」）
+    setFlies((fs) => [...fs.slice(-1), fly]);
     return waitLine(s.who, s.text, VOICES.has(voiceKey(s.who, s.text)) ? 900 + (hasRed ? 1200 : 0) : dur, () => {
       setLi(li + 1);
       setSeq((k) => k + 1);
@@ -398,10 +418,12 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
     if (!started) return;
     let alive = true;
     let timer = 0;
+    // 速く、たくさん（ときどき、いっきに2〜3件）
     const tick = () => {
       if (!alive) return;
-      pushChat([chatOf(rand(CHATTER[weighted(dsRef.current.op)]))]);
-      timer = window.setTimeout(tick, 700 + Math.random() * 1000);
+      const n = Math.random() < 0.22 ? 2 + Math.floor(Math.random() * 2) : 1;
+      pushChat(Array.from({ length: n }, () => chatterOf(dsRef.current.op)));
+      timer = window.setTimeout(tick, 220 + Math.random() * 520);
     };
     timer = window.setTimeout(tick, 600);
     return () => {
@@ -410,8 +432,8 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
     };
   }, [started, pushChat]);
 
-  // 討論のあいだ・渡す画面・押したセリフが残っているあいだは、コメントを出さない（セリフと重ならないように）
-  const showChat = started && !looping && !giving && !pinned;
+  // コメントは、いつも出す（12/21 本人「右のコメントは色々被っていいので、常に出しといて」）。下の赤い言葉は押せるように、コメント欄はクリックを通す
+  const showChat = started;
   useEffect(() => {
     const el = chatBox.current;
     if (el) el.scrollTop = el.scrollHeight;
@@ -428,6 +450,7 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
     setRetry(false);
     setFlies([]);
     setChat([]);
+    maker = chatMaker();
     setThreads({ mode: 'off', cue: 0, target: null });
     setPinned(null);
     setFaces({});
@@ -533,8 +556,8 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
 
       {/* ================= 流れる文字（討論のセリフ） */}
       <div className="dg-flow">
-        {flies.map((f) => (
-          <FlyText key={f.id} f={f} onRed={onRed} plain={lost} />
+        {flies.map((f, i) => (
+          <FlyText key={f.id} f={f} onRed={onRed} plain={lost} old={i < flies.length - 1} />
         ))}
       </div>
 
@@ -574,7 +597,7 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
         遊び方
       </button>
 
-      {/* ================= 右はし: コメント（討論のセリフが流れているあいだと、渡すものを選ぶあいだは、かくす） */}
+      {/* ================= 右はし: コメント（いつも出す。渡すものを選ぶ窓は、この上に出る） */}
       {showChat && (
         <aside className="dg-chat">
           <div className="dg-meter">
@@ -585,12 +608,22 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
             <strong>{shown.op.kuroda}%</strong>
           </div>
           <div className="dg-msgs" ref={chatBox}>
-            {chat.map((c) => (
-              <div key={c.id} className={`dg-m${c.burst ? ' burst' : ''}`}>
-                <b>{c.user}</b>
-                <span>{c.text}</span>
-              </div>
-            ))}
+            {chat.map((c) =>
+              c.sc ? (
+                <div key={c.id} className={`dg-sc ${c.sc.tier}`}>
+                  <div className="dg-sc-head">
+                    <b>{c.user}</b>
+                    <strong>¥{c.sc.yen.toLocaleString()}</strong>
+                  </div>
+                  <span>{c.text}</span>
+                </div>
+              ) : (
+                <div key={c.id} className={`dg-m${c.burst ? ' burst' : ''}`}>
+                  <b>{c.user}</b>
+                  <span>{c.text}</span>
+                </div>
+              ),
+            )}
           </div>
         </aside>
       )}
