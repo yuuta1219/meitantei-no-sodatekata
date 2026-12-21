@@ -19,10 +19,12 @@ const says = (text: string) => (p: StoryPage) => p.lines.some((l) => l.text.incl
 
 /** 場面ごとの曲。名前は App.tsx の画面の名前 */
 export const BGM_PLAN: Record<string, BgmPlan> = {
-  // プロローグ: 昼の島 → 夕方のテラス → 夕食 → 夜のリビング → 配信 → 事件
+  // プロローグ: 昼の島（桟橋だけ）→ 館の中（昼）→ 夕方のテラス → 夕食 → 夜のリビング → 配信 → 事件
+  // 12/21 本人「プロローグずっとトロピカルやん。桟橋から館に入るまでを、これでいい」
   prologue: {
     start: 'island-day',
     cues: [
+      { at: bg('hall'), bgm: 'mansion-day' },
       { at: bg('terrace'), bgm: 'dusk-terrace' },
       { at: bg('dining'), bgm: 'dinner' },
       { at: bg('living-night'), bgm: 'night-calm' },

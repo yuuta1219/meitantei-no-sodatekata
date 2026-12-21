@@ -39,6 +39,7 @@ export const HAVE = [
 /** まだ無い曲の代わり（12/21 本人「answer と true-confession は同じでいい」）。null = 曲を変えない */
 export const FALLBACK: Record<string, string | null> = {
   'true-confession': 'answer',
+  'mansion-day': 'dinner',
   'live-stream': 'night-calm',
   'bad-end': 'himuro-theme',
   'ship-end': 'dawn',

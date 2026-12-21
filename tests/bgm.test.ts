@@ -52,10 +52,13 @@ describe('BGM', () => {
     }
   });
 
-  it('プロローグ: 昼の島 → テラス → 夕食 → 夜 → 配信 → 事件 の順', () => {
+  it('プロローグ: 昼の島（桟橋）→ 館の中 → テラス → 夕食 → 夜 → 配信 → 事件 の順', () => {
     const by = bgmByPage(BGM_PLAN.prologue, PROLOGUE);
     const at = (t: string) => by.indexOf(t);
     expect(at('island-day')).toBe(0);
+    // 島の曲は桟橋だけ。館に入ったら変える
+    expect(PROLOGUE[at('mansion-day')].bg).toBe('bg/hall');
+    expect(PROLOGUE.slice(0, at('mansion-day')).every((p) => !p.bg || p.bg.startsWith('bg/pier'))).toBe(true);
     expect(PROLOGUE[at('dusk-terrace')].bg).toBe('bg/terrace');
     expect(PROLOGUE[at('incident')].img).toBe('ep1/cg-masked');
     // 事件のあとのページ（まだ配信の色）でも、配信の曲にもどらない
