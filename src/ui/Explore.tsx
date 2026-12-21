@@ -6,7 +6,7 @@
  * - 動ける回数がなくなるか、全部手に入れたら、やにかわが話しはじめる（onEnd → 討論へ）
  * 12/21 本人「もうちょっと豪華に。背景はアイテムを渡す画面（リビング）のをうっすら。地図を広げて、右に『はずれ』と出すのではなく、
  *   2D キャラをマップの上に配置して、まるばつでわかる感じに」:
- *   地図を大きく出し、行ける場所に、ついてくる人（ひとりの場所は氷室）の立ち絵をコマのように立たせる（場所は Spot.at）。
+ *   地図を大きく出し、行ける場所に、ついてくる人（ひとりの場所は氷室）のちびキャラ（デフォルメ。Codex で描いた）をコマのように立たせる（場所は Spot.at）。
  *   手に入れたら「○」、だめだったら「×」のはんこ（さっき行ったところは、はんこを押す動き）。階は右の見出しで切りかえる
  * 決まりは src/game/explore.ts
  */
@@ -23,8 +23,8 @@ const FLOORS: { id: Floor; name: string }[] = [
   { id: 'b1', name: '地下' },
 ];
 const NAME: Record<string, string> = { kiryu: '霧生', kamishiro: '雨宮', tsukishiro: '月城', himuro: 'わたし' };
-/** 立ち絵（public/sprite/<id>.webp） */
-const SPRITE = (sp: Spot) => `${PUB}sprite/${sp.with ?? 'himuro'}.webp`;
+/** 地図に立たせる、ちびキャラ（デフォルメ。public/chibi/<id>.webp。scripts/chibi.sh）。12/21 本人「小さくしただけじゃなくて、デフォルメした画像」 */
+const SPRITE = (sp: Spot) => `${PUB}chibi/${sp.with ?? 'himuro'}.webp`;
 const title = (sp: Spot) => `${EXPLORE_NAME[sp.x]} ${sp.place}`;
 
 type Scene = { spot: Spot; step: 'talk' } | { spot: Spot; step: 'result'; title: string } | null;

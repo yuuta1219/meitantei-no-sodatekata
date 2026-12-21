@@ -3,7 +3,7 @@
  * 差分の絵は public/sprite/<id>-<face>.webp（src/debate/faces.ts と同じ名前の決め方）。
  */
 export const STORY_FACES: Record<string, Record<string, string>> = {
-  // think=考えこむ / offer=差しだす / tense=あせり / down=うつむく / resolve=決意 / laugh=笑いをこらえる（真エンドだけ）
+  // think=考えこむ / offer=差しだす（白い紙）/ key=合鍵を差しだす / tense=あせり / down=うつむく / resolve=決意 / laugh=笑いをこらえる（真エンドだけ）
   氷室: {
     // プロローグ
     '……いえ。お構いなく': 'tense',
@@ -18,7 +18,7 @@ export const STORY_FACES: Record<string, Record<string, string>> = {
     'やにかわさん。私です': 'resolve',
     'ミナトさんを殴ったのは、私です。20時半に、離れで。壁の盾で、うしろから': 'resolve',
     '生きていました。床のまん中に、すわっていたんです': 'tense',
-    '合鍵も、あります。なくなったと言ったのは、うそです。私が、外から鍵をかけました': 'offer',
+    '合鍵も、あります。なくなったと言ったのは、うそです。私が、外から鍵をかけました': 'key',
     '私が、殺したんです': 'tense',
     // エンディング
     '……控室に、あります': 'down',

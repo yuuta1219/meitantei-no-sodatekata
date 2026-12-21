@@ -20,7 +20,8 @@ export const FACES: Record<StageWho, string[]> = {
  */
 export const SPRITE_FACES: Record<string, string[]> = {
   ...FACES,
-  himuro: [...FACES.himuro, 'down', 'resolve', 'laugh'],
+  // key = 合鍵を差しだす（12/21 本人「鍵を取り出してるはずなのに、白い紙」。offer の絵は白い紙を持っている）
+  himuro: [...FACES.himuro, 'down', 'resolve', 'laugh', 'key'],
   kamishiro: [...FACES.kamishiro, 'sad'],
   tsukishiro: [...FACES.tsukishiro, 'surprise', 'sad'],
   yanikawa: [...FACES.yanikawa, 'smoke'],
@@ -44,6 +45,7 @@ export const FACE_LABEL: Record<string, string> = {
   down: 'うつむく・うなだれる',
   resolve: '決意',
   laugh: '笑いをこらえる',
+  key: '合鍵を差しだす',
   sad: 'かなしい',
   smoke: '一服',
   angry: '怒鳴る',

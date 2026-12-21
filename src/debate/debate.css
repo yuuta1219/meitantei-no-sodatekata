@@ -69,13 +69,10 @@ button:disabled { cursor: default; }
 .dg-live { display: flex; align-items: center; gap: 12px; padding: 6px 14px 6px 8px; background: var(--glass); border: 1px solid var(--glass-line); backdrop-filter: blur(6px); }
 .dg-live-tag { padding: 2px 8px; border-radius: 3px; background: #e62b3e; color: #fff; font-weight: 700; font-size: 0.74rem; letter-spacing: 0.08em; animation: dg-pulse 1.6s ease-in-out infinite; }
 .dg-live b { font-family: 'Noto Serif JP', serif; font-size: 1.9rem; color: var(--gold); font-variant-numeric: tabular-nums; line-height: 1; }
-.dg-left { display: grid; gap: 3px; font-size: 0.9rem; color: #d6d0e2; }
-.dg-left strong { color: #fff; font-variant-numeric: tabular-nums; }
-.dg-left i { display: block; height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--gold), var(--red)); transition: width 0.8s ease; }
-.dg-round { display: flex; align-items: center; gap: 10px; padding: 7px 14px 8px; background: var(--glass); border: 1px solid var(--glass-line); backdrop-filter: blur(6px); animation: dg-shake 0.5s ease; }
-@keyframes dg-shake { 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-2px); } 80% { transform: translateX(2px); } }
-.dg-round small { font-size: 0.86rem; letter-spacing: 0.14em; color: var(--gold); }
-.dg-round b { font-family: 'Noto Serif JP', serif; font-size: 1.2rem; color: #ffb3bf; }
+.dg-round { display: flex; align-items: center; gap: 10px; margin-left: 4px; padding-left: 14px; border-left: 1px solid var(--glass-line); animation: dg-shake 0.5s ease; }
+.dg-round small { font-size: 0.8rem; letter-spacing: 0.2em; color: var(--gold); }
+.dg-round strong { font-family: 'Noto Serif JP', serif; font-size: 1.5rem; line-height: 1; color: #fff; font-variant-numeric: tabular-nums; }
+.dg-round strong em { margin-left: 3px; font-style: normal; font-size: 0.9rem; color: #d6d0e2; }
 .dg-tries { display: flex; gap: 5px; margin-left: 4px; }
 .dg-tries i { width: 9px; height: 9px; transform: rotate(45deg); border: 1px solid #ff8c9b; }
 .dg-tries i.on { background: #e0455e; box-shadow: 0 0 6px rgba(224, 69, 94, 0.8); }

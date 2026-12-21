@@ -523,7 +523,6 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
   const tone: Tone = cur ? toneOf(cur) : stmt ? (stmt.red && !lost ? 'claim' : 'say') : giving ? 'say' : 'idle';
   const camCue = seq * 100 + li;
 
-  const left = Math.max(0, shown.deadline - shown.t);
   const cutWho = cur?.kind === 'cutin' ? WHO_ID[cur.who] : undefined;
 
   return (
@@ -548,29 +547,28 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
       )}
       <RedThreads mode={threads.mode} cue={threads.cue} target={threads.target} />
 
-      {/* ================= 左上 */}
+      {/* ================= 左上。LIVE と時刻の枠に、論点（何番目か・まちがえてよい回数）を入れる。
+          「やにかわの配信まで」と残り時間は出さない（12/21 本人「おかしいのでやめて。その枠に論点入れるとおしゃれ。のこり時間いらん」）。
+          論点の見出しも出さない（正解の赤い言葉と同じ文で、答えになってしまう。結果の画面にだけ出す） */}
       <div className="dg-hud">
         <div className="dg-live">
           <span className="dg-live-tag">● LIVE</span>
           <b>{clockText(shown.t, debateOf(shown).start)}</b>
-          <span className="dg-left">
-            {debateOf(shown).until} <strong>{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</strong>
-            <i style={{ width: `${Math.min(100, (shown.t / shown.deadline) * 100)}%` }} />
-          </span>
-        </div>
-        {!shown.result && (
-          <div className="dg-round" key={shown.round}>
-            <small>
-              論点 {Math.min(shown.round + 1, debateOf(shown).rounds.length)} / {debateOf(shown).rounds.length}
-            </small>
-            {/* 論点の見出し（「撮影のときに、殺された」など）は出さない。正解の赤い言葉と同じ文で、答えになってしまう（12/21 本人「答えすぎる」）。結果の画面にだけ出す */}
-            <span className="dg-tries" title="この論点で、まちがえてよい回数">
-              {Array.from({ length: MAX_MISS }, (_, i) => (
-                <i key={i} className={i < MAX_MISS - shown.misses ? 'on' : ''} />
-              ))}
+          {!shown.result && (
+            <span className="dg-round" key={shown.round}>
+              <small>論点</small>
+              <strong>
+                {Math.min(shown.round + 1, debateOf(shown).rounds.length)}
+                <em>/ {debateOf(shown).rounds.length}</em>
+              </strong>
+              <span className="dg-tries" title="この論点で、まちがえてよい回数">
+                {Array.from({ length: MAX_MISS }, (_, i) => (
+                  <i key={i} className={i < MAX_MISS - shown.misses ? 'on' : ''} />
+                ))}
+              </span>
             </span>
-          </div>
-        )}
+          )}
+        </div>
       </div>
       <button type="button" className="dg-help" onClick={() => setHelp(true)}>
         遊び方
