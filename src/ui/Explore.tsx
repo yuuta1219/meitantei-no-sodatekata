@@ -16,6 +16,7 @@ import { exploreScene } from '../story';
 import { Kamishibai } from '../story/Kamishibai';
 import { playSfx } from '../story/script';
 import { playBgm } from '../story/bgm';
+import { useSaveWhere } from '../game/saves';
 import { EdgeBlur, GameFrame, Panel } from './Frame';
 
 const PUB = '../';
@@ -31,8 +32,11 @@ const title = (sp: Spot) => `${EXPLORE_NAME[sp.x]} ${sp.place}`;
 
 type Scene = { spot: Spot; step: 'talk' } | { spot: Spot; step: 'result'; title: string } | null;
 
-export function Explore({ x, onEnd }: { x: ExploreId; onEnd: (s: ExploreState) => void }) {
-  const [st, setSt] = useState<ExploreState>(() => newExplore(x));
+/** initial: ロードしたとき、行った場所・手に入れたものを、その状態から始める */
+export function Explore({ x, onEnd, initial }: { x: ExploreId; onEnd: (s: ExploreState) => void; initial?: ExploreState }) {
+  const [st, setSt] = useState<ExploreState>(() => (initial?.x === x ? initial : newExplore(x)));
+  // セーブは、地図から（行った場所・手に入れたものごと）。場所ごとの紙芝居の途中でセーブしても、その場所に行く前の地図から
+  useSaveWhere(() => ({ where: `${EXPLORE_NAME[x]}の地図（あと${left(st)}回動ける）`, explore: st }));
   const [floor, setFloor] = useState<Floor>(x === 'x1' ? 'b1' : 'f1');
   const [scene, setScene] = useState<Scene>(null);
   /** さっき行ったところ（地図にもどったとき、そこだけ、はんこを押す動きをする） */
@@ -63,7 +67,9 @@ export function Explore({ x, onEnd }: { x: ExploreId; onEnd: (s: ExploreState) =
   }, [st, spots, onEnd]);
 
   // 地図の曲（入りの紙芝居から続いている。場所ごとの紙芝居でも、そのまま流す）
-  useEffect(() => playBgm('explore'), []);
+  useEffect(() => {
+    playBgm('explore');
+  }, []);
 
   // 地図にもどったら、さっき行ったところに、はんこ（○×）を押す音。はんこの動き（styles.css の xp-stamp。0.3秒待って0.5秒）の、紙につくところで鳴らす
   useEffect(() => {
@@ -81,6 +87,8 @@ export function Explore({ x, onEnd }: { x: ExploreId; onEnd: (s: ExploreState) =
       return (
         <Kamishibai
           key={`talk-${sp.id}-${st.used}`}
+          chapter={EXPLORE_NAME[x]}
+          savable={false}
           pages={pages}
           onDone={() => {
             // 氷室ひとりの場所（選択肢なし）: そのまま、わたしの手もとに入る
@@ -99,7 +107,7 @@ export function Explore({ x, onEnd }: { x: ExploreId; onEnd: (s: ExploreState) =
         />
       );
     }
-    return <Kamishibai key={`res-${sp.id}-${st.used}`} pages={exploreScene(scene.title)} onDone={() => setScene(null)} />;
+    return <Kamishibai key={`res-${sp.id}-${st.used}`} chapter={EXPLORE_NAME[x]} savable={false} pages={exploreScene(scene.title)} onDone={() => setScene(null)} />;
   }
 
   // ---- 地図

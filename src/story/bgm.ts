@@ -9,9 +9,12 @@
  * - どの場面・どのページで、どの曲にするかは bgmCues.ts
  */
 import { soundIsOn } from './script';
+import { subscribeSettings, volOf } from '../ui/settings';
 
-/** BGM の音量（声は 1、効果音は SFX_VOLUME）。うるさいと言われたら、ここだけ下げる（曲ごとにいじらない） */
+/** BGM の音量（声は 1、効果音は SFX_VOLUME）。うるさいと言われたら、ここだけ下げる（曲ごとにいじらない）。遊ぶ人の設定（src/ui/settings.ts）は、これにかける */
 export const BGM_VOLUME = 0.2;
+/** いまかける音量（設定の全体×BGM） */
+const target = () => BGM_VOLUME * volOf('bgm');
 const FADE_MS = 800;
 
 /** public/bgm にある曲。本人から曲が来たら、ここに足す（tests/bgm.test.ts で、ファイルがあるか確かめる） */
@@ -99,7 +102,7 @@ export function playBgm(name: string, base = '../'): void {
   if (cur && cur.name === real) {
     // 同じ曲: 消えかけていたら、もどす
     if (soundIsOn() && cur.el.paused && !ONCE.has(real)) tryPlay(cur.el);
-    fadeTo(cur, BGM_VOLUME);
+    fadeTo(cur, target());
     return;
   }
   if (cur) {
@@ -113,7 +116,7 @@ export function playBgm(name: string, base = '../'): void {
   g().__bgm = s;
   if (!soundIsOn()) return;
   tryPlay(el);
-  fadeTo(s, BGM_VOLUME);
+  fadeTo(s, target());
 }
 
 /** 曲を止める（ED の動画・最後のページなど） */
@@ -124,12 +127,14 @@ export function stopBgm(): void {
   fadeTo(cur, 0, () => cur.el.pause());
 }
 
-/** 紙芝居のスピーカーを切りかえたとき */
-export function setBgmSound(on: boolean): void {
+/** 音を止める・音量を変えたとき（設定）。止めたら一時停止、出したら続きから */
+export function applyBgmSettings(): void {
   const cur = g().__bgm;
   if (!cur || cur.el.ended) return;
-  if (on) {
-    tryPlay(cur.el);
-    fadeTo(cur, BGM_VOLUME);
+  if (soundIsOn()) {
+    if (cur.el.paused) tryPlay(cur.el);
+    window.clearInterval(cur.fade);
+    cur.el.volume = Math.min(1, target());
   } else fadeTo(cur, 0, () => cur.el.pause());
 }
+if (typeof window !== 'undefined') subscribeSettings(applyBgmSettings);

@@ -4,6 +4,7 @@
  */
 import { SPRITE_FACES } from '../debate/faces';
 import { STORY_FACES } from './storyFaces';
+import { getSettings, volOf } from '../ui/settings';
 import { parseScript as parseBase, type ParsedScript, type StoryLine, type StoryPage } from '../../scripts/lib/story.mts';
 
 export type { ParsedScript, StoryLine, StoryPage };
@@ -13,13 +14,13 @@ export type { ParsedScript, StoryLine, StoryPage };
  * どの音をどこから取ったか・どう切ったかは templates/sfx-sources.md
  */
 export type Sfx = 'waves' | 'hit' | 'cut' | 'bang' | 'bang2' | 'door' | 'key' | 'switch' | 'drop' | 'impact' | 'alarm';
-/** 効果音の音量（声は 1、BGM は 0.2）。うるさい・小さいと言われたら、ここだけ変える */
+/** 効果音の音量（声は 1、BGM は 0.2）。うるさい・小さいと言われたら、ここだけ変える。遊ぶ人の設定（src/ui/settings.ts）は、これにかける */
 export const SFX_VOLUME = 0.5;
 
-/** 音を出してよいか（紙芝居の右上のスピーカーで切りかえる。localStorage の smaho.sound） */
+/** 音を出してよいか（設定の「音を止める」・紙芝居のスピーカー。src/ui/settings.ts） */
 export function soundIsOn(): boolean {
   try {
-    return localStorage.getItem('smaho.sound') !== 'off';
+    return !getSettings().mute;
   } catch {
     return true;
   }
@@ -30,7 +31,7 @@ export function playSfx(name: string, base = '../'): void {
   if (!soundIsOn()) return;
   try {
     const a = new Audio(`${base}sfx/${name}.mp3`);
-    a.volume = SFX_VOLUME;
+    a.volume = SFX_VOLUME * volOf('sfx');
     void a.play().catch(() => undefined);
   } catch {
     /* 音が鳴らなくても、遊べる */

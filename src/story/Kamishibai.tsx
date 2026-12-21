@@ -2,7 +2,8 @@
  * 紙芝居（prompt-magic と同じ作り）。絵を出して、セリフを1行ずつ送る。
  * クリック / Enter / Space で次へ。「スキップ」で場面ごと飛ばす。
  * 画面は「ゲームの枠」の形（12/7 本人）: 上が絵、下が台座。会話の箱は、上3分の1だけ絵に重ねる。
- * スキップ・音・ログのボタンは、台座に入れてある。
+ * 台座の下の段がフッター（12/22 本人「オートとかセーブとか入れるならフッターを」）: ログ・オート・スキップ・セーブ・ロード・メモ・音・設定。
+ * パネル（ログ・セーブ・ロード・メモ・設定）は src/ui/SystemHost.tsx。ログは章ごとに残す（src/story/history.ts）。
  * この作品では、紙芝居の画面が「配信のモニター」になっている:
  *   - 色:live のページは、LIVE の表示と枠が出る
  *   - 「コメント」の行は、画面の上を右から左へ流れて、待たずに次の行へ進む
@@ -10,16 +11,18 @@
 import { CgPicture } from './CgPicture';
 import { useEffect, useRef, useState } from 'react';
 import { SFX_VOLUME, pageSfx, sfxFor, splitComments, spriteIdsOf, stageAt, type StoryPage } from './script';
+import { TYPE_MS, getPanel, openPanel, setSettings, useSettings, volOf } from '../ui/settings';
+import { pushLog } from './history';
+import { useSaveWhere } from '../game/saves';
 import { voiceKey } from './voiceKey';
 import voiceList from './voices.json';
 import { VOICE_CREDIT } from './credit';
-import { playBgm, setBgmSound, stopBgm } from './bgm';
+import { playBgm, stopBgm } from './bgm';
 import { BGM_PLAN, bgmAt } from './bgmCues';
-import { BaseEmblem, EdgeBlur, GameFrame, IconLog, IconSkip, IconSound, LogLine, Panel } from '../ui/Frame';
+import { BaseEmblem, EdgeBlur, GameFrame, IconLog, IconSkip, IconSound } from '../ui/Frame';
 
 /** 作ってある声（scripts/voice.mts が書く一覧）。無いセリフは鳴らさない */
 const VOICES = new Set<string>(voiceList as string[]);
-const SOUND_KEY = 'smaho.sound';
 /** ゲームは /play/ にあるので、public/ はひとつ上 */
 const IMG_BASE = '../story/';
 // 一枚絵（部品ごとに動かす・奥と手前の2枚・1枚）は CgPicture.tsx
@@ -28,18 +31,9 @@ const SPRITE_BASE = '../sprite/';
 const VOICE_BASE = '../voice/';
 const SFX_BASE = '../sfx/';
 const VOICE_DELAY_MS = 200;
-const TYPE_MS = 28;
 const COMMENT_WHO = 'コメント';
 /** コメントの行は、流してからこの時間で次へ */
 const COMMENT_NEXT_MS = 900;
-
-function loadSoundOn(): boolean {
-  try {
-    return localStorage.getItem(SOUND_KEY) !== 'off';
-  } catch {
-    return true;
-  }
-}
 
 interface Flow {
   id: number;
@@ -58,9 +52,28 @@ const laneFree: number[] = Array(LANES).fill(0);
 /**
  * onChoice: 選択肢（【選択】の行）のあるページで、えらんだときに呼ぶ。渡さなければ、えらんだら onDone
  * bgm: どの曲の流れにするか（bgmCues.ts の BGM_PLAN の名前）。渡さなければ、いま鳴っている曲をそのまま続ける（探索の場所ごとの紙芝居など）
+ * chapter: ログの章の名前（「1章」など）。セーブのスロットにも出す
+ * savable: false なら、この紙芝居のページからはセーブしない（探索の場所ごとの紙芝居。地図からのセーブになる）
+ * start: ロードしたとき、このページ・行から始める
  */
-export function Kamishibai({ pages, onDone, onChoice, bgm }: { pages: StoryPage[]; onDone: () => void; onChoice?: (choice: string) => void; bgm?: string }) {
-  const [pageIdx, setPageIdx] = useState(0);
+export function Kamishibai({
+  pages,
+  onDone,
+  onChoice,
+  bgm,
+  chapter = 'そのほか',
+  savable = true,
+  start,
+}: {
+  pages: StoryPage[];
+  onDone: () => void;
+  onChoice?: (choice: string) => void;
+  bgm?: string;
+  chapter?: string;
+  savable?: boolean;
+  start?: { page: number; line: number };
+}) {
+  const [pageIdx, setPageIdx] = useState(() => Math.min(Math.max(0, start?.page ?? 0), pages.length - 1));
   // ---- BGM（ページをめくるたびに、そのページの曲にする。同じ曲なら、そのまま続く）
   useEffect(() => {
     if (!bgm) return;
@@ -68,20 +81,15 @@ export function Kamishibai({ pages, onDone, onChoice, bgm }: { pages: StoryPage[
     if (t === 'none') stopBgm();
     else if (t) playBgm(t);
   }, [bgm, pages, pageIdx]);
-  const [lineIdx, setLineIdx] = useState(0);
+  const [lineIdx, setLineIdx] = useState(() => Math.min(Math.max(0, start?.line ?? 0), (pages[Math.min(start?.page ?? 0, pages.length - 1)]?.lines.length ?? 1) - 1));
+  const settings = useSettings();
+  /** 紙芝居ごとのしるし（ログで、同じ行を2回入れないため） */
+  const sheetId = useRef(`${chapter}:${pages[0]?.lines[0]?.text ?? ''}`).current;
   const [typed, setTyped] = useState(0);
   const [brokenImg, setBrokenImg] = useState<Record<string, boolean>>({});
   const [flows, setFlows] = useState<Flow[]>([]);
   /** 選択肢を、画面のまん中に出している */
   const [choosing, setChoosing] = useState(false);
-  /** ログ（ここまでに読んだ行の一覧）を開いている */
-  const [logOpen, setLogOpen] = useState(false);
-  const logOpenRef = useRef(false);
-  logOpenRef.current = logOpen;
-  const logEnd = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (logOpen) logEnd.current?.scrollIntoView();
-  }, [logOpen]);
   const page = pages[pageIdx];
   // このページで出るかもしれない立ち絵（差分）を、先に読みこんでおく
   useEffect(() => {
@@ -93,9 +101,28 @@ export function Kamishibai({ pages, onDone, onChoice, bgm }: { pages: StoryPage[
   const isComment = line.who === COMMENT_WHO;
   const typing = !isComment && typed < line.text.length;
 
-  // ---- 声と効果音
-  const [soundOn, setSoundOn] = useState(loadSoundOn);
+  // ---- ログ（章ごと）に、出した行を入れる
+  useEffect(() => {
+    pushLog(chapter, line, `${sheetId}:${pageIdx}:${lineIdx}`);
+  }, [pageIdx, lineIdx]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ---- セーブするときの「どこから」（このページ・この行から）
+  useSaveWhere(() =>
+    savable
+      ? {
+          where: `${chapter}（${pageIdx + 1}ページ目）`,
+          text: (isComment ? '' : line.text).slice(0, 40),
+          page: pageIdx,
+          line: lineIdx,
+        }
+      : null,
+  );
+
+  // ---- 声と効果音（音量は設定。src/ui/settings.ts）
+  const soundOn = !settings.mute;
   const voiceRef = useRef<HTMLAudioElement | null>(null);
+  /** いまの行の声が終わったか（オート用）。声の無い行は、はじめから true */
+  const [voiceDone, setVoiceDone] = useState(true);
   const play = (src: string, volume: number) => {
     const a = new Audio(src);
     a.volume = volume;
@@ -104,41 +131,46 @@ export function Kamishibai({ pages, onDone, onChoice, bgm }: { pages: StoryPage[
   };
   useEffect(() => {
     if (!soundOn) return;
-    for (const k of pageSfx(page)) play(`${SFX_BASE}${k}.mp3`, SFX_VOLUME);
+    for (const k of pageSfx(page)) play(`${SFX_BASE}${k}.mp3`, SFX_VOLUME * volOf('sfx'));
   }, [pageIdx, soundOn]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     voiceRef.current?.pause();
+    setVoiceDone(true);
     if (!soundOn || isComment) return;
     if (line.who === '' || line.sfx) {
       const s = sfxFor(line.sfx ?? line.text);
-      if (s) play(`${SFX_BASE}${s}.mp3`, SFX_VOLUME);
+      if (s) play(`${SFX_BASE}${s}.mp3`, SFX_VOLUME * volOf('sfx'));
     }
     const who = line.who === undefined ? 'ナレーション' : line.who;
     const key = voiceKey(who, line.text);
-    if (!VOICES.has(key)) return;
-    const t = setTimeout(() => (voiceRef.current = play(`${VOICE_BASE}${key}.mp3`, 1)), VOICE_DELAY_MS);
+    if (!VOICES.has(key) || volOf('voice') <= 0) return;
+    setVoiceDone(false);
+    const t = setTimeout(() => {
+      const a = play(`${VOICE_BASE}${key}.mp3`, volOf('voice'));
+      a.onended = a.onerror = () => setVoiceDone(true);
+      voiceRef.current = a;
+    }, VOICE_DELAY_MS);
     return () => clearTimeout(t);
   }, [pageIdx, lineIdx, soundOn]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => voiceRef.current?.pause(), []);
+  // 声の音量を、設定を動かしたらすぐ変える
+  useEffect(() => {
+    if (voiceRef.current) voiceRef.current.volume = volOf('voice');
+  }, [settings]);
   const toggleSound = () => {
-    const next = !soundOn;
-    setSoundOn(next);
-    if (!next) voiceRef.current?.pause();
-    try {
-      localStorage.setItem(SOUND_KEY, next ? 'on' : 'off');
-    } catch {
-      /* 保存できなくてもよい */
-    }
-    setBgmSound(next);
+    if (soundOn) voiceRef.current?.pause();
+    setSettings({ mute: soundOn });
   };
 
-  // 1文字ずつ出す
+  // 1文字ずつ出す（速さは設定。「すぐ」なら全部いっぺんに）
+  const typeMs = TYPE_MS[settings.text];
   useEffect(() => {
+    if (isComment) return setTyped(0);
+    if (typeMs <= 0) return setTyped(line.text.length);
     setTyped(0);
-    if (isComment) return;
-    const t = setInterval(() => setTyped((n) => (n >= line.text.length ? n : n + 1)), TYPE_MS);
+    const t = setInterval(() => setTyped((n) => (n >= line.text.length ? n : n + 1)), typeMs);
     return () => clearInterval(t);
-  }, [pageIdx, lineIdx, line.text, isComment]);
+  }, [pageIdx, lineIdx, line.text, isComment, typeMs]);
 
   const next = () => {
     if (choosing) return; // 選択肢が出ているあいだは、えらぶまで進まない
@@ -184,6 +216,16 @@ export function Kamishibai({ pages, onDone, onChoice, bgm }: { pages: StoryPage[
   const doneRef = useRef(skip);
   doneRef.current = skip;
 
+  // オート（12/22 β版の感想）: 文が出きって、声が終わったら、設定の秒数だけ待って次へ。声の無い行は、文の長さぶん読む時間をとる。選択肢では止まる
+  useEffect(() => {
+    if (!settings.auto || isComment || choosing || typing || !voiceDone) return;
+    const read = VOICES.has(voiceKey(line.who === undefined ? 'ナレーション' : line.who, line.text)) && soundOn ? 0 : Math.min(4000, 600 + [...line.text].length * 70);
+    const t = setTimeout(() => {
+      if (!getPanel()) nextRef.current();
+    }, read + settings.autoWait * 1000);
+    return () => clearTimeout(t);
+  }, [settings.auto, settings.autoWait, isComment, choosing, typing, voiceDone, pageIdx, lineIdx]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // コメントの行: 画面に流して、少し待って次へ
   useEffect(() => {
     if (!isComment) return;
@@ -201,7 +243,7 @@ export function Kamishibai({ pages, onDone, onChoice, bgm }: { pages: StoryPage[
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (logOpenRef.current) return; // ログを開いているあいだは、箱のほうで Esc を受ける
+      if (getPanel()) return; // パネル（ログ・設定など）を開いているあいだは、パネルのほうで Esc を受ける
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         nextRef.current();
@@ -225,24 +267,36 @@ export function Kamishibai({ pages, onDone, onChoice, bgm }: { pages: StoryPage[
   // コメントの行のあいだは、直前のセリフを出したままにする
   const shown = isComment ? [...page.lines.slice(0, lineIdx)].reverse().find((l) => l.who !== COMMENT_WHO) : line;
 
-  // ここまでに読んだ行（ログ用）
-  const readLines = logOpen ? [...pages.slice(0, pageIdx).flatMap((p) => p.lines), ...page.lines.slice(0, lineIdx + 1)] : [];
-
-  // ボタン（ログ・音・スキップ）。会話の箱の上のふちの右がわに、のせる（12/7 本人）。音は、しるしだけ
-  const tools = (
-    <span className="ks-tools" onClick={(e) => e.stopPropagation()}>
-      <button className="ks-tool" onClick={() => setLogOpen(true)} title="ここまでの会話を見る">
+  // フッター（台座の下の段）。12/22 本人「オートとかセーブとか入れるなら、フッターを」
+  const foot = (
+    <nav className="ks-foot" aria-label="メニュー" onClick={(e) => e.stopPropagation()}>
+      <button type="button" onClick={() => openPanel('log')} title="これまでの会話を、章ごとに見る">
         <IconLog />
-        <span>ログ</span>
+        ログ
       </button>
-      <button className="ks-tool icon" onClick={toggleSound} title={soundOn ? '音あり（押すと、音なしにする）' : '音なし（押すと、音ありにする）'} aria-label={soundOn ? '音あり' : '音なし'}>
+      <button type="button" className={settings.auto ? 'on' : ''} onClick={() => setSettings({ auto: !settings.auto })} title="声が終わったら、自動で次へ">
+        オート
+      </button>
+      <button type="button" onClick={skip} title="この場面を最後まで飛ばす（選択肢があれば、そこで止まる）">
+        <IconSkip />
+        スキップ
+      </button>
+      <button type="button" onClick={() => openPanel('save')} title="このページからセーブ">
+        セーブ
+      </button>
+      <button type="button" onClick={() => openPanel('load')}>
+        ロード
+      </button>
+      <button type="button" onClick={() => openPanel('memo')} title="人物と、手に入れた手がかり">
+        メモ
+      </button>
+      <button type="button" className="icon" onClick={toggleSound} title={soundOn ? '音あり（押すと、音を止める）' : '音なし（押すと、音を出す）'} aria-label={soundOn ? '音あり' : '音なし'}>
         <IconSound on={soundOn} />
       </button>
-      <button className="ks-tool" onClick={skip} title="この場面を飛ばす">
-        <IconSkip />
-        <span>スキップ</span>
+      <button type="button" onClick={() => openPanel('settings')} title="音量・文字の速さ">
+        設定
       </button>
-    </span>
+    </nav>
   );
 
   return (
@@ -298,8 +352,8 @@ export function Kamishibai({ pages, onDone, onChoice, bgm }: { pages: StoryPage[
       {/* 台座: 上のふちに飾り。下の段に、案内と声のクレジット（ボタンは、会話の箱の上のふちへ移した） */}
       <div className="ks-base">
         <div className="ks-bar">
-          <span className="ks-hint">クリック / Enter で次へ</span>
           <span className="ks-credit">{VOICE_CREDIT}</span>
+          {foot}
         </div>
       </div>
 
@@ -307,16 +361,12 @@ export function Kamishibai({ pages, onDone, onChoice, bgm }: { pages: StoryPage[
         // 地の文は、セリフと同じく左から出す（12/22 本人「セリフと同じで」。真ん中から生えてくるのが読みにくい）。【中央】の行（時刻・場所）だけ、まん中
         <div className={`ks-box ${shown.who === undefined || shown.who === 'ナレーション' ? 'narr' : ''}${shown.who === undefined ? ' center' : ''}`}>
           {shown.who && shown.who !== 'ナレーション' ? <div className="ks-who">{shown.who}</div> : null}
-          {tools}
           <div className={`ks-text ${shown.who === '' ? 'sfx' : ''}`}>
             {shown === line ? (choosing ? line.text : line.text.slice(0, typed)) : shown.text}
             {!typing && !isComment && !choosing && <span className="ks-next">▼</span>}
           </div>
         </div>
-      ) : (
-        // 会話の箱が出ていないとき（ページの最初がコメントの行のとき）も、ボタンは押せるようにしておく
-        <div className="ks-tools-free">{tools}</div>
-      )}
+      ) : null}
 
       <GameFrame />
       {/* 枠の上のまん中の飾り */}
@@ -334,16 +384,6 @@ export function Kamishibai({ pages, onDone, onChoice, bgm }: { pages: StoryPage[
         </div>
       )}
 
-      {logOpen && (
-        <Panel title="ここまでの会話" sub="ログ" wide onClose={() => setLogOpen(false)}>
-          <div className="hub-log">
-            {readLines.map((l, i) => (
-              <LogLine key={i} l={l} />
-            ))}
-            <div ref={logEnd} />
-          </div>
-        </Panel>
-      )}
     </div>
   );
 }

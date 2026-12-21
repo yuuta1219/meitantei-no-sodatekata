@@ -26,6 +26,8 @@ import RedThreads, { type Target, type ThreadMode } from './RedThreads';
 import { voiceKey } from '../story/voiceKey';
 import { playSfx as playSfxAt } from '../story/script';
 import { playBgm } from '../story/bgm';
+import { volOf } from '../ui/settings';
+import { useSaveWhere } from '../game/saves';
 import voiceList from '../story/voices.json';
 import './debate.css';
 
@@ -80,7 +82,7 @@ function playVoice(who: string, text: string): HTMLAudioElement | null {
   const key = voiceKey(who, text);
   if (!who || !VOICES.has(key)) return null;
   const a = new Audio(A(`voice/${key}.mp3`));
-  a.volume = 1;
+  a.volume = volOf('voice');
   void a.play().catch(() => undefined);
   audio.__debateVoice = a;
   return a;
@@ -251,6 +253,8 @@ export interface DebateProps {
 
 /** 討論の画面。開発用の /debate/（main.tsx）と、ゲームの /play/（src/ui/App.tsx）から使う */
 export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
+  // セーブは、討論の頭から（討論の途中は残せない）。12/22
+  useSaveWhere(() => ({ where: debate === 'd1' ? '討論1「地下の密室」の頭から' : '討論2「やにかわの説を崩す」の頭から' }));
   const [ds, setDs] = useState<GState>(() => newGame(lack, debate, out).s);
   const [shown, setShown] = useState<GState>(ds);
   const [queue, setQueue] = useState<Line[]>([]);

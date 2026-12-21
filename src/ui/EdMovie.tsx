@@ -8,6 +8,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { stopBgm } from '../story/bgm';
+import { useSettings, volOf } from '../ui/settings';
 
 const SRC = '../ed/meitantei-ed.mp4';
 const POSTER = '../story/end/cg-true-end.jpg';
@@ -18,6 +19,11 @@ export function EdMovie({ onDone }: { onDone: () => void }) {
   const [skip, setSkip] = useState(false);
   const hideAt = useRef(0);
   const done = useRef(false);
+  // 動画の音量も設定にあわせる（全体の音量・音を止める）
+  const settings = useSettings();
+  useEffect(() => {
+    if (ref.current) ref.current.volume = volOf('master');
+  }, [settings]);
   const finish = () => {
     if (done.current) return;
     done.current = true;

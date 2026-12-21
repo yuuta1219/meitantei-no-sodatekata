@@ -75,7 +75,7 @@ button:disabled { cursor: not-allowed; opacity: 0.4; }
    - 会話の箱（.ks-box）は、台座に重ねて、下まで下げる（12/7 本人: 箱の下を、前のボタンの下の位置に合わせる）。--ks-box-bottom = 会話の箱の下のすきま（クレジットの1行ぶん）
    - ボタン（ログ・音・スキップ）は、会話の箱の上のふちの右がわに、名前の札と同じように、のせる（12/7 本人）。音のボタンは、しるしだけ
    （「絵を、枠より一回り小さくして、切らずにまん中に置く」形も作ったが、没入感が消えるので、やめた） */
-.ks { position: fixed; inset: 0; z-index: 60; background: #000; overflow: hidden; cursor: pointer; user-select: none; animation: ks-in 0.5s ease-out; container: ks / size; --ks-box-bottom: 38px; }
+.ks { position: fixed; inset: 0; z-index: 60; background: #000; overflow: hidden; cursor: pointer; user-select: none; animation: ks-in 0.5s ease-out; container: ks / size; --ks-box-bottom: 46px; }
 .ks-stage { position: absolute; inset: 0; overflow: hidden; background: #000; }
 .ks-canvas { position: absolute; inset: 0; }
 /* 画面のはしっこだけを、ぼかす層。まん中は、そのまま。はしへ行くほど、ぼけて、少し暗くなる */
@@ -683,3 +683,69 @@ button:disabled { cursor: not-allowed; opacity: 0.4; }
 .ed-play { position: absolute; padding: 14px 30px; border-radius: 999px; background: rgba(139, 30, 45, 0.9); border-color: #c0394f; font-weight: 700; font-size: 1.05rem; }
 .ed-skip { position: absolute; right: 24px; bottom: 20px; padding: 8px 16px; font-size: 0.85rem; background: rgba(10, 8, 18, 0.6); border-color: rgba(255, 255, 255, 0.3); opacity: 0; pointer-events: none; transition: opacity 0.3s; }
 .ed-skip.on { opacity: 0.9; pointer-events: auto; }
+
+
+/* ================================================================ フッター・設定・セーブ・ログ・メモ（12/22。src/ui/SystemHost.tsx・Kamishibai.tsx）
+   紙芝居: 台座の下の段に、左に声のクレジット、右にボタン（ログ・オート・スキップ・セーブ・ロード・メモ・音・設定）
+   ほかの画面: 右下に、メモ・セーブ・ロード・設定（紙芝居が出ているあいだは出さない） */
+.ks-bar { justify-content: space-between; }
+.ks-credit { flex: 0 1 auto; }
+.ks-foot { flex: none; display: flex; align-items: center; gap: 2px; cursor: default; }
+.ks-foot button { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; font-family: 'Noto Serif JP', serif; font-size: 0.72rem; letter-spacing: 0.12em; line-height: 1.5; white-space: nowrap; color: rgba(243, 230, 196, 0.78); background: none; border: 1px solid transparent; border-radius: 0; cursor: pointer; transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease; }
+.ks-foot button svg { width: 13px; height: 13px; color: var(--gold, #d9b56a); }
+.ks-foot button.icon { padding: 2px 6px; }
+.ks-foot button:hover, .ks-foot button:focus-visible { outline: none; color: #fff; border-color: rgba(217, 181, 106, 0.55); background: rgba(217, 181, 106, 0.08); }
+.ks-foot button.on { color: #1a1208; background: linear-gradient(180deg, #ecd39a, #c9a55a); border-color: #ecd39a; }
+/* 紙芝居が出ているあいだは、右下のメニューを出さない（紙芝居のフッターにある） */
+body:has(.ks) .sys-bar { display: none; }
+
+.sys-bar { position: fixed; right: 26px; bottom: 22px; z-index: 90; display: flex; gap: 6px; }
+.sys-btn { padding: 5px 12px 6px; font-family: 'Noto Serif JP', serif; font-size: 0.76rem; letter-spacing: 0.14em; color: #f3e6c4; background: linear-gradient(180deg, rgba(44, 33, 58, 0.92), rgba(16, 12, 26, 0.92)); border: 1px solid rgba(217, 181, 106, 0.45); box-shadow: inset 0 0 0 2px rgba(8, 6, 14, 0.7), 0 4px 14px rgba(0, 0, 0, 0.5); cursor: pointer; }
+.sys-btn:hover, .sys-btn:focus-visible { outline: none; color: #fff; border-color: #d9b56a; }
+
+.sys-layer { position: fixed; inset: 0; z-index: 100; --hub-gold: #d9b56a; --hub-gold-dim: rgba(217, 181, 106, 0.45); color: #f3e6c4; }
+.sys-layer .hub-veil { position: absolute; }
+.sys-body { display: grid; gap: 12px; padding: 4px 6px 2px; }
+.sys-row { display: grid; grid-template-columns: 6.5em 1fr 3.6em; align-items: center; gap: 12px; font-size: 0.9rem; }
+.sys-row.sys-check { grid-template-columns: 6.5em auto 1fr; }
+.sys-label { color: #e9e2f2; letter-spacing: 0.08em; }
+.sys-val { text-align: right; font-variant-numeric: tabular-nums; color: rgba(233, 226, 242, 0.7); font-size: 0.82rem; }
+.sys-row input[type='range'] { width: 100%; accent-color: #c0394f; }
+.sys-row input[type='checkbox'] { width: 18px; height: 18px; accent-color: #c0394f; }
+.sys-seg { grid-column: 2 / 4; display: flex; gap: 6px; flex-wrap: wrap; }
+.sys-seg button, .sys-tabs button { padding: 4px 12px; font-size: 0.82rem; color: #e9e2f2; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(217, 181, 106, 0.3); cursor: pointer; }
+.sys-seg button.on, .sys-tabs button.on { color: #1a1208; background: linear-gradient(180deg, #ecd39a, #c9a55a); border-color: #ecd39a; font-weight: 700; }
+.sys-note { margin: 4px 0 0; font-size: 0.8rem; line-height: 1.7; color: rgba(233, 226, 242, 0.62); }
+.sys-msg { margin: 10px 0 0; text-align: center; font-size: 0.86rem; color: #ecd39a; }
+
+.sys-slots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; overflow-y: auto; min-height: 0; padding: 2px; }
+.sys-slot { position: relative; display: flex; align-items: stretch; gap: 12px; min-height: 74px; padding: 10px 12px; text-align: left; color: #f3e6c4; background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(217, 181, 106, 0.32); cursor: pointer; }
+.sys-slot:hover:not(:disabled), .sys-slot:focus-visible { outline: none; border-color: #d9b56a; background: rgba(217, 181, 106, 0.08); }
+.sys-slot:disabled { cursor: default; opacity: 0.45; }
+.sys-slot.ask { border-color: #c0394f; box-shadow: 0 0 0 1px #c0394f inset; }
+.sys-slot-n { flex: none; width: 1.8em; font-family: 'Noto Serif JP', serif; font-size: 1.3rem; color: #d9b56a; text-align: center; }
+.sys-slot-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sys-slot-where { font-weight: 700; font-size: 0.9rem; }
+.sys-slot-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.78rem; color: rgba(233, 226, 242, 0.7); }
+.sys-slot-at { font-size: 0.72rem; color: rgba(233, 226, 242, 0.5); }
+.sys-slot.empty .sys-slot-where { font-weight: 400; color: rgba(233, 226, 242, 0.45); }
+.sys-slot-ask { position: absolute; right: 8px; bottom: 6px; font-style: normal; font-size: 0.72rem; color: #ff8fa0; }
+
+.sys-tabs { flex: none; display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.sys-log { max-height: 56vh; }
+.sys-people, .sys-clues { list-style: none; margin: 0; padding: 0 4px 0 0; overflow-y: auto; min-height: 0; display: grid; gap: 10px; }
+.sys-people { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sys-people li { display: flex; gap: 12px; align-items: flex-start; padding: 10px; border: 1px solid rgba(217, 181, 106, 0.22); background: rgba(255, 255, 255, 0.03); }
+.sys-people img { flex: none; width: 64px; height: 84px; object-fit: cover; object-position: top; border: 1px solid rgba(217, 181, 106, 0.3); background: rgba(0, 0, 0, 0.3); }
+.sys-people b { font-family: 'Noto Serif JP', serif; font-size: 1rem; color: #f6efe0; }
+.sys-people small { display: block; margin: 1px 0 4px; font-size: 0.74rem; color: #d9b56a; letter-spacing: 0.06em; }
+.sys-people p { margin: 0; font-size: 0.8rem; line-height: 1.7; color: rgba(233, 226, 242, 0.85); }
+.sys-clues li { padding: 10px 12px; border-left: 2px solid #c0394f; background: rgba(255, 255, 255, 0.03); }
+.sys-clues b { display: block; font-size: 0.95rem; }
+.sys-clues small { font-size: 0.76rem; color: rgba(233, 226, 242, 0.65); }
+@media (max-width: 760px) {
+  .sys-slots, .sys-people { grid-template-columns: 1fr; }
+  .sys-bar { right: 12px; bottom: 12px; }
+  .ks-bar { flex-direction: column-reverse; align-items: center; gap: 2px; }
+  .ks-foot { flex-wrap: wrap; justify-content: center; }
+}
