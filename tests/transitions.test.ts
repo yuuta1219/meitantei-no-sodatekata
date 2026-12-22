@@ -39,7 +39,7 @@ describe('場面がかわるときの演出', () => {
 
   it('開幕の、企画会議の思い出に入る・出るは、白く光る（flash。赤い糸は妹の回想だけ）', () => {
     const i = OPENING.findIndex((p) => p.img === 'op/cg-meeting');
-    const j = OPENING.findLastIndex((p) => p.img === 'op/cg-meeting');
+    const j = OPENING.map((p) => p.img).lastIndexOf('op/cg-meeting');
     expect(i).toBeGreaterThan(0);
     expect(transFor(OPENING[i - 1], OPENING[i])).toBe('flash');
     expect(transFor(OPENING[j], OPENING[j + 1])).toBe('flash');
