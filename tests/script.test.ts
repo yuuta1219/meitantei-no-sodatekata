@@ -84,8 +84,9 @@ describe('どの行でどの絵を出すか（紙芝居と確認ページ /check
   it('ページに「立ち絵:」があれば、そのページだけ、その人の立ち絵を別の絵にする（表情ちがい）', () => {
     const p = parseScript('# t\n## プロローグ\n--- ページ1（背景:bg/a / 立ち絵:氷室=himuro-laugh）\nわたしは、笑っていた。\n氷室「やっと」\n雨宮「氷室さん？」\n--- ページ2（背景:bg/a）\n氷室「はい」\n').prologue;
     expect(p[0].sprites).toEqual({ 氷室: 'himuro-laugh' });
-    // 地の文のあいだも、次にしゃべる人の立ち絵が出る
-    expect(stageAt(p[0], 0).sprites).toEqual([{ id: 'himuro-laugh', pos: 'center', speaking: false }]);
+    // しゃべる前の地の文のあいだは、まだ出さない（12/22 本人。出したいときは【登場】）。しゃべったら、そのページの絵で出る
+    expect(stageAt(p[0], 0).sprites).toEqual([]);
+    expect(stageAt(p[0], 1).sprites).toEqual([{ id: 'himuro-laugh', pos: 'center', speaking: true }]);
     expect(stageAt(p[0], 2).sprites).toEqual([{ id: 'himuro-laugh', pos: 'left', speaking: false }, { id: 'kamishiro', pos: 'right', speaking: true }]);
     // 次のページは、ふつうの立ち絵にもどる
     expect(stageAt(p[1], 0).sprites).toEqual([{ id: 'himuro', pos: 'center', speaking: true }]);

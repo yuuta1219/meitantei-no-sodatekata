@@ -13,13 +13,19 @@
  *   --- ページ2（背景:bg/living / 立ち絵:氷室=himuro-laugh） ← このページだけ、その人の立ち絵を別の絵（public/sprite/<名前>.webp）にする。2人以上は「、」で区切る
  *                                                          絵（一枚絵）があるページは、絵を画面いっぱいに出す
  *   --- ページ3（背景:bg/living-night / 配信:bg/stream / 色:live） ← 配信を見ている場面。ミナト（画面の中の人）の行は、配信の絵に切りかわる
+ *   --- ページ4（背景:bg/living-night / いない:ミナト,黒田） ← このページでは、その人の声は画面の外から（電話・別の部屋・配信・遠くから・録音）。立ち絵を出さない
  *   名前「セリフ」          ← 行の最後の 」 までがセリフ
  *   名前「（ささやき）」    ← （ ）で始まると心の声
  *   【中央】文字            ← 画面の真ん中に出る（全部が【中央】のページは話タイトルの扱い）
  *   【効果音】カチッ。      ← 名前なしで出る
  *   【音】ガチャン。        ← 文は出さずに、音だけ鳴らす（次の行を出すときに鳴る）
  *   【選択】自供する        ← 選択肢。そのページを最後まで読むと、画面のまん中にボタンでならぶ（地の文としては出さない）
+ *   【登場】雨宮            ← 文は出さずに、次の行から、その人の立ち絵を出す（まだしゃべっていなくても）。2人は「、」で区切る
+ *   【退場】雨宮            ← 文は出さずに、次の行から、その人の立ち絵をさげる。そのあと、その人がしゃべっても画面の外の声（もどってきたら【登場】）
  *   カギかっこの無い行      ← ナレーション
+ *
+ * 立ち絵（12/22 本人「ミナトがまだおりてきてないのに、ミナトが出てる」）: その場にいる人だけ出す。
+ * ページの頭はだれもいない。しゃべった人と【登場】の人が、そのページのあいだ立つ（2人まで。src/story/script.ts の stageAt）
  */
 
 export interface StoryLine {
@@ -28,6 +34,10 @@ export interface StoryLine {
   text: string;
   /** この行を出すときに、いっしょに鳴らす音（【音】の行の言葉。文としては出さない） */
   sfx?: string;
+  /** この行から、しゃべる前でも立ち絵を出す人（【登場】の行。文としては出さない） */
+  enter?: string[];
+  /** この行から、立ち絵をさげる人（【退場】の行。文としては出さない） */
+  exit?: string[];
 }
 export interface StoryPage {
   /** 一枚絵（画面いっぱいに出す。印象的な場面だけ） */
@@ -40,6 +50,8 @@ export interface StoryPage {
   fx?: string;
   /** このページだけ、立ち絵を別の絵にする人（話す人 → 立ち絵の名前）。表情ちがいの絵に使う */
   sprites?: Record<string, string>;
+  /** このページで、声だけの人（「いない:」。電話・別の部屋・配信・遠くから）。しゃべっても立ち絵を出さない */
+  offstage?: string[];
   title?: boolean;
   /** 選択肢（【選択】の行）。このページを最後まで読んだら、画面のまん中に出す */
   choices?: string[];
@@ -61,6 +73,14 @@ export interface ParsedScript {
   chapters: ParsedChapter[];
 }
 
+/** 「雨宮、月城」「雨宮,月城」を名前の配列に */
+function namesOf(v: string): string[] {
+  return v
+    .split(/[、,，]/)
+    .map((x) => x.trim())
+    .filter(Boolean);
+}
+
 function parseMeta(meta: string): Omit<StoryPage, 'lines'> {
   const page: Omit<StoryPage, 'lines'> = {};
   // 区切りは「 / 」（前後に空白）。絵の名前の中の / （ep2/01-ruins など）では区切らない
@@ -77,6 +97,10 @@ function parseMeta(meta: string): Omit<StoryPage, 'lines'> {
     if (k === '立ち絵' && v) {
       const map = Object.fromEntries(v.split(/[、,]/).map((x) => x.split('=').map((y) => y.trim())).filter((a) => a.length === 2 && a[0] && a[1]));
       if (Object.keys(map).length) page.sprites = map;
+    }
+    if (k === 'いない' && v) {
+      const names = namesOf(v);
+      if (names.length) page.offstage = names;
     }
   }
   return page;
@@ -98,7 +122,12 @@ export function parseScript(text: string): ParsedScript {
   let target: StoryPage[] | null = null;
   let page: StoryPage | null = null;
   let pendingSfx: string | undefined;
+  // 【登場】【退場】の名前。次の行につける（ページをまたがない）
+  let pendingEnter: string[] = [];
+  let pendingExit: string[] = [];
   const finishPage = () => {
+    pendingEnter = [];
+    pendingExit = [];
     if (page && target && page.lines.length) {
       if (page.lines.every((l) => l.who === undefined) && page.tone === 'black') page.title = true;
       target.push(page);
@@ -136,11 +165,19 @@ export function parseScript(text: string): ParsedScript {
       ((page as StoryPage).choices ??= []).push(line.slice(4).trim());
     } else if (page && line.startsWith('【音】')) {
       pendingSfx = line.slice(3).trim();
+    } else if (page && line.startsWith('【登場】')) {
+      pendingEnter.push(...namesOf(line.slice(4)));
+    } else if (page && line.startsWith('【退場】')) {
+      pendingExit.push(...namesOf(line.slice(4)));
     } else if (page) {
       const l = parseLine(line);
       if (l) {
         if (pendingSfx) l.sfx = pendingSfx;
+        if (pendingEnter.length) l.enter = pendingEnter;
+        if (pendingExit.length) l.exit = pendingExit;
         pendingSfx = undefined;
+        pendingEnter = [];
+        pendingExit = [];
         (page as StoryPage).lines.push(l);
       }
     }

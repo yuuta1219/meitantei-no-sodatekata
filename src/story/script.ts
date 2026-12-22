@@ -13,7 +13,52 @@ export type { ParsedScript, StoryLine, StoryPage };
  * 音のファイルだけを配る・AI の学習に使うのは禁止）から選んで、切りそろえ・音量をそろえたもの（12/21）。
  * どの音をどこから取ったか・どう切ったかは templates/sfx-sources.md
  */
-export type Sfx = 'waves' | 'hit' | 'cut' | 'bang' | 'bang2' | 'door' | 'key' | 'switch' | 'drop' | 'impact' | 'alarm';
+export type Sfx =
+  | 'waves' | 'hit' | 'cut' | 'bang' | 'bang2' | 'door' | 'key' | 'switch' | 'drop' | 'impact' | 'alarm'
+  // 12/22 本人「効果音が必要そうな場面は、全部足して」で足した音（台本の【音】の行。SFX_WORDS）
+  | 'door-open' | 'creak' | 'iron-open' | 'iron-knock' | 'locked' | 'pound' | 'stairs' | 'sand' | 'engine' | 'boat' | 'thunder' | 'rain'
+  | 'heart' | 'heartbeat' | 'vibrate' | 'notify' | 'shutter' | 'page' | 'book-close' | 'book-drop' | 'thud' | 'floor' | 'safe' | 'break'
+  | 'sting' | 'tv-on' | 'cuff' | 'slump';
+/**
+ * 【音】の行（文は出さずに、次の行といっしょに鳴らす）に書く言葉 → 鳴らす音（12/22）。
+ * 言葉は、そのまま書く（「。」はあってもなくてもよい）。台本を読む人に、何の音かわかる言葉にしてある。
+ * 新しい音を足すときは、ここと Sfx と templates/sfx-sources.md に足す（tests/sfx.test.ts が、全部の【音】に音があるかを見る）
+ */
+export const SFX_WORDS: Record<string, Sfx> = {
+  ドアを開ける: 'door-open',
+  ドアがきしむ: 'creak',
+  ふたがきしむ: 'creak',
+  ドアを閉める: 'door',
+  鉄の扉を開ける: 'iron-open',
+  鉄の扉をたたく: 'iron-knock',
+  開かないドア: 'locked',
+  ドアをたたく: 'pound',
+  階段をおりる: 'stairs',
+  砂の上を歩く: 'sand',
+  船のエンジン: 'engine',
+  汽笛: 'boat',
+  遠くの雷: 'thunder',
+  雨の音: 'rain',
+  ドキッ: 'heart',
+  心臓の音: 'heartbeat',
+  スマホがふるえる: 'vibrate',
+  スマホの通知: 'notify',
+  シャッター: 'shutter',
+  ページをめくる: 'page',
+  手帳を閉じる: 'book-close',
+  手帳が落ちる: 'book-drop',
+  遠くで低い音: 'thud',
+  床が開く: 'floor',
+  金庫を開ける: 'safe',
+  ドアのわくが割れる: 'break',
+  テロップ: 'sting',
+  画面がつく: 'tv-on',
+  画面が消える: 'cut',
+  倒れる: 'drop',
+  すわりこむ: 'slump',
+  手錠: 'cuff',
+  鍵を開ける: 'key',
+};
 /** 効果音の音量（声は 1、BGM は 0.2）。うるさい・小さいと言われたら、ここだけ変える。遊ぶ人の設定（src/ui/settings.ts）は、これにかける */
 export const SFX_VOLUME = 0.5;
 
@@ -27,19 +72,30 @@ export function soundIsOn(): boolean {
 }
 
 /** 効果音を1つ鳴らす（base = public/ への道のり。ゲームは /play/ にあるので '../'）。音が出せなくても、遊べるようにする */
+/** 鳴っている効果音（ED の動画が始まったら止めるため。鳴りおわったら外す） */
+const playingSfx = new Set<HTMLAudioElement>();
 export function playSfx(name: string, base = '../'): void {
   if (!soundIsOn()) return;
   try {
     const a = new Audio(`${base}sfx/${name}.mp3`);
     a.volume = SFX_VOLUME * volOf('sfx');
-    void a.play().catch(() => undefined);
+    playingSfx.add(a);
+    a.addEventListener('ended', () => playingSfx.delete(a));
+    void a.play().catch(() => playingSfx.delete(a));
   } catch {
     /* 音が鳴らなくても、遊べる */
   }
 }
+/** 鳴っている効果音を全部止める（真エンドの ED の動画の前。直前のページの船のエンジン音（6秒）が、動画の頭に重ならないように。12/22） */
+export function stopAllSfx(): void {
+  for (const a of playingSfx) a.pause();
+  playingSfx.clear();
+}
 
-/** 【効果音】の言葉から鳴らす音を決める */
+/** 【効果音】の言葉（ドン。・カチャ。など）と、【音】の言葉（SFX_WORDS）から、鳴らす音を決める */
 export function sfxFor(text: string): Sfx | undefined {
+  const word = text.trim().replace(/。$/, '');
+  if (Object.prototype.hasOwnProperty.call(SFX_WORDS, word)) return SFX_WORDS[word];
   if (/ザザァ|ザバ/.test(text)) return 'waves';
   if (/ブツッ/.test(text)) return 'cut';
   if (/ドン。?ドン/.test(text)) return 'bang2';
@@ -95,30 +151,47 @@ export function stageAt(page: StoryPage, lineIdx: number, broken: Record<string,
     const id = face && SPRITE_FACES[base]?.includes(face) ? `${base}-${face}` : base;
     return broken[`sprite/${id}`] ? base : id;
   };
-  // いま画面にいる人: いちばん最近しゃべった人。まだだれもしゃべっていなければ、次にしゃべる人
+  // いちばん最近しゃべった人（まだだれもしゃべっていなければ、いない）。
+  // 前は、だれもしゃべっていないあいだ、次にしゃべる人を先に出していたが、やめた
+  // （12/22 本人「階段のシーンでミナトまだおりてきてないのに、ミナトが表示されてる」）
   const isPerson = (l: StoryLine) => !!l.who && !!SPRITE_ID[l.who];
-  const speaker = ([...page.lines.slice(0, lineIdx + 1)].reverse().find(isPerson) ?? page.lines.slice(lineIdx + 1).find(isPerson))?.who;
-  // 配信を見ている場面で、画面の中の人がしゃべる行は、配信の絵に切りかえる（立ち絵は出さない）
-  const onStream = !img && !!page.stream && speaker === ON_STREAM;
+  const speaker = [...page.lines.slice(0, lineIdx + 1)].reverse().find(isPerson)?.who;
+  // 配信を見ている場面で、画面の中の人がしゃべる行は、配信の絵に切りかえる（立ち絵は出さない）。
+  // ページの頭で、まだだれもしゃべっていないときは、次にしゃべるのが画面の中の人なら、先に配信の絵にする（「画面のはしに、コメントが出た」など）
+  const streamSpeaker = speaker ?? page.lines.slice(lineIdx + 1).find(isPerson)?.who;
+  const onStream = !img && !!page.stream && streamSpeaker === ON_STREAM;
   const bgName = onStream ? page.stream : page.bg;
   const bg = !img && bgName && !broken[bgName] ? bgName : undefined;
-  // 立ち絵は、会話なら2人まで出す（12/6 本人）。ページの頭から順に、しゃべった人を左・右の席に入れていく。
-  // 3人目がしゃべったら、さっきしゃべった人を残して、もう1人の席と入れかわる。配信の画面の中の人（ミナト）は、席にすわらない
-  const inRoom = (l: StoryLine) => isPerson(l) && !(page.stream && l.who === ON_STREAM);
+  // 立ち絵は、その場にいる人だけ、2人まで出す（12/6 本人）。ページの頭はだれもいない。
+  // ページの頭から順に、しゃべった人と【登場】の人を左・右の席に入れていく。3人目が来たら、さっきしゃべった人を残して、もう1人の席と入れかわる。
+  // 【退場】の人は席を立つ（そのあとしゃべっても、【登場】までは画面の外の声）。
+  // 声だけの人（ページの「いない:」）と、配信の画面の中の人（ミナト）は、席にすわらない
+  const offstage = new Set(page.offstage ?? []);
+  const gone = new Set<string>();
+  const inRoom = (l: StoryLine) => isPerson(l) && !(page.stream && l.who === ON_STREAM) && !offstage.has(l.who!) && !gone.has(l.who!);
   const seats: (string | undefined)[] = [undefined, undefined];
+  /** いちばん最近しゃべった人の席（【登場】だけでは変えない） */
   let last = -1;
-  const sit = (who: string) => {
+  const sit = (who: string, speaks: boolean) => {
     let i = seats.indexOf(who);
     if (i < 0) {
       i = seats[0] === undefined ? 0 : seats[1] === undefined ? 1 : last === 0 ? 1 : 0;
       seats[i] = who;
     }
-    last = i;
+    if (speaks) last = i;
   };
-  for (const l of page.lines.slice(0, lineIdx + 1)) if (inRoom(l)) sit(l.who!);
-  if (last < 0) {
-    const next = page.lines.slice(lineIdx + 1).find(inRoom);
-    if (next) sit(next.who!);
+  for (const l of page.lines.slice(0, lineIdx + 1)) {
+    for (const who of l.exit ?? []) {
+      gone.add(who);
+      const i = seats.indexOf(who);
+      if (i >= 0) seats[i] = undefined;
+    }
+    for (const who of l.enter ?? []) {
+      if (!SPRITE_ID[who]) continue;
+      gone.delete(who);
+      sit(who, false);
+    }
+    if (inRoom(l)) sit(l.who!, true);
   }
   // 【中央】の行（時刻など）のあいだは、立ち絵を出さない
   const show = !img && !onStream && !!page.bg && line.who !== undefined;
@@ -129,18 +202,24 @@ export function stageAt(page: StoryPage, lineIdx: number, broken: Record<string,
         return id && !broken[`sprite/${id}`] ? [{ id, pos: two ? (i === 0 ? ('left' as const) : ('right' as const)) : ('center' as const), speaking: line.who === who }] : [];
       })
     : [];
-  // spriteId は、いちばん最近しゃべった人（前からある形。確認ページの「足りない絵」などで使う）
-  const sid = show && speaker ? idOf(speaker) : undefined;
+  // spriteId は、いちばん最近しゃべった人（その場にいるときだけ。前からある形。テストで使う）
+  const sid = show && speaker && seats.includes(speaker) ? idOf(speaker) : undefined;
   return { img, bg, spriteId: sid && !broken[`sprite/${sid}`] ? sid : undefined, sprites };
 }
 
 /** そのページで出るかもしれない立ち絵（差分をふくむ）。先に読みこんでおく（切りかえたときに、ちらつかないように） */
 export function spriteIdsOf(page: StoryPage): string[] {
   const ids = new Set<string>();
+  const add = (who: string) => {
+    const base = SPRITE_ID[who];
+    if (base && !page.offstage?.includes(who)) ids.add(page.sprites?.[who] ?? base);
+  };
   for (const l of page.lines) {
+    // 【登場】の人は、しゃべる前から出る
+    for (const who of l.enter ?? []) add(who);
     const base = l.who ? SPRITE_ID[l.who] : undefined;
-    if (!base) continue;
-    ids.add(page.sprites?.[l.who!] ?? base);
+    if (!base || page.offstage?.includes(l.who!)) continue;
+    add(l.who!);
     const face = STORY_FACES[l.who!]?.[l.text];
     if (face && SPRITE_FACES[base]?.includes(face)) ids.add(`${base}-${face}`);
   }
