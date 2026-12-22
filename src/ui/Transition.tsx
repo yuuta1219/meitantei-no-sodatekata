@@ -1,7 +1,7 @@
 /**
  * 場面がかわるときの演出の絵（どれを使うかは src/story/transitions.ts）。紙芝居（Kamishibai.tsx）と討論（Debate.tsx）で使う。
  * cover = 隠していくところ（隠しきったら、うしろでページを切りかえる）、reveal = あらわしていくところ。
- * 動きは styles.css の .tr-*。赤い糸（thread）だけは、討論の RedThreads（canvas）を、画面のまん中に向けて使う。
+ * 動きは styles.css の .tx-*（.tr は枠の右上の角 gf-corner tr とかぶるので使わない）。赤い糸（thread）だけは、討論の RedThreads（canvas）を、画面のまん中に向けて使う。
  */
 import type { CSSProperties } from 'react';
 import RedThreads from '../debate/RedThreads';
@@ -27,20 +27,20 @@ export function TransitionLayer({ t }: { t: TransState | null }) {
     const W = window.innerWidth;
     const H = window.innerHeight;
     return (
-      <div className={`tr tr-thread ${t.phase}`} style={style} aria-hidden="true">
-        <i className="tr-dark" />
+      <div className={`tx tx-thread ${t.phase}`} style={style} aria-hidden="true">
+        <i className="tx-dark" />
         <RedThreads mode={t.phase === 'cover' ? 'bind' : 'unbind'} cue={t.id} target={{ x: W * 0.36, y: H * 0.4, w: W * 0.28, h: H * 0.18 }} />
       </div>
     );
   }
   return (
-    <div key={`${t.id}-${t.phase}`} className={`tr tr-${kind} ${t.phase}`} style={style} aria-hidden="true">
+    <div key={`${t.id}-${t.phase}`} className={`tx tx-${kind} ${t.phase}`} style={style} aria-hidden="true">
       {kind === 'zaza' && Array.from({ length: 8 }, (_, i) => <i key={i} style={{ '--i': i, '--d': (i * 5) % 8 } as CSSProperties} />)}
       {kind === 'crt' && (
         <>
-          <i className="tr-crt-top" />
-          <i className="tr-crt-bottom" />
-          <i className="tr-crt-line" />
+          <i className="tx-crt-top" />
+          <i className="tx-crt-bottom" />
+          <i className="tx-crt-line" />
         </>
       )}
     </div>

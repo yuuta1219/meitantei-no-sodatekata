@@ -752,55 +752,55 @@ body:has(.ks) .sys-bar { display: none; }
 
 /* ================================================================ 場面がかわるときの演出（12/22。src/story/transitions.ts・src/ui/Transition.tsx）
    cover = 隠していく（var(--cover)）、reveal = あらわしていく（var(--reveal)）。紙芝居では枠（.gf）の下、会話の箱の上 */
-.tr { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: auto; cursor: default; }
-.dg .tr { z-index: 60; }
+.tx { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: auto; cursor: default; }
+.dg .tx { z-index: 60; }
 /* zaza: 黒い帯8本が、ばらばらの順で、右から左へ「ざざざっ」と走る */
-.tr-zaza i { position: absolute; left: -2%; right: -2%; top: calc(var(--i) * 12.5%); height: calc(12.5% + 2px); background: #06050b; box-shadow: -10px 0 0 rgba(217, 181, 106, 0.35), -3px 0 0 rgba(255, 240, 210, 0.6); }
-.tr-zaza.cover i { animation: tr-zaza-in calc(var(--cover) - 140ms) cubic-bezier(0.7, 0, 0.3, 1) calc(var(--d) * 20ms) both; }
-.tr-zaza.reveal i { animation: tr-zaza-out calc(var(--reveal) - 140ms) cubic-bezier(0.7, 0, 0.3, 1) calc(var(--d) * 20ms) both; }
+.tx-zaza i { position: absolute; left: -2%; right: -2%; top: calc(var(--i) * 12.5%); height: calc(12.5% + 2px); background: #06050b; box-shadow: -10px 0 0 rgba(217, 181, 106, 0.35), -3px 0 0 rgba(255, 240, 210, 0.6); }
+.tx-zaza.cover i { animation: tr-zaza-in calc(var(--cover) - 140ms) cubic-bezier(0.7, 0, 0.3, 1) calc(var(--d) * 20ms) both; }
+.tx-zaza.reveal i { animation: tr-zaza-out calc(var(--reveal) - 140ms) cubic-bezier(0.7, 0, 0.3, 1) calc(var(--d) * 20ms) both; }
 @keyframes tr-zaza-in { from { transform: translateX(105%); } to { transform: translateX(0); } }
 @keyframes tr-zaza-out { from { transform: translateX(0); } to { transform: translateX(-108%); } }
 /* wipe: 黒が1枚、右から左へ通りすぎる（時間がとぶ） */
-.tr-wipe::before { content: ''; position: absolute; top: 0; bottom: 0; left: -30%; width: 130%; }
-.tr-wipe.cover::before { background: linear-gradient(90deg, transparent 0%, #000 22%); animation: tr-wipe-in var(--cover) cubic-bezier(0.6, 0, 0.4, 1) both; }
-.tr-wipe.reveal::before { background: linear-gradient(90deg, #000 78%, transparent 100%); animation: tr-wipe-out var(--reveal) cubic-bezier(0.6, 0, 0.4, 1) both; }
+.tx-wipe::before { content: ''; position: absolute; top: 0; bottom: 0; left: -30%; width: 130%; }
+.tx-wipe.cover::before { background: linear-gradient(90deg, transparent 0%, #000 22%); animation: tr-wipe-in var(--cover) cubic-bezier(0.6, 0, 0.4, 1) both; }
+.tx-wipe.reveal::before { background: linear-gradient(90deg, #000 78%, transparent 100%); animation: tr-wipe-out var(--reveal) cubic-bezier(0.6, 0, 0.4, 1) both; }
 @keyframes tr-wipe-in { from { transform: translateX(100%); } to { transform: translateX(0); } }
 @keyframes tr-wipe-out { from { transform: translateX(0); } to { transform: translateX(-100%); } }
 /* iris: 黒い丸が、まん中へしぼむ（金のふちつき）→ ひらく */
 @property --tr-r { syntax: '<length>'; inherits: false; initial-value: 0px; }
-.tr-iris { background: radial-gradient(circle at 50% 50%, transparent var(--tr-r), rgba(217, 181, 106, 0.55) var(--tr-r), rgba(217, 181, 106, 0.55) calc(var(--tr-r) + 2px), #000 calc(var(--tr-r) + 3px)); }
-.tr-iris.cover { animation: tr-iris-close var(--cover) cubic-bezier(0.55, 0, 0.75, 0.3) both; }
-.tr-iris.reveal { animation: tr-iris-open var(--reveal) cubic-bezier(0.25, 0.7, 0.45, 1) both; }
+.tx-iris { background: radial-gradient(circle at 50% 50%, transparent var(--tr-r), rgba(217, 181, 106, 0.55) var(--tr-r), rgba(217, 181, 106, 0.55) calc(var(--tr-r) + 2px), #000 calc(var(--tr-r) + 3px)); }
+.tx-iris.cover { animation: tr-iris-close var(--cover) cubic-bezier(0.55, 0, 0.75, 0.3) both; }
+.tx-iris.reveal { animation: tr-iris-open var(--reveal) cubic-bezier(0.25, 0.7, 0.45, 1) both; }
 @keyframes tr-iris-close { from { --tr-r: 90vmax; } to { --tr-r: 0px; } }
 @keyframes tr-iris-open { from { --tr-r: 0px; } to { --tr-r: 90vmax; } }
 /* crt: ブラウン管を消す。上下の黒がまん中へ閉じて、白い横線 → 点になって消える。つけるときは逆 */
-.tr-crt i { position: absolute; left: 0; right: 0; }
-.tr-crt-top, .tr-crt-bottom { height: 50.5%; background: #000; }
-.tr-crt-top { top: 0; transform-origin: top; }
-.tr-crt-bottom { bottom: 0; transform-origin: bottom; }
-.tr-crt-line { top: 50%; height: 4px; margin-top: -2px; background: #fff; border-radius: 4px; box-shadow: 0 0 16px 4px rgba(255, 255, 255, 0.85), 0 0 60px 14px rgba(170, 205, 255, 0.55); }
-.tr-crt.cover .tr-crt-top, .tr-crt.cover .tr-crt-bottom { animation: tr-crt-close var(--cover) cubic-bezier(0.7, 0, 0.9, 0.5) both; }
-.tr-crt.cover .tr-crt-line { animation: tr-crt-line var(--cover) linear both; }
-.tr-crt.reveal .tr-crt-top, .tr-crt.reveal .tr-crt-bottom { animation: tr-crt-close var(--reveal) cubic-bezier(0.1, 0.5, 0.3, 1) reverse both; }
-.tr-crt.reveal .tr-crt-line { animation: tr-crt-line var(--reveal) linear reverse both; }
+.tx-crt i { position: absolute; left: 0; right: 0; }
+.tx-crt-top, .tx-crt-bottom { height: 50.5%; background: #000; }
+.tx-crt-top { top: 0; transform-origin: top; }
+.tx-crt-bottom { bottom: 0; transform-origin: bottom; }
+.tx-crt-line { top: 50%; height: 4px; margin-top: -2px; background: #fff; border-radius: 4px; box-shadow: 0 0 16px 4px rgba(255, 255, 255, 0.85), 0 0 60px 14px rgba(170, 205, 255, 0.55); }
+.tx-crt.cover .tx-crt-top, .tx-crt.cover .tx-crt-bottom { animation: tr-crt-close var(--cover) cubic-bezier(0.7, 0, 0.9, 0.5) both; }
+.tx-crt.cover .tx-crt-line { animation: tr-crt-line var(--cover) linear both; }
+.tx-crt.reveal .tx-crt-top, .tx-crt.reveal .tx-crt-bottom { animation: tr-crt-close var(--reveal) cubic-bezier(0.1, 0.5, 0.3, 1) reverse both; }
+.tx-crt.reveal .tx-crt-line { animation: tr-crt-line var(--reveal) linear reverse both; }
 @keyframes tr-crt-close { 0% { transform: scaleY(0); } 52% { transform: scaleY(1); } 100% { transform: scaleY(1); } }
 @keyframes tr-crt-line { 0%, 40% { opacity: 0; transform: scaleX(1); } 52% { opacity: 1; transform: scaleX(1); } 86% { opacity: 1; transform: scaleX(0.006); } 100% { opacity: 0; transform: scaleX(0.002); } }
 /* flash: 白く光る */
-.tr-flash { background: #fff8ea; }
-.tr-flash.cover { animation: tr-show var(--cover) ease-in both; }
-.tr-flash.reveal { animation: tr-hide var(--reveal) ease-out both; }
+.tx-flash { background: #fff8ea; }
+.tx-flash.cover { animation: tr-show var(--cover) ease-in both; }
+.tx-flash.reveal { animation: tr-hide var(--reveal) ease-out both; }
 /* fade: 黒く溶ける */
-.tr-fade { background: #000; }
-.tr-fade.cover { animation: tr-show var(--cover) ease-in both; }
-.tr-fade.reveal { animation: tr-hide var(--reveal) ease-out both; }
+.tx-fade { background: #000; }
+.tx-fade.cover { animation: tr-show var(--cover) ease-in both; }
+.tx-fade.reveal { animation: tr-hide var(--reveal) ease-out both; }
 @keyframes tr-show { from { opacity: 0; } to { opacity: 1; } }
 @keyframes tr-hide { from { opacity: 1; } to { opacity: 0; } }
 /* thread: 赤い糸が集まるあいだに、うしろを暗くして（隠しきったら場面をかえる）、ほどけるときに明るくもどす */
-.tr-thread .tr-dark { position: absolute; inset: 0; background: #000; }
-.tr-thread.cover .tr-dark { animation: tr-thread-dark var(--cover) ease-in both; }
-.tr-thread.reveal .tr-dark { animation: tr-hide calc(var(--reveal) * 0.5) ease-out both; }
+.tx-thread .tx-dark { position: absolute; inset: 0; background: #000; }
+.tx-thread.cover .tx-dark { animation: tr-thread-dark var(--cover) ease-in both; }
+.tx-thread.reveal .tx-dark { animation: tr-hide calc(var(--reveal) * 0.5) ease-out both; }
 @keyframes tr-thread-dark { 0%, 45% { opacity: 0; } 100% { opacity: 1; } }
-.tr-thread canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tx-thread canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* 昔の動画: 回想と同じ色で、札は「▶ 動画」 */
 .ks-memory-badge.video { letter-spacing: 0.3em; text-indent: 0.3em; }
 
