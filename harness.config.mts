@@ -29,7 +29,7 @@ export const CONFIG = {
     /** 名前のないセリフ（【中央】やカギかっこなし）を読む人 */
     narrator: 'ナレーション',
     /** 声だけ作る台本（ゲームの話には入らない。紹介画像やシーン一覧にも出ない）。討論の試作 /debate/ のセリフ（scripts/debate-lines.ts で書き出す） */
-    extraScripts: ['story/debate.txt', 'story/explore.txt', 'story/court-fix.txt'],
+    extraScripts: ['story/debate.txt', 'story/explore.txt', 'story/court-fix.txt', 'story/opening.txt'],
   },
 };
 

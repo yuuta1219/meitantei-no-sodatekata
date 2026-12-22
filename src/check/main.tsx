@@ -11,6 +11,7 @@
 import { memo, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createRoot } from 'react-dom/client';
 import ep1 from '../../story/ep1.txt?raw';
+import opening from '../../story/opening.txt?raw';
 import { hasVoice } from '../../harness.config.mts';
 import { CAST } from '../cast/cast';
 import speakers from '../cast/speakers.json';
@@ -80,7 +81,7 @@ const markD0 = (name: string, pages: CheckPage[]): CheckPage[] =>
             ? { ...pg, label: 'ゲームでは、ここから紙芝居にもどる', note: '練習の討論「やにかわの推理」のあと' }
             : pg,
       );
-const STORY: Section[] = [{ name: 'プロローグ', pages: SC.prologue }, ...SC.chapters.map((c) => ({ name: c.title, pages: markD0(c.title, courtPages(c.title, [...c.before, ...c.after])) }))]
+const STORY: Section[] = [{ name: '開幕', pages: parseScript(opening).prologue }, { name: 'プロローグ', pages: SC.prologue }, ...SC.chapters.map((c) => ({ name: c.title, pages: markD0(c.title, courtPages(c.title, [...c.before, ...c.after])) }))]
   .filter((s) => s.pages.length > 0)
   .map((s) => withRows({ kind: 'story' as const, part: '紙芝居', ...s }));
 

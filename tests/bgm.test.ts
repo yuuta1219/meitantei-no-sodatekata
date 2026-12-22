@@ -2,11 +2,12 @@ import { existsSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { FALLBACK, HAVE, resolveBgm } from '../src/story/bgm';
 import { BGM_PLAN, bgmAt, bgmByPage } from '../src/story/bgmCues';
-import { CAFE, CHAPTER1_AFTER, CHAPTER1_BEFORE, COURT_AFTER_MID, COURT_MIDPOINT, MAD_END, NEW_ENDINGS, PROLOGUE, TRUE_ED_AT, exploreScene } from '../src/story';
+import { CAFE, CHAPTER1_AFTER, CHAPTER1_BEFORE, COURT_AFTER_MID, OPENING, COURT_MIDPOINT, MAD_END, NEW_ENDINGS, PROLOGUE, TRUE_ED_AT, exploreScene } from '../src/story';
 import type { StoryPage } from '../src/story/script';
 
 /** App.tsx で、その名前の BGM_PLAN をわたしている紙芝居 */
 const SCENES: Record<string, StoryPage[]> = {
+  opening: OPENING,
   prologue: PROLOGUE,
   chapter1: CHAPTER1_BEFORE,
   chapter1b: CHAPTER1_AFTER,

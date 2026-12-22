@@ -4,9 +4,12 @@ import night from '../../story/night.txt?raw';
 import endings from '../../story/endings.txt?raw';
 import explore from '../../story/explore.txt?raw';
 import courtFix from '../../story/court-fix.txt?raw';
+import opening from '../../story/opening.txt?raw';
 import { parseScript, type StoryPage } from './script';
 
 const EP1 = parseScript(ep1);
+/** 開幕（ゲームのいちばん最初。20時30分、氷室がミナトを殴る。12/22 本人）。このあとタイトルロゴ → プロローグ。台本は story/opening.txt */
+export const OPENING: StoryPage[] = parseScript(opening).prologue;
 export const PROLOGUE: StoryPage[] = EP1.prologue;
 /** 1章（配信が止まったあと 〜 迷推理 〜「育てなきゃ」）。台本の「## チャプター1」 */
 export const CHAPTER1: StoryPage[] = EP1.chapters[0]?.before ?? [];
@@ -15,7 +18,7 @@ export const CHAPTER1: StoryPage[] = EP1.chapters[0]?.before ?? [];
  * ゲームの1章は、討論の前（ページ1〜43）と、討論のあと（ページ61〜）に分ける。ページの文で場所を見つける
  */
 const pageWith = (text: string) => CHAPTER1.findIndex((p) => p.lines.some((l) => l.text.includes(text)));
-const D0_FROM = pageWith('やにかわが、いちばんいいソファにすわった');
+const D0_FROM = pageWith('いちばんいいソファにすわった');
 const D0_TO = pageWith('リハーサルを手伝うように言われて、そのときにミナトくんを殺した');
 /** 1章のうち、討論で遊ぶページ（CHAPTER1 の番号。from から to の前まで） */
 export const CHAPTER1_DEBATE = { from: D0_FROM, to: D0_TO };

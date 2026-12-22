@@ -6,7 +6,7 @@
  * 画面は src/ui/Records.tsx
  */
 import { useSyncExternalStore } from 'react';
-import { CAFE, CHAPTER1_AFTER, CHAPTER1_BEFORE, COURT_AFTER_MID, COURT_MIDPOINT, MAD_END, NEW_ENDINGS, PROLOGUE, exploreScene } from './index';
+import { CAFE, CHAPTER1_AFTER, CHAPTER1_BEFORE, COURT_AFTER_MID, COURT_MIDPOINT, MAD_END, NEW_ENDINGS, OPENING, PROLOGUE, exploreScene } from './index';
 import { SPOTS, EXPLORE_NAME } from '../game/explore';
 import { D0_ROUNDS } from '../debate/debate0';
 import type { StoryPage } from './script';
@@ -36,6 +36,7 @@ const exploreTitles = (x: 'x1' | 'x2') => [
 
 /** ゲームの流れの順の、場面のまとまり（名前と、ページ） */
 const SECTIONS: { name: string; group: string; pages: StoryPage[] }[] = [
+  { name: 'プロローグ', group: 'main', pages: OPENING },
   { name: 'プロローグ', group: 'main', pages: PROLOGUE },
   { name: '1章', group: 'main', pages: CHAPTER1_BEFORE },
   { name: '1章', group: 'main', pages: D0_CG },

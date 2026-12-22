@@ -19,6 +19,11 @@ const says = (text: string) => (p: StoryPage) => p.lines.some((l) => l.text.incl
 
 /** 場面ごとの曲。名前は App.tsx の画面の名前 */
 export const BGM_PLAN: Record<string, BgmPlan> = {
+  // 開幕: 氷室の曲 → 殴ったところで止める（このあと、タイトルロゴは音だけ。プロローグで島の曲）
+  opening: {
+    start: 'himuro-theme',
+    cues: [{ at: says('声も出さずに、その場に倒れた'), bgm: 'none' }],
+  },
   // プロローグ: 昼の島（桟橋だけ）→ 館の中（昼）→ 夕方のテラス → 夕食 → 夜のリビング → 配信 → 事件
   // 12/21 本人「プロローグずっとトロピカルやん。桟橋から館に入るまでを、これでいい」
   prologue: {
