@@ -26,12 +26,14 @@ export const BGM_PLAN: Record<string, BgmPlan> = {
   },
   // プロローグ: 昼の島（桟橋だけ）→ 館の中（昼）→ 夕方のテラス → 夕食 → 夜のリビング → 配信 → 事件
   // 12/21 本人「プロローグずっとトロピカルやん。桟橋から館に入るまでを、これでいい」
+  // 12/23 本人「金庫開けた後は自由行動」: 金庫まで（prologue）→ 探索「自由行動」（地図は mansion-day、テラスの場面は dusk-terrace。src/game/explore.ts）→ 夕食から（prologue2）
   prologue: {
     start: 'island-day',
+    cues: [{ at: bg('hall'), bgm: 'mansion-day' }],
+  },
+  prologue2: {
+    start: 'dinner',
     cues: [
-      { at: bg('hall'), bgm: 'mansion-day' },
-      { at: bg('terrace'), bgm: 'dusk-terrace' },
-      { at: bg('dining'), bgm: 'dinner' },
       { at: bg('living-night'), bgm: 'night-calm' },
       { at: tone('live'), bgm: 'live-stream' },
       { at: img('ep1/cg-masked'), bgm: 'incident' },
@@ -40,7 +42,9 @@ export const BGM_PLAN: Record<string, BgmPlan> = {
   // 1章: 入ってすぐから search-night（配信が切れたあと → 離れへ走る）→ 地下室 → リビング（だまりこむ）→ やにかわの推理 → 氷室の回想・頭をかかえる
   // 12/21 本人「1章はいってすぐ、BGM はミナトをさがせ！のやつでいい」
   // 1章 ページ44〜60 は、練習の討論「やにかわの推理」（討論の画面で yanikawa-theory を鳴らす。12/22 本編に入れた）。紙芝居は、その前（chapter1）とあと（chapter1b）
-  chapter1: {
+  // 12/23: 離れにミナトがいない（chapter1）→ 探索「ミナトさがし」（地図も search-night）→ 厨房のふたから（chapter1m）
+  chapter1: { start: 'search-night' },
+  chapter1m: {
     start: 'search-night',
     cues: [
       { at: bg('basement'), bgm: 'basement' },

@@ -37,6 +37,10 @@ import { CARDS, DETS, INSIGHTS, LOSE_TIME, NAME, WIN_BASE, WIN_LED, WIN_OWN, typ
 import { D1_END, D1_LOSE, D1_ROUNDS, D1_WRONG } from './debate1';
 import { D0_DECOY, D0_END, D0_RETRY, D0_ROUNDS } from './debate0';
 import { D3_DECOY, D3_END, D3_RETRY, D3_ROUNDS } from './debate3';
+import { D4_END, D4_ROUNDS } from './debate4';
+import { D5_ROUNDS } from './debate5';
+import { DECOY_REPLY } from './decoys';
+import { FINAL_STAGE_OF_ROUND } from './chat';
 
 export const DEADLINE = 120;
 export const MAX_MISS = 3;
@@ -47,7 +51,7 @@ export const HAND = ['E1', 'E6', 'E7', 'E8'];
 export const HELD: Record<Det, string[]> = { kiryu: ['E3'], kamishiro: ['E2', 'E4'], tsukishiro: ['E5'] };
 
 export type Via = 'hand' | 'relay' | 'told';
-export type DebateId = 'd0' | 'd1' | 'd2' | 'd3';
+export type DebateId = 'd0' | 'd1' | 'd2' | 'd3' | 'd4' | 'd5';
 /** 論点で気づく人。やにかわは、練習の討論（d0）だけ（プレイヤーがやにかわになる） */
 export type Noticer = Det | 'yanikawa';
 export type Result = 'win' | 'time' | 'weak';
@@ -313,12 +317,21 @@ export const ROUNDS: Round[] = [
 
 /** 氷室の論点で、まちがったものを渡したとき */
 export const WRONG: Record<string, Line[]> = {
-  E6: [{ who: '霧生', text: '録画の最後……。殴られたところは、何度見ても同じです。いま足りないのは、これではありません' }],
+  // 12/23 本人「ハズレ回答は面白いやり取り考えて」
+  E6: [
+    { who: '霧生', text: '録画の最後……。殴られたところは、何度見ても同じです' },
+    { who: 'やにかわ', text: '何度見ても、黒田くんの殴り方は、へただね', comments: ['へた', '草'] },
+    { who: '霧生', text: '……いま足りないのは、これではありません' },
+  ],
   E7: [
     { who: '霧生', text: '……3年前の動画、ですね。今夜のことでは、ありません' },
     { who: 'やにかわ', text: 'むかし燃やした人は、いまも燃やすんだね', comments: ['たしかに', '#黒田を逮捕しろ'] },
   ],
-  E8: [{ who: '霧生', text: 'ボタンを押すところ……。それは、もっとあとの時間の話です' }],
+  E8: [
+    { who: '霧生', text: 'ボタンを押すところ……。それは、もっとあとの時間の話です' },
+    { who: 'やにかわ', text: '黒田くん、ボタンを押すとき、ちょっと楽しそうだね', comments: ['楽しそう', '草'] },
+    { who: '月城', text: '……言われてみれば' },
+  ],
 };
 /** はずれの赤い言葉を押したとき（順に使う） */
 export const DECOY: Line[][] = [
@@ -371,7 +384,36 @@ export interface Debate {
   bgm?: string;
   /** アンケートの問いと、答えの分け方（ないときは「黒田が犯人だと思う？」。12/23 本人「アンケートも氷室になるかんじ」） */
   poll?: { q: string; opts: { label: string; keys: (keyof Op)[]; cls: string }[] };
+  /** 最後の討論: 論点の番号ごとの、流れるコメントの段（chat.ts の FINAL_POOL の番号。いちばん最後は、全部くずれたあと） */
+  chatStages?: number[];
 }
+/** 最後の討論のアンケート（「氷室が犯人だと思う？」） */
+const HIMURO_POLL: Debate['poll'] = {
+  q: '氷室が犯人だと思う？',
+  opts: [
+    { label: '思う', keys: ['himuro'], cls: 'yes' },
+    { label: 'まだわからない', keys: ['unsure', 'evidence'], cls: 'mid' },
+    { label: '黒田だと思う', keys: ['kuroda', 'fan'], cls: 'sus' },
+  ],
+};
+/** エンディングの討論（雨宮・月城）の、共通のところ */
+const ENDING_DEBATE = {
+  start: 2 * 60 + 10,
+  deadline: 9999,
+  until: '',
+  kicker: '最後の討論',
+  goal: 'わたしの言い訳を、ぜんぶ崩してもらえば、おわり。',
+  hand: [],
+  wrong: {},
+  lose: [],
+  final: true,
+  retry: D3_RETRY,
+  decoy: D3_DECOY,
+  opStart: { kuroda: 14, fan: 10, unsure: 32, evidence: 26, himuro: 18 },
+  opOnClear: { himuro: 18, kuroda: -4, fan: -3, unsure: -6, evidence: -5 },
+  bgm: 'truth-approach',
+  poll: HIMURO_POLL,
+};
 export const DEBATES: Record<DebateId, Debate> = {
   d0: {
     id: 'd0',
@@ -445,14 +487,28 @@ export const DEBATES: Record<DebateId, Debate> = {
     opOnClear: { himuro: 15, kuroda: -4, fan: -3, unsure: -5, evidence: -4 },
     end: D3_END,
     bgm: 'truth-approach',
-    poll: {
-      q: '氷室が犯人だと思う？',
-      opts: [
-        { label: '思う', keys: ['himuro'], cls: 'yes' },
-        { label: 'まだわからない', keys: ['unsure', 'evidence'], cls: 'mid' },
-        { label: '黒田だと思う', keys: ['kuroda', 'fan'], cls: 'sus' },
-      ],
-    },
+    chatStages: FINAL_STAGE_OF_ROUND,
+    poll: HIMURO_POLL,
+  },
+  // 雨宮のエンディング「雨宮の答え」（debate4.ts）。雨宮は、探索で 2階の廊下の記録・全員の靴 を持っていた
+  d4: {
+    ...ENDING_DEBATE,
+    id: 'd4',
+    heading: '雨宮の答え',
+    held: { kiryu: [], kamishiro: ['E2', 'shoes'], tsukishiro: [] },
+    rounds: D4_ROUNDS,
+    end: D4_END,
+    chatStages: [0, 1, 2],
+  },
+  // 月城のエンディング「月城の答え」（debate5.ts）。月城は、探索で 3年前の切り抜き・企画ノート・応募書類 を持っていた
+  d5: {
+    ...ENDING_DEBATE,
+    id: 'd5',
+    heading: '月城の答え',
+    held: { kiryu: [], kamishiro: [], tsukishiro: ['clip', 'note', 'resume'] },
+    rounds: D5_ROUNDS,
+    end: [],
+    chatStages: [6, 6, 6, 7],
   },
 };
 /** まちがいの上限・時間切れがない討論（練習の討論・最後の討論） */
@@ -635,8 +691,9 @@ export function clickRed(s0: GState, redId: string): Step {
   if (isLost(s)) return { s: s0, lines: [] };
   const r = current(s);
   if (!rd.weak) {
+    // その言葉ごとのやりとり（decoys.ts。12/23 本人「ハズレ回答は面白いやり取り」）。無ければ、討論ごとの決まった返事を順に
     const decoy = debateOf(s).decoy ?? DECOY;
-    lines.push(...decoy[s.logs[s.round].misses % decoy.length]);
+    lines.push(...(DECOY_REPLY[rd.id] ?? decoy[s.logs[s.round].misses % decoy.length]));
     miss(s, lines);
   } else if (r.mode === 'self') {
     // 練習の討論: やにかわ（プレイヤー）が、自分の手がかりで気づく

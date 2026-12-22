@@ -24,7 +24,7 @@ import voiceList from '../story/voices.json';
 import '../ui/styles.css';
 import './check.css';
 import { TEXT_SECTIONS, type TextLine, type TextSection } from './parts';
-import { CHAPTER1_DEBATE, TRUE_DEBATE_AT, TRUE_RESUME_AT, courtPages, exploreScene } from '../story';
+import { CHAPTER1_DEBATE, CHAPTER1_SEARCH_BEFORE, ENDING_SPLIT, PROLOGUE_BEFORE, courtPages, exploreScene, type EndingSplit } from '../story';
 import { EXPLORE_NAME, ITEM_NAME, MOVES, SPOTS, type ExploreId } from '../game/explore';
 
 /** このページは /check/ にあるので、public/ はひとつ上（ゲームの /play/ と同じ） */
@@ -72,16 +72,23 @@ const withRows = <T extends { pages: { lines: unknown[] }[] }>(s: T): T & { rows
 const SC = parseScript(ep1);
 // 2章は、直す案（story/court-fix.txt）を当てた、ゲームと同じ文
 // 1章 ページ44〜60 は、ゲームでは紙芝居ではなく、練習の討論「やにかわの推理」で遊ぶ（12/22）。ページの番号は ep1.txt のままにして、しるしだけつける
+/** エンディングの討論（真エンド・雨宮・月城。12/23）: 紙芝居のどこからどこまでを、ゲームでは討論で遊ぶか */
+const ENDING_MARK: Record<string, { split: EndingSplit; name: string }> = {
+  'エンディング 三人の答え': { split: ENDING_SPLIT.true!, name: '三人の答え' },
+  'エンディング 雨宮の答え': { split: ENDING_SPLIT.kamishiro!, name: '雨宮の答え' },
+  'エンディング 月城の答え': { split: ENDING_SPLIT.tsukishiro!, name: '月城の答え' },
+};
 const markD0 = (name: string, pages: CheckPage[]): CheckPage[] =>
-  name === 'エンディング 三人の答え'
-    ? // 真エンドのページ47〜60 は、ゲームでは最後の討論「三人の答え」で遊ぶ（12/23）
-      pages.map((pg, i) =>
-        i === TRUE_DEBATE_AT
-          ? { ...pg, label: 'ゲームでは、ここから討論', note: '紙芝居ではなく、最後の討論「三人の答え」（このすぐあとの帯）で遊ぶ。文は、討論の中でそのまま使う' }
-          : i === TRUE_RESUME_AT
-            ? { ...pg, label: 'ゲームでは、ここで紙芝居にもどる', note: '最後の討論「三人の答え」のあと。このページの「霧生さんは、もう、廊下へ歩きだしていた。」から（その前の2行は、討論の中）' }
-            : pg,
-      )
+  ENDING_MARK[name]
+    ? pages.map((pg, i) => {
+        const { split, name: n } = ENDING_MARK[name];
+        const back = pages[split.resume]?.lines[split.resumeLine]?.text ?? '';
+        return i === split.head
+          ? { ...pg, label: 'ゲームでは、ここから討論', note: `紙芝居ではなく、最後の討論「${n}」（このすぐあとの帯）で遊ぶ` }
+          : i === split.resume
+            ? { ...pg, label: 'ゲームでは、ここで紙芝居にもどる', note: `最後の討論「${n}」のあと。このページの「${back}」から` }
+            : pg;
+      })
     : name !== '1章'
     ? pages
     : pages.map((pg, i) =>
@@ -91,7 +98,13 @@ const markD0 = (name: string, pages: CheckPage[]): CheckPage[] =>
             ? { ...pg, label: 'ゲームでは、ここから紙芝居にもどる', note: '練習の討論「やにかわの推理」のあと' }
             : pg,
       );
-const STORY: Section[] = [{ name: '開幕', pages: parseScript(opening).prologue }, { name: 'プロローグ', pages: SC.prologue }, ...SC.chapters.map((c) => ({ name: c.title, pages: markD0(c.title, courtPages(c.title, [...c.before, ...c.after])) }))]
+// 12/23: 1章（ep1 のプロローグ）は金庫のあとに探索「自由行動」、2章（ep1 の1章）は離れのあとに探索「ミナトさがし」をはさむ。ページの番号は ep1.txt のままにして、しるしだけつける
+const markExplore = (name: string, pages: CheckPage[]): CheckPage[] => {
+  const at = name === 'プロローグ' ? PROLOGUE_BEFORE.length - 1 : name === '1章' ? CHAPTER1_SEARCH_BEFORE.length - 1 : -1;
+  const x = name === 'プロローグ' ? '自由行動' : 'ミナトさがし';
+  return pages.map((pg, i) => (i === at ? { ...pg, label: pg.label ?? `ゲームでは、このあと探索「${x}」`, note: pg.note ?? `このページのあと、探索「${x}」（すぐあとの帯）。そのあと、次のページから紙芝居にもどる` } : pg));
+};
+const STORY: Section[] = [{ name: '開幕', pages: parseScript(opening).prologue }, { name: 'プロローグ', pages: markExplore('プロローグ', SC.prologue) }, ...SC.chapters.map((c) => ({ name: c.title, pages: markExplore(c.title, markD0(c.title, courtPages(c.title, [...c.before, ...c.after]))) }))]
   .filter((s) => s.pages.length > 0)
   .map((s) => withRows({ kind: 'story' as const, part: '紙芝居', ...s }));
 
@@ -106,11 +119,26 @@ function exploreSection(x: ExploreId, after: string): StorySection {
   const spots = SPOTS.filter((sp) => sp.x === x);
   for (const sp of spots) {
     const t = `${name} ${sp.place}`;
-    add(t, sp.place, sp.with ? `${DNAME[sp.with]}がついてくる。当たりなら、${DNAME[sp.with]}が「${ITEM_NAME[sp.item]}」を持つ` : `ひとりで行く。選択肢なしで「${ITEM_NAME[sp.item]}」がわたしの手もとに入る`, sp.ok);
-    if (!sp.with) continue;
+    // 自由行動・ミナトさがし（12/23）: 話すだけの場所・まだ行けない場所・当てると探索がおわる場所
+    if (sp.sealed) continue;
+    const who = (sp.people ?? []).map((p) => PNAME[p] ?? p).join('・');
+    const open = sp.opens ? `。話すと、${sp.opens.map((id) => SPOTS.find((p) => p.id === id)?.place).join('と')}が地図に出る` : '';
+    add(
+      t,
+      sp.place,
+      sp.talk
+        ? `${who}がいる。話すだけ（選択肢なし）${open}`
+        : sp.ends
+          ? `${who}が集まる。当たりで、そのまま紙芝居（1章 ページ30）へ`
+          : sp.with
+            ? `${DNAME[sp.with]}がついてくる。当たりなら、${DNAME[sp.with]}が「${ITEM_NAME[sp.item]}」を持つ`
+            : `ひとりで行く。選択肢なしで「${ITEM_NAME[sp.item]}」がわたしの手もとに入る`,
+      sp.ok,
+    );
+    if (!sp.with && !sp.ends) continue;
     const choices = exploreScene(t).at(-1)?.choices ?? [];
     const wrong = [0, 1, 2].filter((i) => i !== sp.ok);
-    add(`${t} 気づいた`, `${sp.place}　当たり`, `「${choices[sp.ok!]}」を選んだとき`);
+    if (!sp.ends) add(`${t} 気づいた`, `${sp.place}　当たり`, `「${choices[sp.ok!]}」を選んだとき`);
     add(`${t} だめ1`, `${sp.place}　はずれ`, `「${choices[wrong[0]]}」を選んだとき（手に入らない。回数が残れば、もう一度行ける）`);
     add(`${t} だめ2`, `${sp.place}　はずれ`, `「${choices[wrong[1]]}」を選んだとき（手に入らない。回数が残れば、もう一度行ける）`);
   }
@@ -120,12 +148,18 @@ function exploreSection(x: ExploreId, after: string): StorySection {
     name,
     pages,
     after,
-    about: `地図で場所を選ぶと、探偵がついてくる。紙芝居のあと、画面のまん中に、わたしが言うヒントの3択が出る。相手が自分で気づけるヒントなら、その探偵が手がかりを持つ（次の討論で、その人が気づける）。動ける回数は${MOVES[x]}回。場所: ${spots.map((sp) => sp.place).join('・')}`,
+    about:
+      x === 'free'
+        ? `1章で、金庫にスマホを入れたあと、夕食（18時）までの自由な時間（12/23 本人「金庫開けた後は自由行動」）。地図で場所を選ぶと、そこにいる人と話す。選択肢なし・回数の制限なし。全員と話したら、夕食へ（ep1 プロローグの夕食のページから）。地下は出さない。場所: ${spots.map((sp) => sp.place).join('・')}`
+        : x === 'search'
+          ? `2章で、離れにミナトさんがいなかったあと（12/23 本人「そこも探索パートにして」）。回数の制限なし。玄関ホールのやにかわと話すと、厨房と地下が地図に出る。厨房で、入り口の3択（はずれても選びなおせる）。当たりで、そのまま紙芝居（1章 ページ30「厨房のすみの床に、四角いふたがあった」）。場所: ${spots.filter((sp) => !sp.sealed).map((sp) => sp.place).join('・')}`
+          : `地図で場所を選ぶと、探偵がついてくる。紙芝居のあと、画面のまん中に、わたしが言うヒントの3択が出る。相手が自分で気づけるヒントなら、その探偵が手がかりを持つ（次の討論で、その人が気づける）。動ける回数は${MOVES[x]}回。場所: ${spots.map((sp) => sp.place).join('・')}`,
   });
 }
+const PNAME: Record<string, string> = { ...DNAME, yanikawa: 'やにかわ', kuroda: '黒田' };
 
 /** ゲームの流れの順: 紙芝居の章のすぐあとに、その章を after にした探索・討論を入れる */
-const EXTRA: Section[] = [exploreSection('x1', '2章 カフェ'), ...TEXT_SECTIONS.filter((t) => t.after === '2章 カフェ').map(withRows), exploreSection('x2', '2章 ケーキの箱'), ...TEXT_SECTIONS.filter((t) => t.after !== '2章 カフェ').map(withRows)];
+const EXTRA: Section[] = [exploreSection('free', 'プロローグ'), exploreSection('search', '1章'), exploreSection('x1', '2章 カフェ'), ...TEXT_SECTIONS.filter((t) => t.after === '2章 カフェ').map(withRows), exploreSection('x2', '2章 ケーキの箱'), ...TEXT_SECTIONS.filter((t) => t.after !== '2章 カフェ').map(withRows)];
 const SECTIONS: Section[] = STORY.flatMap((st) => [st, ...EXTRA.filter((x) => x.after === st.name)]);
 
 /** その行の声のファイル名。声をつけない行（コメント・効果音）は null。決め方は scripts/voice.mts と同じ */

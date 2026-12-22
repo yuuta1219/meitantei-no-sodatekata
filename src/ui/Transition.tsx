@@ -7,6 +7,7 @@
 import type { CSSProperties } from 'react';
 import { ThreadWeave } from './ThreadWeave';
 import { COVER_MS, REVEAL_MS, type TransKind } from '../story/transitions';
+import { speedNow } from './settings';
 
 export interface TransState {
   kind: TransKind;
@@ -19,8 +20,9 @@ export const reducedMotion = (): boolean => typeof window !== 'undefined' && !!w
 /** 開発用: window.__txSlow = 8 で、演出を8倍ゆっくりにする（スクショで1コマずつ見るため）。本番では効かない */
 const slow = (): number => (import.meta.env.DEV && typeof window !== 'undefined' ? Number((window as unknown as { __txSlow?: number }).__txSlow) || 1 : 1);
 const kindOf = (k: TransKind): TransKind => (reducedMotion() && k !== 'cut' ? 'fade' : k);
-export const coverMs = (k: TransKind): number => COVER_MS[kindOf(k)] * slow();
-export const revealMs = (k: TransKind): number => REVEAL_MS[kindOf(k)] * slow();
+// 速さ（設定の speed。12/23 本人「1.2倍〜4倍速」）で割る。演出の絵（CSS の --cover・--reveal、赤い糸の canvas）も、この時間で動く
+export const coverMs = (k: TransKind): number => (COVER_MS[kindOf(k)] * slow()) / speedNow();
+export const revealMs = (k: TransKind): number => (REVEAL_MS[kindOf(k)] * slow()) / speedNow();
 
 export function TransitionLayer({ t }: { t: TransState | null }) {
   if (!t || t.kind === 'cut') return null;

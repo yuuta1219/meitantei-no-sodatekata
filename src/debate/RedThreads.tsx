@@ -9,6 +9,7 @@
  * すべて「その場面が始まってからの秒」と、種つきの乱数で決まる（何度描いても同じ形）。
  */
 import { useEffect, useRef } from 'react';
+import { speedNow } from '../ui/settings';
 
 export type ThreadMode = 'off' | 'bind' | 'hold' | 'unbind';
 
@@ -174,7 +175,8 @@ export default function RedThreads({ mode, cue, target }: { mode: ThreadMode; cu
         plan = makePlan(k * 7919 + 13, W, H, tgt);
         planKey = key;
       }
-      const T = (performance.now() - t0) / 1000;
+      // 速さ（設定の speed。12/23 本人「1.2倍〜4倍速」）をかける。討論の待ち（Debate.tsx の lineMs の bind・unbind）も同じだけ短くなる
+      const T = ((performance.now() - t0) / 1000) * speedNow();
       const s = H / 1080;
       const { shots, loops, cx, cy } = plan;
       // 画面を暗くするのは、main.tsx の .dg-dim（残したセリフより下に置くため。ここで暗くすると、セリフまで暗くなる）

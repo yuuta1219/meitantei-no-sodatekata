@@ -27,6 +27,20 @@ const D0_TO = pageWith('リハーサルを手伝うように言われて、そ�
 export const CHAPTER1_DEBATE = { from: D0_FROM, to: D0_TO };
 export const CHAPTER1_BEFORE: StoryPage[] = CHAPTER1.slice(0, D0_FROM);
 export const CHAPTER1_AFTER: StoryPage[] = CHAPTER1.slice(D0_TO);
+/**
+ * 12/23 本人「ミナトのいるはずの離れ開けても、いないやんけーってなる。そこも探索パートにして」: 1章（画面の2章）の討論の前を、さらに2つに分ける。
+ * 霧生「では、手分けして、もう一度、館の中を見ましょう」のページまで（CHAPTER1_SEARCH_BEFORE）→ 探索「ミナトさがし」→ 厨房のふたのページから（CHAPTER1_SEARCH_AFTER）→ 練習の討論
+ */
+const SEARCH_AT = pageWith('厨房のすみの床に、四角いふたがあった');
+export const CHAPTER1_SEARCH_BEFORE: StoryPage[] = CHAPTER1_BEFORE.slice(0, SEARCH_AT);
+export const CHAPTER1_SEARCH_AFTER: StoryPage[] = CHAPTER1_BEFORE.slice(SEARCH_AT);
+/**
+ * 12/23 本人「金庫開けた後は自由行動」: プロローグ（画面の1章）を、ミナト「…夕食の18時まで、みんな自由にしてて！」のページまで（PROLOGUE_BEFORE）→
+ * 探索「自由行動」→ 夕食から（PROLOGUE_AFTER）に分ける
+ */
+const FREE_AT = PROLOGUE.findIndex((p) => p.lines.some((l) => l.text.includes('みんな自由にしてて')));
+export const PROLOGUE_BEFORE: StoryPage[] = PROLOGUE.slice(0, FREE_AT + 1);
+export const PROLOGUE_AFTER: StoryPage[] = PROLOGUE.slice(FREE_AT + 1);
 /** 2章は、midplot の話ごとにチャプターが分かれている（「## チャプター2「2章 カフェ」」など）。名前でさがす */
 const chapter2 = (name: string): StoryPage[] => EP1.chapters.find((c) => c.title === `2章 ${name}`)?.before ?? [];
 /** 2章の頭の回想（カフェ）。このあと、リビングの画面（育てるパート）になる */
@@ -35,6 +49,11 @@ export const CAFE: StoryPage[] = chapter2('カフェ');
 export const MIDPOINT: StoryPage[] = [...chapter2('ボタン'), ...chapter2('選択')];
 /** 「自供する」をえらんだあと（狂人END） */
 export const MAD_END: StoryPage[] = chapter2('自供する');
+/**
+ * 3章 ボタンの最後の選択肢で、狂人END に行くほう（12/23 本人「わかりづらいから」で「自供する／なにもしない」から変えた。
+ * 「もう、自分で言ってしまう」＝狂人END、「探偵を信じて解いてもらう」＝つづき）。ep1.txt の見出し「2章 自供する」は、そのまま
+ */
+export const MAD_CHOICE = 'もう、自分で言ってしまう';
 /** 「なにもしない」をえらんだあと（確定 → 回想2。このあと、後半戦） */
 export const AFTER_MID: StoryPage[] = [...chapter2('確定'), ...chapter2('ケーキの箱')];
 /**
@@ -76,6 +95,28 @@ const RESUME_AFTER = '見ただけです。さわった人は、いません';
 export const TRUE_DEBATE_AT = pageHas(NEW_ENDINGS.true, '……3人も、いるのかな。探偵が') + 1;
 export const TRUE_RESUME_AT = pageHas(NEW_ENDINGS.true, RESUME_AFTER);
 export const TRUE_RESUME_LINE = (NEW_ENDINGS.true[TRUE_RESUME_AT]?.lines.findIndex((l) => l.text === RESUME_AFTER) ?? -1) + 1;
+
+/**
+ * エンディングの討論の分け目（12/23 本人「ほかの ED もつくっておk。雨宮・月城だけかな」。霧生の答えは、だれも名指ししないので討論なし）。
+ * head = 紙芝居のこのページまで（このページは出す）→ 討論 → resume ページの resumeLine 行目から紙芝居
+ */
+export interface EndingSplit {
+  debate: 'd3' | 'd4' | 'd5';
+  head: number;
+  resume: number;
+  resumeLine: number;
+}
+const splitOf = (pages: StoryPage[], debate: EndingSplit['debate'], lastHeadLine: string, resumeFrom: string): EndingSplit => {
+  const resume = pageHas(pages, resumeFrom);
+  return { debate, head: pageHas(pages, lastHeadLine) + 1, resume, resumeLine: Math.max(0, pages[resume]?.lines.findIndex((l) => l.text === resumeFrom) ?? 0) };
+};
+export const ENDING_SPLIT: Partial<Record<keyof typeof NEW_ENDINGS, EndingSplit>> = {
+  true: { debate: 'd3', head: TRUE_DEBATE_AT, resume: TRUE_RESUME_AT, resumeLine: TRUE_RESUME_LINE },
+  // 雨宮: 「どうぞ。もう解決してるけどね」まで → 討論（ポケットの合鍵まで）→ やにかわ「……スタッフだったんだね」から
+  kamishiro: splitOf(NEW_ENDINGS.kamishiro, 'd4', 'どうぞ。もう解決してるけどね', '……スタッフだったんだね。ぼくも、あやしいと思ってたよ'),
+  // 月城: 「理由の話です」まで → 討論（「妹さん、ですか」「はい」まで）→ 氷室「金庫に、3年前の映像があります」から
+  tsukishiro: splitOf(NEW_ENDINGS.tsukishiro, 'd5', '理由の話です', '金庫に、3年前の映像があります。編集される前の'),
+};
 /**
  * 真エンドの ED（12/21 本人「ページ32と33の間で、この ED 流せるといいね」）: 真エンドの紙芝居の、船の一枚絵のページ（32ページ目）のあと、
  * 最後の「TRUE END」（33ページ目）の前で、ED の動画を流す（src/ui/EdMovie.tsx）。この数は、ED より前のページの数

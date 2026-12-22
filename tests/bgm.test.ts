@@ -2,15 +2,19 @@ import { existsSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { FALLBACK, HAVE, resolveBgm } from '../src/story/bgm';
 import { BGM_PLAN, bgmAt, bgmByPage } from '../src/story/bgmCues';
-import { CAFE, CHAPTER1_AFTER, CHAPTER1_BEFORE, COURT_AFTER_MID, NOTHING_END, OPENING, COURT_MIDPOINT, MAD_END, NEW_ENDINGS, PROLOGUE, TRUE_ED_AT, TRUE_RESUME_AT, exploreScene } from '../src/story';
+import { CAFE, CHAPTER1_AFTER, CHAPTER1_SEARCH_AFTER, CHAPTER1_SEARCH_BEFORE, COURT_AFTER_MID, PROLOGUE_AFTER, PROLOGUE_BEFORE, NOTHING_END, OPENING, COURT_MIDPOINT, MAD_END, NEW_ENDINGS, TRUE_ED_AT, TRUE_RESUME_AT, exploreScene } from '../src/story';
 import type { StoryPage } from '../src/story/script';
+import { SPOTS } from '../src/game/explore';
 
 /** App.tsx で、その名前の BGM_PLAN をわたしている紙芝居 */
 const SCENES: Record<string, StoryPage[]> = {
   opening: OPENING,
   nothing: NOTHING_END,
-  prologue: PROLOGUE,
-  chapter1: CHAPTER1_BEFORE,
+  // 1章: 金庫まで（prologue）→ 探索「自由行動」→ 夕食から（prologue2）。2章: 離れまで（chapter1）→ 探索「ミナトさがし」→ 厨房のふたから（chapter1m）
+  prologue: PROLOGUE_BEFORE,
+  prologue2: PROLOGUE_AFTER,
+  chapter1: CHAPTER1_SEARCH_BEFORE,
+  chapter1m: CHAPTER1_SEARCH_AFTER,
   chapter1b: CHAPTER1_AFTER,
   cafe: CAFE,
   x1in: exploreScene('探索1 入り'),
@@ -57,17 +61,22 @@ describe('BGM', () => {
     }
   });
 
-  it('プロローグ: 昼の島（桟橋）→ 館の中 → テラス → 夕食 → 夜 → 配信 → 事件 の順', () => {
-    const by = bgmByPage(BGM_PLAN.prologue, PROLOGUE);
+  it('1章（ep1 のプロローグ）: 昼の島（桟橋）→ 館の中 →（自由行動。テラスは夕方の曲）→ 夕食 → 夜 → 配信 → 事件 の順', () => {
+    const by = bgmByPage(BGM_PLAN.prologue, PROLOGUE_BEFORE);
     const at = (t: string) => by.indexOf(t);
     expect(at('island-day')).toBe(0);
     // 島の曲は桟橋だけ。館に入ったら変える
-    expect(PROLOGUE[at('mansion-day')].bg).toBe('bg/hall');
-    expect(PROLOGUE.slice(0, at('mansion-day')).every((p) => !p.bg || p.bg.startsWith('bg/pier'))).toBe(true);
-    expect(PROLOGUE[at('dusk-terrace')].bg).toBe('bg/terrace');
-    expect(PROLOGUE[at('incident')].img).toBe('ep1/cg-masked');
+    expect(PROLOGUE_BEFORE[at('mansion-day')].bg).toBe('bg/hall');
+    expect(PROLOGUE_BEFORE.slice(0, at('mansion-day')).every((p) => !p.bg || p.bg.startsWith('bg/pier'))).toBe(true);
+    // 自由行動のテラスは、その場面のあいだだけ夕方のテラスの曲（src/game/explore.ts）
+    expect(SPOTS.find((p) => p.id === 'free-terrace')?.bgm).toBe('dusk-terrace');
+    expect(exploreScene('自由行動 テラス')[0].bg).toBe('bg/terrace');
+    const by2 = bgmByPage(BGM_PLAN.prologue2, PROLOGUE_AFTER);
+    expect(PROLOGUE_AFTER[0].bg).toBe('bg/dining');
+    expect(by2[0]).toBe('dinner');
+    expect(PROLOGUE_AFTER[by2.indexOf('incident')].img).toBe('ep1/cg-masked');
     // 事件のあとのページ（まだ配信の色）でも、配信の曲にもどらない
-    expect(bgmAt(BGM_PLAN.prologue, PROLOGUE, PROLOGUE.length - 1)).toBe('incident');
+    expect(bgmAt(BGM_PLAN.prologue2, PROLOGUE_AFTER, PROLOGUE_AFTER.length - 1)).toBe('incident');
   });
 
   it('真エンド: 氷室が笑いだすページから笑いの曲、ミナトの脈をとるページから answer にもどる', () => {

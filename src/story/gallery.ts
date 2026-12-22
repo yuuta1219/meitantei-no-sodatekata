@@ -6,8 +6,8 @@
  * 画面は src/ui/Records.tsx
  */
 import { useSyncExternalStore } from 'react';
-import { CAFE, CHAPTER1_AFTER, CHAPTER1_BEFORE, COURT_AFTER_MID, COURT_MIDPOINT, MAD_END, NEW_ENDINGS, NOTHING_END, OPENING, PROLOGUE, exploreScene } from './index';
-import { SPOTS, EXPLORE_NAME } from '../game/explore';
+import { CAFE, CHAPTER1_AFTER, CHAPTER1_SEARCH_AFTER, CHAPTER1_SEARCH_BEFORE, COURT_AFTER_MID, COURT_MIDPOINT, MAD_END, NEW_ENDINGS, NOTHING_END, OPENING, PROLOGUE_AFTER, PROLOGUE_BEFORE, exploreScene } from './index';
+import { SPOTS, EXPLORE_NAME, type ExploreId } from '../game/explore';
 import { D0_ROUNDS } from '../debate/debate0';
 import type { StoryPage } from './script';
 
@@ -29,7 +29,7 @@ export interface CgEntry {
   lines: { who?: string; text: string }[];
 }
 
-const exploreTitles = (x: 'x1' | 'x2') => [
+const exploreTitles = (x: ExploreId) => [
   `${EXPLORE_NAME[x]} 入り`,
   ...SPOTS.filter((s) => s.x === x).flatMap((s) => ['', ' 気づいた', ' だめ1', ' だめ2'].map((t) => `${EXPLORE_NAME[x]} ${s.place}${t}`)),
 ];
@@ -37,8 +37,13 @@ const exploreTitles = (x: 'x1' | 'x2') => [
 /** ゲームの流れの順の、場面のまとまり（名前と、ページ） */
 const SECTIONS: { name: string; group: string; pages: StoryPage[] }[] = [
   { name: 'プロローグ', group: 'main', pages: OPENING },
-  { name: '1章', group: 'main', pages: PROLOGUE },
-  { name: '2章', group: 'main', pages: CHAPTER1_BEFORE },
+  // 1章: 金庫まで → 自由行動（テラス・中庭の一枚絵）→ 夕食から。2章: 離れ → ミナトさがし → 厨房のふたから（12/23）
+  { name: '1章', group: 'main', pages: PROLOGUE_BEFORE },
+  ...exploreTitles('free').map((t) => ({ name: '1章', group: 'main', pages: exploreScene(t) })),
+  { name: '1章', group: 'main', pages: PROLOGUE_AFTER },
+  { name: '2章', group: 'main', pages: CHAPTER1_SEARCH_BEFORE },
+  ...exploreTitles('search').map((t) => ({ name: '2章', group: 'main', pages: exploreScene(t) })),
+  { name: '2章', group: 'main', pages: CHAPTER1_SEARCH_AFTER },
   { name: '2章', group: 'main', pages: D0_CG },
   { name: '2章', group: 'main', pages: CHAPTER1_AFTER },
   { name: '3章 カフェ', group: 'main', pages: CAFE },

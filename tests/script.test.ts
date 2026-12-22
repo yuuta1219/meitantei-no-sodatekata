@@ -43,9 +43,9 @@ describe('選択肢（【選択】の行）', () => {
     expect(pg.lines.map((l) => l.text)).toEqual(['地の文']);
     expect(pg.choices).toEqual(['自供する', 'なにもしない']);
   });
-  it('2章の「選択」の最後のページに、自供する／なにもしない がある', () => {
+  it('2章の「選択」の最後のページに、もう、自分で言ってしまう／探偵を信じて解いてもらう がある（12/23 本人が文を変えた。前は 自供する／なにもしない）', () => {
     const ch = sc.chapters.find((c) => c.title === '2章 選択')!;
-    expect(ch.before[ch.before.length - 1].choices).toEqual(['自供する', 'なにもしない']);
+    expect(ch.before[ch.before.length - 1].choices).toEqual(['もう、自分で言ってしまう', '探偵を信じて解いてもらう']);
     for (const p of allPages(sc)) for (const l of p.lines) expect(l.text.startsWith('【選択】')).toBe(false);
   });
 });

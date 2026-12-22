@@ -11,6 +11,7 @@
  */
 import { soundIsOn } from './script';
 import { subscribeSettings, volOf } from '../ui/settings';
+import { markHeard } from './bgmRoom';
 
 /** BGM の音量（声は 1、効果音は SFX_VOLUME）。うるさいと言われたら、ここだけ下げる（曲ごとにいじらない）。遊ぶ人の設定（src/ui/settings.ts）は、これにかける */
 export const BGM_VOLUME = 0.2;
@@ -156,6 +157,8 @@ function watch() {
 export function playBgm(name: string, base = '../'): void {
   const real = resolveBgm(name);
   if (!real) return;
+  // 記録の「BGM」で、聞いた曲として開く（src/story/bgmRoom.ts。12/23）
+  markHeard(real);
   const st = g();
   const cur = st.__bgm;
   if (cur && cur.name === real) {

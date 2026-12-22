@@ -5,10 +5,12 @@
  * - 終わったら、次へ。マウスを動かすと「スキップ」が出る（Esc でもとばせる）
  * - ブラウザが音つきの自動再生を止めたときは、「再生」のボタンを出す
  * - 動画が読めないときは、とばして次へ（止まったままにしない）
+ * - 一度流れたら、タイトルの「記録」の「BGM」から、エンドロールとして何度でも見られる（Records.tsx。終わると記録にもどる）
  */
 import { useEffect, useRef, useState } from 'react';
 import { stopBgm } from '../story/bgm';
 import { stopAllSfx } from '../story/script';
+import { markEdSeen } from '../story/bgmRoom';
 import { useSettings, volOf } from '../ui/settings';
 
 const SRC = '../ed/meitantei-ed.mp4';
@@ -33,6 +35,7 @@ export function EdMovie({ onDone }: { onDone: () => void }) {
   };
 
   useEffect(() => {
+    markEdSeen(); // 記録の「エンドロール」を開く（src/story/bgmRoom.ts。12/23）
     stopBgm(); // ED の動画には歌が入っているので、紙芝居の曲は止める
     stopAllSfx(); // 直前のページの効果音（船のエンジン）も止める
     ref.current?.play().catch(() => setBlocked(true));

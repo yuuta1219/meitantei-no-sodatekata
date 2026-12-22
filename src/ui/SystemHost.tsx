@@ -8,7 +8,8 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { Panel, LogLine } from './Frame';
-import { TEXT_NAME, openPanel, setSettings, useSettings, usePanel, type PanelName, type TextSpeed } from './settings';
+import { SPEEDS, TEXT_NAME, openPanel, setSettings, speedLabel, speedNow, useSettings, usePanel, type PanelName, type TextSpeed } from './settings';
+import { SpeedButton } from './SpeedButton';
 import { SLOTS, currentWhere, useSlots, writeSlot, type SaveBase, type SaveData } from '../game/saves';
 import { lastChapter, useLog } from '../story/history';
 import { ITEM_NAME, SPOTS, type ExploreState, type Holder } from '../game/explore';
@@ -44,6 +45,8 @@ export function SystemBar({ save }: { save: boolean }) {
   );
   return (
     <nav className="sys-bar" aria-label="メニュー" onClick={(e) => e.stopPropagation()}>
+      {/* 速さ（討論・探索の地図など。12/23 本人） */}
+      <SpeedButton className="sys-btn sys-speed" />
       {save && b('memo', 'メモ')}
       {save && b('save', 'セーブ')}
       {b('load', 'ロード')}
@@ -84,6 +87,7 @@ function Slider({ label, value, onChange }: { label: string; value: number; onCh
 
 function SettingsPanel({ onClose }: { onClose: () => void }) {
   const s = useSettings();
+  void s.speed;
   return (
     <Panel title="設定" sub="音と文字" onClose={onClose}>
       <div className="sys-body">
@@ -105,12 +109,22 @@ function SettingsPanel({ onClose }: { onClose: () => void }) {
             ))}
           </span>
         </div>
+        <div className="sys-row">
+          <span className="sys-label">速さ</span>
+          <span className="sys-seg">
+            {SPEEDS.map((k) => (
+              <button type="button" key={k} className={speedNow() === k ? 'on' : ''} data-sfx="toggle" onClick={() => setSettings({ speed: k })}>
+                {speedLabel(k)}
+              </button>
+            ))}
+          </span>
+        </div>
         <label className="sys-row">
           <span className="sys-label">オートの間</span>
           <input type="range" min={0.3} max={4} step={0.1} value={s.autoWait} onChange={(e) => setSettings({ autoWait: Number(e.target.value) })} />
           <span className="sys-val">{s.autoWait.toFixed(1)}秒</span>
         </label>
-        <p className="sys-note">オートは、紙芝居の下の「オート」で入れる・切る（声が終わって、この秒数たったら次へ）。</p>
+        <p className="sys-note">オートは、紙芝居の下の「オート」で入れる・切る（声が終わって、この秒数たったら次へ）。速さは、紙芝居・討論・探索の、声・文字・待ち・場面の切りかえにかかる（BGM と効果音はそのまま）。</p>
       </div>
     </Panel>
   );

@@ -20,7 +20,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Kamishibai } from '../story/Kamishibai';
-import { AFTER_MID, CAFE, CHAPTER1, CHAPTER1_AFTER, CHAPTER1_BEFORE, COURT_AFTER_MID, NOTHING_END, OPENING, COURT_MIDPOINT, ENDINGS, HOWTO, MAD_END, MIDPOINT, NEW_ENDINGS, NIGHT, PROLOGUE, TRUE_DEBATE_AT, TRUE_ED_AT, TRUE_RESUME_AT, TRUE_RESUME_LINE, exploreScene } from '../story';
+import { AFTER_MID, CAFE, CHAPTER1, CHAPTER1_AFTER, CHAPTER1_SEARCH_AFTER, CHAPTER1_SEARCH_BEFORE, COURT_AFTER_MID, PROLOGUE_AFTER, PROLOGUE_BEFORE, NOTHING_END, OPENING, COURT_MIDPOINT, ENDINGS, HOWTO, MAD_END, MIDPOINT, ENDING_SPLIT, MAD_CHOICE, NEW_ENDINGS, NIGHT, PROLOGUE, TRUE_ED_AT, exploreScene } from '../story';
 import { Debate } from '../debate/Debate';
 import { DEBATES, toldDets, type GState } from '../debate/rounds';
 import type { Det } from '../debate/data';
@@ -36,13 +36,14 @@ import { TitleScreen } from './TitleScreen';
 import { EdMovie } from './EdMovie';
 import { NothingConfirm, SecretNotice } from './NothingConfirm';
 import { unlockAllCg } from '../story/gallery';
+import { unlockAllBgm } from '../story/bgmRoom';
 import { SystemBar, SystemHost } from './SystemHost';
 import { clearLog } from '../story/history';
 import type { SaveBase, SaveData } from '../game/saves';
 import { playBgm } from '../story/bgm';
 
 
-type Screen = 'title' | 'opening' | 'nothing' | 'prologue' | 'chapter1' | 'd0' | 'chapter1b' | 'titledrop' | 'cafe' | 'x1in' | 'x1' | 'd1' | 'x2in' | 'x2' | 'd2' | 'truth' | 'hub' | 'midpoint' | 'madend' | 'aftermid' | 'ending2' | 'd3' | 'ending2b' | 'ed' | 'trueend' | 'howto' | 'night' | 'turn' | 'ending';
+type Screen = 'title' | 'opening' | 'nothing' | 'prologue' | 'free' | 'prologue2' | 'chapter1' | 'search' | 'chapter1m' | 'd0' | 'chapter1b' | 'titledrop' | 'cafe' | 'x1in' | 'x1' | 'd1' | 'x2in' | 'x2' | 'd2' | 'truth' | 'hub' | 'midpoint' | 'madend' | 'aftermid' | 'ending2' | 'd3' | 'ending2b' | 'ed' | 'trueend' | 'howto' | 'night' | 'turn' | 'ending';
 const DET_NAME: Record<Det, string> = { kiryu: '霧生', kamishiro: '雨宮', tsukishiro: '月城' };
 /** リビングの画面の「ログ」に出す、これまでに読んだ話 */
 const HUB_LOG = [
@@ -146,6 +147,7 @@ if (new URLSearchParams(location.search).get('go') === 'all') {
   // 1回クリアしたことにもする（タイトルに「探索1から」が出る）
   saveProgress({ loops: Math.max(1, p.loops), endings: [...new Set([...p.endings, ...ALL_SEEN])] });
   unlockAllCg();
+  unlockAllBgm();
 }
 /** 真エンドから始める（?go=ed は ED の少し前から、?go=true は頭から） */
 const GO_TRUE = DEV_GO === 'ed' || DEV_GO === 'true';
@@ -190,6 +192,7 @@ export function App() {
     setProgress(p);
     saveProgress(p);
     unlockAllCg();
+    unlockAllBgm();
     setScreen('nothing');
   };
 
@@ -358,9 +361,14 @@ export function App() {
         }}
       />
     );
-  if (screen === 'prologue') return <Kamishibai key={`prologue-${nonce}`} bgm="prologue" chapter="1章" start={at('prologue')} pages={PROLOGUE} onDone={() => setScreen(CHAPTER1.length ? 'chapter1' : CAFE.length ? 'cafe' : 'x1in')} />;
-  // 1章は、やにかわの推理（ページ44〜60）を練習の討論「やにかわの推理」で遊ぶ（12/22 本人「本編に入れて」）。討論の前 → 討論 → 討論のあと（ページ61〜）
-  if (screen === 'chapter1') return <Kamishibai key={`chapter1-${nonce}`} bgm="chapter1" chapter="2章" start={at('chapter1')} pages={CHAPTER1_BEFORE} onDone={() => setScreen('d0')} />;
+  // 1章（ep1.txt のプロローグ）: 金庫にスマホを入れるまで → 探索「自由行動」（12/23 本人「金庫開けた後は自由行動」）→ 夕食から（配信・事件まで）
+  if (screen === 'prologue') return <Kamishibai key={`prologue-${nonce}`} bgm="prologue" chapter="1章" start={at('prologue')} pages={PROLOGUE_BEFORE} onDone={() => setScreen('free')} />;
+  if (screen === 'free') return <Explore key={`free-${nonce}`} x="free" initial={startAt?.screen === 'free' ? startAt.explore : undefined} onEnd={() => setScreen('prologue2')} />;
+  if (screen === 'prologue2') return <Kamishibai key={`prologue2-${nonce}`} bgm="prologue2" chapter="1章" start={at('prologue2')} pages={PROLOGUE_AFTER} onDone={() => setScreen(CHAPTER1.length ? 'chapter1' : CAFE.length ? 'cafe' : 'x1in')} />;
+  // 2章（ep1.txt の1章）: 離れにミナトがいない → 探索「ミナトさがし」（12/23 本人）→ 厨房のふたから → やにかわの推理（ページ44〜60）を練習の討論「やにかわの推理」で遊ぶ（12/22 本人「本編に入れて」）→ 討論のあと（ページ61〜）
+  if (screen === 'chapter1') return <Kamishibai key={`chapter1-${nonce}`} bgm="chapter1" chapter="2章" start={at('chapter1')} pages={CHAPTER1_SEARCH_BEFORE} onDone={() => setScreen('search')} />;
+  if (screen === 'search') return <Explore key={`search-${nonce}`} x="search" initial={startAt?.screen === 'search' ? startAt.explore : undefined} onEnd={() => setScreen('chapter1m')} />;
+  if (screen === 'chapter1m') return <Kamishibai key={`chapter1m-${nonce}`} bgm="chapter1m" chapter="2章" start={at('chapter1m')} pages={CHAPTER1_SEARCH_AFTER} onDone={() => setScreen('d0')} />;
   if (screen === 'd0') return <Debate key={`d0-${nonce}`} debate="d0" onEnd={() => setScreen('chapter1b')} />;
   if (screen === 'chapter1b') return <Kamishibai key={`chapter1b-${nonce}`} bgm="chapter1b" chapter="2章" start={at('chapter1b')} pages={CHAPTER1_AFTER} onDone={() => setScreen(CAFE.length ? 'cafe' : 'x1in')} />;
   // タイトルロゴは、開幕のあと（12/22。前は1章のあと）
@@ -451,9 +459,9 @@ export function App() {
     );
   // ログは、読んだところまで。ミッドポイントのあとは、その話も足す
   if (screen === 'hub') return <Hub log={raise.mid ? [...HUB_LOG, { name: '2章（つづき）', pages: [...MIDPOINT, ...AFTER_MID] }] : HUB_LOG} raise={raise} setRaise={setRaise} onMidpoint={() => setScreen('midpoint')} onEnding={finishRaise} />;
-  // ミッドポイントの話。最後に、選択肢「自供する／なにもしない」が、画面のまん中に出る（12/7 本人）
+  // ミッドポイントの話。最後に、選択肢「もう、自分で言ってしまう／探偵を信じて解いてもらう」が、画面のまん中に出る（12/7 本人。12/23 に文を変えた）
   // 法廷パロ: 討論1のあと。ボタンの頭とページ22は、直す案（story/court-fix.txt）で差しかえてある。前の流れ（リビングの画面から来たとき）は MIDPOINT
-  if (screen === 'midpoint') return <Kamishibai key={`midpoint-${nonce}`} bgm="midpoint" chapter="3章 ボタン" start={at('midpoint')} pages={raise.turn > 0 ? MIDPOINT : COURT_MIDPOINT} onDone={() => setScreen('aftermid')} onChoice={(c) => setScreen(c === '自供する' ? 'madend' : 'aftermid')} />;
+  if (screen === 'midpoint') return <Kamishibai key={`midpoint-${nonce}`} bgm="midpoint" chapter="3章 ボタン" start={at('midpoint')} pages={raise.turn > 0 ? MIDPOINT : COURT_MIDPOINT} onDone={() => setScreen('aftermid')} onChoice={(c) => setScreen(c === MAD_CHOICE ? 'madend' : 'aftermid')} />;
   // 自供する → 狂人END → タイトルへ
   if (screen === 'madend')
     return (
@@ -504,24 +512,30 @@ export function App() {
         }}
       />
     );
-  // 真エンド（12/23 本人）: 紙芝居（やにかわ「……3人も、いるのかな。探偵が」まで）→ 最後の討論「三人の答え」（霧生「見ただけです。さわった人は、いません」まで）→ 紙芝居（「霧生さんは、もう、廊下へ歩きだしていた。」から）→ ED の動画 → TRUE END
-  if (screen === 'ending2' && end === 'true')
-    return <Kamishibai key={`e2true-${nonce}`} bgm="ending:true" chapter="エンディング" start={at('ending2')} pages={NEW_ENDINGS.true.slice(0, TRUE_DEBATE_AT)} onDone={() => setScreen('d3')} />;
-  if (screen === 'd3') return <Debate key={`d3-${nonce}`} debate="d3" onEnd={() => setScreen('ending2b')} />;
-  if (screen === 'ending2b')
+  // エンディングの討論（12/23 本人）: 紙芝居（討論の前まで）→ 最後の討論 → 紙芝居（討論のあとから）。
+  // 真エンド＝「三人の答え」（そのあと ED の動画 → TRUE END）、雨宮の答え・月城の答えも同じ形。霧生の答え・船は、紙芝居だけ
+  const split = ENDING_SPLIT[end as keyof typeof ENDING_SPLIT];
+  if (screen === 'ending2' && split)
+    return <Kamishibai key={`e2${end}-${nonce}`} bgm={`ending:${end}`} chapter="エンディング" start={at('ending2')} pages={NEW_ENDINGS[end].slice(0, split.head)} onDone={() => setScreen('d3')} />;
+  if (screen === 'd3' && split) return <Debate key={`d3-${end}-${nonce}`} debate={split.debate} onEnd={() => setScreen('ending2b')} />;
+  if (screen === 'ending2b' && split) {
+    const isTrue = end === 'true';
+    // ?go=ed（真エンドの ED の確認）のときは、ED の少し前から
+    const from = isTrue && edPreview ? Math.max(split.resume, TRUE_ED_AT - ED_LEAD) : split.resume;
     return (
       <Kamishibai
-        key={`e2true-b-${nonce}`}
-        bgm="ending:true2"
+        key={`e2${end}-b-${nonce}`}
+        bgm={isTrue ? 'ending:true2' : `ending:${end}`}
         chapter="エンディング"
-        start={at('ending2b') ?? (edPreview ? undefined : { page: 0, line: TRUE_RESUME_LINE })}
-        pages={NEW_ENDINGS.true.slice(edPreview ? Math.max(TRUE_RESUME_AT, TRUE_ED_AT - ED_LEAD) : TRUE_RESUME_AT, TRUE_ED_AT)}
+        start={at('ending2b') ?? (from === split.resume ? { page: 0, line: split.resumeLine } : undefined)}
+        pages={NEW_ENDINGS[end].slice(from, isTrue ? TRUE_ED_AT : undefined)}
         onDone={() => {
           setEdPreview(false);
-          setScreen('ed');
+          setScreen(isTrue ? 'ed' : 'title');
         }}
       />
     );
+  }
   if (screen === 'ending2') return <Kamishibai key={`e2${end}-${nonce}`} bgm={`ending:${end}`} chapter="エンディング" start={at('ending2')} pages={NEW_ENDINGS[end]} onDone={() => setScreen('title')} />;
   if (screen === 'ed') return <EdMovie onDone={() => setScreen(TRUE_ED_AT < NEW_ENDINGS.true.length ? 'trueend' : 'title')} />;
   if (screen === 'trueend') return <Kamishibai key={`e2true-last-${nonce}`} bgm="trueend" chapter="エンディング" start={at('trueend')} enter="fade" pages={NEW_ENDINGS.true.slice(TRUE_ED_AT)} onDone={() => setScreen('title')} />;

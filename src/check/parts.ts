@@ -6,7 +6,8 @@
 import { CARDS, LOSE_TIME, NAME, WIN_BASE, WIN_LED, WIN_OWN, type Line } from '../debate/data';
 import { FACE_LABEL, faceOf } from '../debate/faces';
 import { D1_END } from '../debate/debate1';
-import { DEBATES, DECOY, LOST_OPEN, MAX_MISS, RETRY_TEXT, YANI_WIN, clickRed, give, lapEnd, newGame, type DebateId, type GState, type Stmt } from '../debate/rounds';
+import { DECOY_REPLY } from '../debate/decoys';
+import { DEBATES, LOST_OPEN, MAX_MISS, RETRY_TEXT, YANI_WIN, clickRed, give, lapEnd, newGame, type DebateId, type GState, type Stmt } from '../debate/rounds';
 import { voiceKey } from '../story/voiceKey';
 import voiceList from '../story/voices.json';
 
@@ -126,6 +127,10 @@ function debateSection(id: DebateId): TextSection {
         : '探偵の論点: 正しい言葉を押すだけ';
     pages.push({ label: `${t} 正解`, note, lines: out });
 
+    // ハズレの赤い言葉ごとのやりとり（decoys.ts。12/23 本人「ハズレ回答は面白いやり取り」）
+    const decoyLines = r.loop.filter((x) => x.red && !x.red.weak).flatMap((x) => [fx(`── 「${x.red!.phrase}」を押す（${x.who}）`), ...lines(DECOY_REPLY[x.red!.id] ?? [])]);
+    if (decoyLines.length) pages.push({ label: `${t} はずれ`, note: '本当のことを言っているだけの赤い言葉を押したとき（言葉ごとのやりとり）', lines: decoyLines });
+
     // 3回まちがえる（氷室が言ってしまう）。練習の討論・最後の討論は、まちがえても終わらないので無い
     if (!practice && !final) {
       let m = s;
@@ -160,7 +165,6 @@ function debateSection(id: DebateId): TextSection {
   // 練習の討論（1章のまん中。ページ44〜60 のかわり）
   if (practice) {
     pages.push({ label: '終わり → 1章 ページ61 へ', note: '3つともくずれたとき（黒田が、覆面は自分だと認める）', lines: lines(D.end ?? []) });
-    pages.push({ label: 'はずれの赤い言葉を押したとき', note: 'どの論点でも。1回目・2回目・3回目の順に', lines: (D.decoy ?? []).flatMap((d, k) => [fx(`── ${k + 1}回目`), ...lines(d)]) });
     if (D.retry) pages.push({ label: '1周しても、気づけない', note: 'やにかわの窓（押すと、討論をもう一度）', lines: D.retry.text.map((text) => fromLine({ who: D.retry!.who, text })) });
     return {
       kind: 'text',
@@ -175,17 +179,26 @@ function debateSection(id: DebateId): TextSection {
 
   // 最後の討論（真エンド。ページ47〜60 のかわり）
   if (final) {
-    pages.push({ label: '終わり → 紙芝居（ページ62「霧生さんは、もう、廊下へ歩きだしていた。」）へ', note: '笑う氷室のカットイン → 霧生が立ち上がって「見ただけです。さわった人は、いません」まで。結果の画面は出さずに、そのまま紙芝居へ', lines: lines(D.end ?? []) });
-    pages.push({ label: 'はずれの赤い言葉を押したとき', note: 'どの論点でも。1回目・2回目・3回目の順に（本当のことを言っているだけの言葉）', lines: (D.decoy ?? []).flatMap((d, k) => [fx(`── ${k + 1}回目`), ...lines(d)]) });
+    const END_NOTE: Record<string, [string, string]> = {
+      d3: ['終わり → 紙芝居（ページ62「霧生さんは、もう、廊下へ歩きだしていた。」）へ', '笑う氷室のカットイン → 霧生が立ち上がって「見ただけです。さわった人は、いません」まで。結果の画面は出さずに、そのまま紙芝居へ'],
+      d4: ['終わり → 紙芝居（ページ25 やにかわ「……スタッフだったんだね」）へ', '雨宮のカットイン「犯人は、あなたですね」→ ポケットの合鍵。結果の画面は出さずに、そのまま紙芝居へ'],
+      d5: ['終わり → 紙芝居（ページ37 氷室「金庫に、3年前の映像があります」）へ', '「妹さん、ですか」「はい」。結果の画面は出さずに、そのまま紙芝居へ'],
+    };
+    const [endLabel, endNote] = END_NOTE[id] ?? ['終わり', ''];
+    pages.push({ label: endLabel, note: endNote, lines: lines(D.end ?? []) });
     if (D.retry) pages.push({ label: '1周しても、気づけない', note: '氷室の窓（押すと、もう一度、言い訳をする）', lines: D.retry.text.map((text) => fromLine({ who: D.retry!.who, text, kind: 'inner' })) });
+    const ABOUT: Record<string, string> = {
+      d3: '/debate/?d=3 か /play/?go=true で遊べる（12/23 本人「最後は氷室はちゃんと言い訳するけど、持ってるはずのアイテムで論破する感じで、さいごの ED も討論バトルにしたい」）。真エンドの紙芝居 ページ46 のあと、ページ47〜62（霧生「見ただけです。さわった人は、いません」まで）のかわりに遊ぶ。わたし（氷室）の言い訳の中の、うその赤い言葉を押すと、手がかりを持っている探偵が論破する。最後の論点だけ、月城が論破したと思った瞬間に、わたしのカットインがはね返し、そのつづきを3人の決定撃でくずす。そのあと笑いながら、ぜんぶ話す（ページ53〜60 の文のまま。コメントは氷室への反応だけ）。アンケートは「氷室が犯人だと思う？」。ゲームオーバーなし。決まり（rounds.ts の DEBATES.d3、データは debate3.ts）を動かして、流れる順に並べている。',
+      d4: '/debate/?d=4 で遊べる（12/23 本人「ほかの ED もつくっておk。こんな感じでよろ。雨宮・月城だけかな」）。雨宮の答えの紙芝居 ページ18 のあと、ページ19〜24 のかわりに遊ぶ。わたしの言い訳（真エンドの討論と同じ文）を、雨宮が 2階の廊下の記録・全員の靴 でくずして、カットイン「犯人は、あなたですね」→ ポケットの合鍵。「なぜ」は、だれにも届かないまま。決まり（DEBATES.d4、データは debate4.ts）。',
+      d5: '/debate/?d=5 で遊べる（12/23 本人「ほかの ED もつくっておk」）。月城の答えの紙芝居 ページ32 のあと、ページ33〜36 のかわりに遊ぶ。わたしの言い訳を、月城が 3年前の切り抜き・企画ノート・応募書類 でくずして、かばんの写真 →「妹さん、ですか」。「どうやって」は、だれにも聞かれないまま。決まり（DEBATES.d5、データは debate5.ts）。',
+    };
     return {
       kind: 'text',
       part: '討論',
-      status: '遊べる（新しい文の声はまだ）',
-      name: '最後の討論「三人の答え」',
-      after: 'エンディング 三人の答え',
-      about:
-        '/debate/?d=3 か /play/?go=true で遊べる（12/23 本人「最後は氷室はちゃんと言い訳するけど、持ってるはずのアイテムで論破する感じで、さいごの ED も討論バトルにしたい」）。真エンドの紙芝居 ページ46 のあと、ページ47〜62（霧生「見ただけです。さわった人は、いません」まで）のかわりに遊ぶ。わたし（氷室）の言い訳の中の、うその赤い言葉を押すと、手がかりを持っている探偵が論破する。最後の論点だけ、月城が論破したと思った瞬間に、わたしのカットインがはね返し、そのつづきを3人の決定撃でくずす。そのあと笑いながら、ぜんぶ話す（ページ53〜60 の文のまま。コメントは氷室への反応だけ）。アンケートは「氷室が犯人だと思う？」。ゲームオーバーなし。決まり（rounds.ts の DEBATES.d3、データは debate3.ts）を動かして、流れる順に並べている。',
+      status: '遊べる',
+      name: `最後の討論「${D.heading}」`,
+      after: `エンディング ${D.heading}`,
+      about: ABOUT[id] ?? '',
       pages,
     };
   }
@@ -205,7 +218,6 @@ function debateSection(id: DebateId): TextSection {
   }
 
   // 共通
-  pages.push({ label: 'はずれの赤い言葉を押したとき', note: 'どの論点でも。1回目・2回目・3回目の順に', lines: DECOY.flatMap((d, k) => [fx(`── ${k + 1}回目`), ...lines(d)]) });
   pages.push({ label: 'やにかわの勝ちほこり', note: '渡しまちがいのあと（まちがいの回数で順に）', lines: lines(YANI_WIN) });
   pages.push({ label: '1周しても、だれも気づかない', note: '氷室のチャットの窓（押すと、討論をもう一度）', lines: RETRY_TEXT.map((text) => fromLine({ who: '氷室', kind: 'inner', text })) });
 
@@ -239,4 +251,4 @@ function debateSection(id: DebateId): TextSection {
 }
 
 /** 練習の討論・討論1・2（探索は、紙芝居と同じく絵つきで、check/main.tsx で出す） */
-export const TEXT_SECTIONS: TextSection[] = [debateSection('d0'), debateSection('d1'), debateSection('d2'), debateSection('d3')];
+export const TEXT_SECTIONS: TextSection[] = [debateSection('d0'), debateSection('d1'), debateSection('d2'), debateSection('d3'), debateSection('d4'), debateSection('d5')];

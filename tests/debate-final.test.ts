@@ -9,9 +9,10 @@ import { describe, expect, it } from 'vitest';
 import { CARDS, type Det, type Line } from '../src/debate/data';
 import { D3_END, D3_ROUNDS } from '../src/debate/debate3';
 import { FACES } from '../src/debate/faces';
-import { DEBATES, clickRed, current, lapEnd, newGame, type GState } from '../src/debate/rounds';
+import { DEBATES, clickRed, current, give, lapEnd, newGame, type GState } from '../src/debate/rounds';
+import { DECOY_REPLY } from '../src/debate/decoys';
 import { FINAL_POOL, FINAL_STAGE_OF_ROUND } from '../src/debate/chat';
-import { NEW_ENDINGS, TRUE_DEBATE_AT, TRUE_RESUME_AT, TRUE_RESUME_LINE } from '../src/story';
+import { ENDING_SPLIT, NEW_ENDINGS, TRUE_DEBATE_AT, TRUE_RESUME_AT, TRUE_RESUME_LINE } from '../src/story';
 
 const d3 = DEBATES.d3;
 const pub = (p: string) => new URL(`../public/${p}`, import.meta.url);
@@ -122,10 +123,14 @@ describe('最後の討論「三人の答え」', () => {
     for (const f of FACES.himuro) expect(existsSync(pub(`sprite/himuro-${f}.webp`))).toBe(true);
   });
 
-  it('コメントは、討論が進むと変わる（6つの段）。どの段にも、どのグループの文もある', () => {
+  it('コメントは、討論が進むと変わる（真エンド・雨宮・月城で、8つの段）。どの段にも、どのグループの文もある', () => {
     expect(FINAL_STAGE_OF_ROUND).toHaveLength(D3_ROUNDS.length);
-    const lineStages = [...D3_ROUNDS.flatMap((r) => [...r.intro, ...r.after]), ...D3_END].flatMap((l) => (l.chat === undefined ? [] : [l.chat]));
-    expect(new Set([...FINAL_STAGE_OF_ROUND, ...lineStages]).size).toBe(FINAL_POOL.length);
+    const finals = Object.values(DEBATES).filter((d) => d.final);
+    const lineStages = finals.flatMap((d) => [...d.rounds.flatMap((r) => [...r.intro, ...r.after, ...(r.insightLines ?? [])]), ...(d.end ?? [])]).flatMap((l) => (l.chat === undefined ? [] : [l.chat]));
+    const used = new Set([...finals.flatMap((d) => d.chatStages ?? []), ...lineStages]);
+    expect([...used].sort((a, b) => a - b)).toEqual(FINAL_POOL.map((_, i) => i));
+    // 論点の番号ごとの段は、論点の数＋1（全部くずれたあと）まで
+    for (const d of finals) expect(d.chatStages!.length).toBeLessThanOrEqual(d.rounds.length + 1);
     for (const pool of FINAL_POOL) for (const g of ['kuroda', 'fan', 'unsure', 'evidence', 'himuro', 'misc'] as const) expect(pool[g].length).toBeGreaterThan(0);
   });
 
@@ -134,5 +139,75 @@ describe('最後の討論「三人の答え」', () => {
     const start = speech.intro.find((l) => l.chat !== undefined)!.chat!;
     const scripted = [...speech.intro, ...speech.loop, D3_END[0]].flatMap((l) => l.comments ?? []);
     for (const c of [...scripted, ...FINAL_POOL[start].himuro]) expect(c, c).not.toMatch(/ミナト|黒田|やにかわ|月城|雨宮|霧生|ひなの/);
+  });
+});
+
+describe('雨宮・月城のエンディングの討論（12/23 本人「ほかの ED もつくっておk。雨宮・月城だけかな」）', () => {
+  const play = (id: 'd4' | 'd5') => {
+    let { s, lines } = newGame([], id);
+    const all = [...lines];
+    for (let k = 0; k < 20 && !s.result; k++) {
+      const weak = current(s).loop.find((x) => x.red?.weak);
+      const st = weak ? clickRed(s, weak.red!.id) : lapEnd(s);
+      s = st.s;
+      all.push(...st.lines);
+    }
+    return { s, lines: all };
+  };
+  it('雨宮: 合鍵 → 靴 → 雨宮のカットイン「犯人は、あなたですね」→ ポケットの合鍵', () => {
+    const { s, lines } = play('d4');
+    expect(s.result).toBe('win');
+    expect(lines.filter((l) => l.kind === 'cutin').map((l) => `${l.who}:${l.text}`)).toEqual(['雨宮:実験は、うそをつきません', '雨宮:結果が、出ました', '雨宮:犯人は、あなたですね']);
+    expect(lines.filter((l) => l.kind === 'cutin').at(-1)?.text).toBe('犯人は、あなたですね');
+    expect(lines.at(-1)?.img).toBe('story/end/cg-key.jpg');
+    // 「なぜ」は、だれにも届かない（妹・ひなのの写真は出てこない）
+    expect(lines.some((l) => l.img === 'story/c2/cg-edit-photo.jpg')).toBe(false);
+  });
+  it('月城: 3年前の切り抜き → 企画ノート → 応募書類 →「妹さん、ですか」「はい」（どうやったのかは、出てこない）', () => {
+    const { s, lines } = play('d5');
+    expect(s.result).toBe('win');
+    expect(lines.filter((l) => l.kind === 'cutin').every((l) => l.who === '月城')).toBe(true);
+    expect(lines.some((l) => l.text === '妹さん、ですか')).toBe(true);
+    expect(lines.some((l) => l.img === 'story/end/cg-key.jpg')).toBe(false);
+  });
+  it('紙芝居の分け目: 雨宮は「どうぞ。もう解決してるけどね」まで →「……スタッフだったんだね」から、月城は「理由の話です」まで →「金庫に、3年前の映像があります」から', () => {
+    const k = ENDING_SPLIT.kamishiro!;
+    expect(NEW_ENDINGS.kamishiro[k.head - 1].lines.at(-1)?.text).toBe('どうぞ。もう解決してるけどね');
+    expect(NEW_ENDINGS.kamishiro[k.resume].lines[k.resumeLine].text).toBe('……スタッフだったんだね。ぼくも、あやしいと思ってたよ');
+    const t = ENDING_SPLIT.tsukishiro!;
+    expect(NEW_ENDINGS.tsukishiro[t.head - 1].lines.at(-1)?.text).toBe('理由の話です');
+    expect(NEW_ENDINGS.tsukishiro[t.resume].lines[t.resumeLine].text).toBe('金庫に、3年前の映像があります。編集される前の');
+    // 霧生の答え・船は、だれも名指ししないので討論なし
+    expect(ENDING_SPLIT.kiryu).toBeUndefined();
+    expect(ENDING_SPLIT.bad).toBeUndefined();
+  });
+});
+
+describe('ハズレの赤い言葉（12/23 本人「ハズレ回答は面白いやり取り考えてそれを作って」）', () => {
+  const decoys = Object.values(DEBATES).flatMap((d) => d.rounds.flatMap((r) => r.loop.filter((x) => x.red && !x.red.weak).map((x) => ({ d: d.id, id: x.red!.id }))));
+  it('どの討論の、どのハズレの言葉にも、その言葉ごとのやりとりがある', () => {
+    for (const x of decoys) expect(DECOY_REPLY[x.id], `${x.d} ${x.id}`).toBeTruthy();
+    // 使われていないやりとりもない
+    const ids = new Set(decoys.map((x) => x.id));
+    for (const k of Object.keys(DECOY_REPLY)) expect(ids.has(k), k).toBe(true);
+  });
+  it('押すと、そのやりとりが出て、まちがいが1回ふえる', () => {
+    for (const d of Object.values(DEBATES)) {
+      let s = newGame([], d.id).s;
+      for (let i = 0; i < d.rounds.length && !s.result; i++) {
+        const r = current(s);
+        const decoy = r.loop.find((x) => x.red && !x.red.weak);
+        if (decoy) {
+          const st = clickRed(s, decoy.red!.id);
+          expect(st.lines.slice(0, DECOY_REPLY[decoy.red!.id].length)).toEqual(DECOY_REPLY[decoy.red!.id]);
+          expect(st.s.logs[st.s.round === s.round ? s.round : s.round].misses).toBeGreaterThanOrEqual(1);
+        }
+        const weak = r.loop.find((x) => x.red?.weak);
+        if (!weak) break;
+        let st = clickRed(s, weak.red!.id);
+        if (st.s.awaiting) st = give(st.s, r.answers[0]);
+        s = st.s;
+      }
+    }
   });
 });

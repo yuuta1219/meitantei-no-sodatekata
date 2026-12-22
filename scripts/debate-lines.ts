@@ -6,6 +6,7 @@
  */
 import { writeFileSync } from 'node:fs';
 import { LOSE_TIME, WIN_BASE, WIN_LED, WIN_OWN, type Line } from '../src/debate/data';
+import { DECOY_REPLY } from '../src/debate/decoys';
 import { DEBATES, DECOY, LOST_OPEN, MAX_MISS, RETRY_TEXT, YANI_WIN, clickRed, current, give, lapEnd, newGame, type DebateId, type GState } from '../src/debate/rounds';
 
 const seen = new Map<string, { who: string; text: string; inner: boolean }>();
@@ -42,6 +43,8 @@ for (const d of Object.values(DEBATES)) {
   if (d.retry) add(d.retry.text.map((text) => ({ who: d.retry!.who, text })));
 }
 DECOY.forEach(add);
+// ハズレの赤い言葉ごとのやりとり（decoys.ts。12/23 本人「ハズレ回答は面白いやり取り」）
+Object.values(DECOY_REPLY).forEach(add);
 add(YANI_WIN);
 add(WIN_BASE);
 add(WIN_OWN);
@@ -104,6 +107,9 @@ run(['wrongs', 'solve'], 'd1');
 // 最後の討論「三人の答え」（真エンド）: 正しい道と、まちがえる道（まちがえても、氷室が言ってしまうことはない）
 run(['solve', 'solve', 'solve', 'solve', 'solve'], 'd3');
 run(['force', 'force', 'force', 'force', 'force'], 'd3');
+// 雨宮・月城のエンディングの討論
+run(['solve', 'solve'], 'd4');
+run(['solve', 'solve', 'solve'], 'd5');
 
 let out = '# 討論「やにかわの説を崩す」\n\n## プロローグ\n';
 let n = 0;

@@ -242,6 +242,25 @@ const DOUBT_CHAT = [
 ];
 const same = (xs: string[]): Record<Group, string[]> => ({ himuro: xs, kuroda: xs, fan: xs, unsure: xs, evidence: xs, misc: xs });
 FINAL_POOL.push(same(SPEECH_CHAT), same(DOUBT_CHAT));
+/** 月城のエンディングの討論（debate5.ts）: 段6 = 理由の話（3年前・ひなの・企画ノート）、段7 = 妹だとわかったあと */
+FINAL_POOL.push(
+  {
+    himuro: ['スタッフに理由が？', '氷室さん、3年前に何か', 'スタッフ、ひなのと関係ある？', '言い訳うまい', 'スタッフ冷静すぎ', 'スタッフ何者', '氷室さん目が笑ってない', '3年前……'],
+    kuroda: ['黒田の切り抜きの話', '黒田が燃やしたやつ', '黒田まだ物置？', '黒田、聞いてるか'],
+    fan: ['やにかわ何も言わない', 'やにかわ置いてかれてる', 'うさぎ、いかだの回は覚えてる', 'やにかわ記憶力だけはある'],
+    unsure: ['理由の話？', '3年前って何', 'ひなのって誰', 'あの燃えた子？', '思い出した', '裏切り者って言われてた子', '月城さん何を知ってる', '話がわからない'],
+    evidence: ['暴露系の本気', '月城さんの顔がガチ', '企画ノート出た', 'ノートに何書いてあった', '書類まで見てたの', '月城さん全部メモしてる', '月城も燃やしてた側', '確かめてから言ってる'],
+    misc: ['空気かわった', '息できない', '同接えぐい', '寝れない', '鳥肌'],
+  },
+  {
+    himuro: ['妹……', 'お姉さんだったの', 'そういうことか', '復讐だったの', 'ずっと隠してたんだ', '氷室さん……', '写真見て泣いた'],
+    kuroda: ['黒田も同罪', '切り抜いたの黒田', '#黒田を許すな'],
+    fan: ['やにかわ何も言えない', 'うさぎ黙った'],
+    unsure: ['ひなのちゃん', 'つらい', '言葉出ない', 'なにこれ', '編集だったのか'],
+    evidence: ['3年前ちゃんと確かめなかった', '切り抜きだけ見て叩いてた', '月城さん、書くのか', 'ミナト最低'],
+    misc: ['しんどい', '涙出てきた', '忘れられない夜'],
+  },
+);
 export const FINAL_SC: Record<Group, string[]> = {
   himuro: ['ひなのさんに届きますように', '真実にたどりついた3人に', '氷室さん、おつかれさまでした'],
   kuroda: ['黒田に謝りたい', '物置のカギ開けてあげて'],
@@ -267,7 +286,8 @@ export function chatMaker(pool: 'main' | 'practice' | 'final' = 'main') {
   const bagsOf: Record<number, Partial<Record<Group, string[]>>> = {};
   const scBags: Partial<Record<Group, string[]>> = {};
   const rand = <T,>(a: T[]): T => a[Math.floor(Math.random() * a.length)];
-  const plain = () => pool === 'final' && stage >= 4;
+  /** 独白と、そのあと（段4・5）は、語尾をつけ足さない・スパチャなし */
+  const plain = () => pool === 'final' && (stage === 4 || stage === 5);
   /** 袋から、まだ出していない文を1つ（袋が空になったら、つけたしで別の文に） */
   const draw = (pool: Record<Group, string[]>, store: Partial<Record<Group, string[]>>, g: Group): string => {
     const bag = (store[g] ??= [...pool[g]].sort(() => Math.random() - 0.5));
@@ -301,7 +321,7 @@ export function chatMaker(pool: 'main' | 'practice' | 'final' = 'main') {
       stage = Math.max(stage, n);
     },
     /** スパチャを出してよいか（最後の討論の、独白から先は出さない） */
-    scOk: () => pool !== 'final' || stage < 4,
+    scOk: () => !plain(),
     /** スパチャ（金額・色の段・ひとこと） */
     superchat: (g: Group) => {
       const total = SC_TIERS.reduce((a, t) => a + t.weight, 0);

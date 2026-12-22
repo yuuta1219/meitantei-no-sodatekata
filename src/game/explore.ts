@@ -9,11 +9,17 @@
  *   - 氷室ひとりで行く場所（厨房・リビングの機械）は、選択肢なしで、氷室の手もとに入る（討論の氷室の論点で渡すもの）
  * - 1回動くと、動ける回数が1つへる。0になったら、やにかわが話しはじめる（討論へ）。途中でリビングにもどることもできる
  * - 手がかりには、討論で使うもの（rounds.ts の DEBATES の held）と、エンディングで使うもの（ENDING_NEEDS。動機と靴）がある
+ * - 12/23 本人「金庫開けた後は自由行動」「ミナトがいない離れ → 探索で地下さがし」: 1章の「自由行動」と、2章の「ミナトさがし」も探索の画面で遊ぶ。
+ *   どちらも回数の制限なし（「今回の探索パートは回数制限とかなし」）。場所に行くと、そこにいる人と話す（talk。選択肢なし・手がかりなし）。
+ *   - 自由行動（1章。15:00〜夕食まで）: テラス（やにかわ）・中庭（霧生・雨宮）・2階の廊下（黒田・月城）。全部話したら、夕食へ。地下は出さない（「地下室は、やにかわしか知らないので、1章では隠す」）
+ *   - ミナトさがし（2章。22:00）: 離れ・2階の廊下・リビングは話すだけ。玄関ホールのやにかわと話すと、厨房と地下が地図に出る（opens）。
+ *     厨房でみんなが集まり、入り口の3択（「選択肢出てくるのは今回の2回目のやつから」）。当たりで探索がおわって、そのまま紙芝居（1章 ページ30「厨房のすみの床に、四角いふたがあった」）。はずれは、ひとこと返って、選びなおせる
+ * - どの探索も、入ったときに遊び方のモーダル（「探索パート入った瞬間、討論みたいにモーダルで探索方法の説明」。EXPLORE_HELP）
  * 画面は src/ui/Explore.tsx。テストは tests/explore.test.ts
  */
 import type { Det } from '../debate/data';
 
-export type ExploreId = 'x1' | 'x2';
+export type ExploreId = 'x1' | 'x2' | 'free' | 'search';
 export type Holder = Det | 'himuro';
 export type Floor = 'f2' | 'f1' | 'b1';
 
@@ -31,6 +37,20 @@ export interface Spot {
   ok?: number;
   /** 地図（public/map/<floor>.jpg）の上で、立ち絵の足もとを置くところ（絵の左上からの %）。12/21 本人「2D キャラをマップの上に配置」 */
   at: [number, number];
+  /** 話すだけの場所（選択肢なし・手がかりなし）。自由行動・ミナトさがし */
+  talk?: boolean;
+  /** その場所にいる人（地図に立たせるちびキャラ。public/chibi/<id>.webp）。無ければ、ついてくる人（with）か、氷室 */
+  people?: string[];
+  /** 行くと（話すと・当てると）、地図に出る場所 */
+  opens?: string[];
+  /** はじめは地図に出ない（ほかの場所の opens で出る） */
+  hidden?: boolean;
+  /** 地図に出るが、まだ行けない（そのときの札の文） */
+  sealed?: string;
+  /** 当てると、探索がおわる（ミナトさがしの厨房） */
+  ends?: boolean;
+  /** その場所の紙芝居のあいだだけ鳴らす曲（自由行動のテラス＝夕方のテラスの曲。地図にもどると、地図の曲） */
+  bgm?: string;
 }
 
 /** 手がかりの名前（地図の画面・確認ページに出す） */
@@ -46,6 +66,7 @@ export const ITEM_NAME: Record<string, string> = {
   note: 'ミナトの企画ノート',
   resume: 'この島に来た人の応募書類',
   shoes: '全員の靴',
+  cellar: '地下への入り口',
 };
 
 export const SPOTS: Spot[] = [
@@ -62,13 +83,82 @@ export const SPOTS: Spot[] = [
   { id: 'x2-note', x: 'x2', floor: 'f2', place: 'ミナトの控室', with: 'tsukishiro', item: 'note', ok: 1, at: [49.7, 71] },
   { id: 'x2-resume', x: 'x2', floor: 'f2', place: '氷室の控室', with: 'tsukishiro', item: 'resume', ok: 2, at: [12.3, 71] },
   { id: 'x2-shoes', x: 'x2', floor: 'f1', place: '玄関', with: 'kamishiro', item: 'shoes', ok: 2, at: [33, 80] },
+  // ---- 自由行動（1章。金庫にスマホを入れたあと、夕食まで。12/23 本人「みんなバラバラんとこいて、テラスやにかわとかね」）
+  { id: 'free-terrace', x: 'free', floor: 'f1', place: 'テラス', with: null, item: '', talk: true, people: ['yanikawa'], bgm: 'dusk-terrace', at: [16.3, 80] },
+  { id: 'free-court', x: 'free', floor: 'f1', place: '中庭', with: null, item: '', talk: true, people: ['kiryu', 'kamishiro'], at: [66.4, 62] },
+  { id: 'free-hall2', x: 'free', floor: 'f2', place: '2階の廊下', with: null, item: '', talk: true, people: ['kuroda', 'tsukishiro'], at: [33, 57] },
+  // ---- ミナトさがし（2章。離れにミナトがいない → 館の中をさがす。12/23 本人）
+  { id: 'search-studio', x: 'search', floor: 'f1', place: '離れ', with: null, item: '', talk: true, people: ['kiryu'], at: [83, 61] },
+  { id: 'search-hall2', x: 'search', floor: 'f2', place: '2階の廊下', with: null, item: '', talk: true, people: ['kamishiro'], at: [33, 57] },
+  { id: 'search-living', x: 'search', floor: 'f1', place: 'リビング', with: null, item: '', talk: true, people: ['kuroda', 'tsukishiro'], at: [16, 66] },
+  { id: 'search-map', x: 'search', floor: 'f1', place: '玄関ホール', with: null, item: '', talk: true, people: ['yanikawa'], opens: ['search-kitchen', 'search-b1'], at: [33, 72] },
+  {
+    id: 'search-kitchen',
+    x: 'search',
+    floor: 'f1',
+    place: '厨房',
+    with: null,
+    item: 'cellar',
+    ok: 1,
+    ends: true,
+    hidden: true,
+    people: ['kuroda', 'yanikawa', 'kamishiro', 'tsukishiro', 'kiryu'],
+    at: [30.4, 45],
+  },
+  { id: 'search-b1', x: 'search', floor: 'b1', place: '地下', with: null, item: '', hidden: true, sealed: '入り口が、まだ見つからない', at: [49.7, 57] },
 ];
 
-/** 動ける回数（はずれても、もう一度行けるように、少しだけ多め） */
-export const MOVES: Record<ExploreId, number> = { x1: 4, x2: 10 };
-export const EXPLORE_NAME: Record<ExploreId, string> = { x1: '探索1', x2: '探索2' };
+/** 動ける回数（はずれても、もう一度行けるように、少しだけ多め）。自由行動・ミナトさがしは、制限なし */
+export const MOVES: Record<ExploreId, number> = { x1: 4, x2: 10, free: Infinity, search: Infinity };
+export const EXPLORE_NAME: Record<ExploreId, string> = { x1: '探索1', x2: '探索2', free: '自由行動', search: 'ミナトさがし' };
 /** 時刻（入りの紙芝居と合わせる） */
-export const EXPLORE_TIME: Record<ExploreId, string> = { x1: '22:30', x2: '23:30' };
+export const EXPLORE_TIME: Record<ExploreId, string> = { x1: '22:30', x2: '23:30', free: '15:00', search: '22:00' };
+/** 地図の曲（自由行動は昼の館、ミナトさがしは夜にさがす曲。探索1・2は探索の曲） */
+export const EXPLORE_BGM: Record<ExploreId, string> = { x1: 'explore', x2: 'explore', free: 'mansion-day', search: 'search-night' };
+/** 回数の制限がない探索か */
+export const unlimited = (x: ExploreId): boolean => MOVES[x] === Infinity;
+
+/** 入ったときの遊び方のモーダル（12/23 本人「探索パート入った瞬間、討論みたいにモーダルで探索方法の説明を書いて欲しい。全部の探索共通で」） */
+export const EXPLORE_HELP: Record<ExploreId, { heading: string; rules: [string, string][]; goal: string }> = {
+  free: {
+    heading: '夕食までの、自由な時間',
+    rules: [
+      ['地図で、場所を選ぶ。', 'そこにいる人と話せる。だれがどこにいるかは、地図の上の人の絵でわかる。'],
+      ['回数の制限は、ない。', '好きな順に回っていい。選ぶものは、何もない。'],
+      ['階は、右の見出しで切りかえる。', ''],
+    ],
+    goal: '全員と話したら、夕食（18時）へ。',
+  },
+  search: {
+    heading: 'ミナトさんを、さがす',
+    rules: [
+      ['地図で、場所を選ぶ。', 'そこでさがしている人と話せる。'],
+      ['回数の制限は、ない。', '話していると、地図に、行ける場所がふえることがある。'],
+      ['見つけたら、そのまま先へ。', '最後は、わたしが3つの中から選ぶ。まちがえても、選びなおせる。'],
+    ],
+    goal: 'ミナトさんの居場所への、入り口を見つける。',
+  },
+  x1: {
+    heading: '討論の前に、探偵に手がかりを',
+    rules: [
+      ['地図で、場所を選ぶ。', '探偵が1人ついてくる（わたしひとりで行く場所もある）。'],
+      ['紙芝居のあと、わたしが言うヒントを3つから選ぶ。', '相手が自分で気づけるヒントなら、その探偵が手がかりを持つ。次の討論で、その人が自分で気づける。言いすぎ・関係ない話は、はずれ。'],
+      ['ひとりで行く場所は、選ぶものはない。', '手がかりが、わたしの手もとに入る（討論で、わたしが渡す）。'],
+      [`動ける回数は、${MOVES.x1}回。`, 'はずれても、回数が残っていれば、もう一度行ける。'],
+    ],
+    goal: '回数がなくなるか、全部手に入れたら、討論へ。',
+  },
+  x2: {
+    heading: '討論の前に、探偵に手がかりを',
+    rules: [
+      ['地図で、場所を選ぶ。', '探偵が1人ついてくる（わたしひとりで行く場所もある）。'],
+      ['紙芝居のあと、わたしが言うヒントを3つから選ぶ。', '相手が自分で気づけるヒントなら、その探偵が手がかりを持つ。次の討論やエンディングで、その人が自分で気づける。言いすぎ・関係ない話は、はずれ。'],
+      ['ひとりで行く場所は、選ぶものはない。', '手がかりが、わたしの手もとに入る。'],
+      [`動ける回数は、${MOVES.x2}回。`, 'はずれても、回数が残っていれば、もう一度行ける。'],
+    ],
+    goal: '回数がなくなるか、全部手に入れたら、討論へ。',
+  },
+};
 
 /** エンディングで、その探偵が推理に使う手がかり（エンディングの文にそろえた。月城＝動機、雨宮＝靴）。持っていないと、真の探偵になれない */
 export const ENDING_NEEDS: Record<Det, string[]> = { kiryu: [], kamishiro: ['shoes'], tsukishiro: ['clip', 'note', 'resume'] };
@@ -81,23 +171,38 @@ export interface ExploreState {
   got: Record<string, Holder>;
   /** 行った場所 → はずれた回数 */
   misses: Record<string, number>;
+  /** 話した場所（talk の場所） */
+  seen?: string[];
+  /** 地図に出た場所（hidden の場所のうち、opens で出たもの） */
+  open?: string[];
 }
 
-export const newExplore = (x: ExploreId): ExploreState => ({ x, used: 0, got: {}, misses: {} });
+export const newExplore = (x: ExploreId): ExploreState => ({ x, used: 0, got: {}, misses: {}, seen: [], open: [] });
 export const spotsOf = (x: ExploreId): Spot[] => SPOTS.filter((s) => s.x === x);
 export const left = (s: ExploreState): number => MOVES[s.x] - s.used;
-/** その場所に行けるか（まだ手に入れていない・動ける回数が残っている） */
-export const canGo = (s: ExploreState, spot: Spot): boolean => left(s) > 0 && s.got[spot.item] === undefined;
-/** もう行くところがない（全部手に入れた）か、動けない */
-export const finished = (s: ExploreState): boolean => left(s) <= 0 || spotsOf(s.x).every((sp) => s.got[sp.item] !== undefined);
+/** 地図に出ているか */
+export const shown = (s: ExploreState, spot: Spot): boolean => !spot.hidden || (s.open ?? []).includes(spot.id);
+/** 話した・手に入れた（地図で○） */
+export const done = (s: ExploreState, spot: Spot): boolean => (spot.talk ? (s.seen ?? []).includes(spot.id) : s.got[spot.item] !== undefined);
+/** その場所に行けるか（地図に出ていて、まだ話していない・手に入れていない・動ける回数が残っている） */
+export const canGo = (s: ExploreState, spot: Spot): boolean => shown(s, spot) && !spot.sealed && left(s) > 0 && !done(s, spot);
+/** もう行くところがない（全部手に入れた）か、動けない。ミナトさがしは、入り口を見つけたら */
+export const finished = (s: ExploreState): boolean => {
+  const spots = spotsOf(s.x);
+  const end = spots.find((sp) => sp.ends);
+  if (end) return s.got[end.item] !== undefined;
+  return left(s) <= 0 || spots.filter((sp) => !sp.sealed).every((sp) => done(s, sp));
+};
 
 /**
- * その場所に行って、choice を選んだ（氷室ひとりの場所は choice なし）。
- * 当たりなら、ついてきた探偵（氷室ひとりなら氷室）が手がかりを持つ
+ * その場所に行って、choice を選んだ（氷室ひとりの場所・話すだけの場所は choice なし）。
+ * 当たりなら、ついてきた探偵（氷室ひとりなら氷室）が手がかりを持つ。話すだけの場所は、話したことになる。opens の場所が地図に出る
  */
 export function visit(s: ExploreState, spot: Spot, choice?: number): { state: ExploreState; ok: boolean } {
   if (!canGo(s, spot)) return { state: s, ok: false };
-  const ok = spot.with === null || choice === spot.ok;
+  const ok = spot.ok === undefined || choice === spot.ok;
+  const open = ok && spot.opens ? [...new Set([...(s.open ?? []), ...spot.opens])] : (s.open ?? []);
+  if (spot.talk) return { ok: true, state: { ...s, used: s.used + 1, seen: [...(s.seen ?? []), spot.id], open } };
   return {
     ok,
     state: {
@@ -105,9 +210,12 @@ export function visit(s: ExploreState, spot: Spot, choice?: number): { state: Ex
       used: s.used + 1,
       got: ok ? { ...s.got, [spot.item]: spot.with ?? 'himuro' } : s.got,
       misses: ok ? s.misses : { ...s.misses, [spot.id]: (s.misses[spot.id] ?? 0) + 1 },
+      open,
     },
   };
 }
+/** その探索で、地図に出す階（自由行動は地下を出さない。ミナトさがしは、地下が開いてから） */
+export const floorsOf = (s: ExploreState): Floor[] => (['f2', 'f1', 'b1'] as Floor[]).filter((f) => s.x === 'x1' || s.x === 'x2' || spotsOf(s.x).some((sp) => sp.floor === f && shown(s, sp)));
 
 /** はずれを選んだとき、どちらの「だめ」の話か（explore.txt に書いた、はずれの順。1 か 2） */
 export const missNo = (spot: Spot, choice: number): 1 | 2 => ([0, 1, 2].filter((i) => i !== spot.ok).indexOf(choice) === 0 ? 1 : 2);

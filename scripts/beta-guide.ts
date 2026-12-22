@@ -7,6 +7,9 @@
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { CARDS, NAME, type Det } from '../src/debate/data';
 import { COST, DEBATES, MAX_MISS } from '../src/debate/rounds';
+
+/** 探偵の手がかりを使う討論（討論1・2）。練習の討論と、エンディングの討論（真エンド・雨宮・月城）は数えない */
+const MAIN_DEBATES = [DEBATES.d1, DEBATES.d2];
 import { ENDING_NEEDS, EXPLORE_TIME, ITEM_NAME, MOVES, SPOTS, spotsOf, type ExploreId, type Spot } from '../src/game/explore';
 import { exploreScene } from '../src/story';
 
@@ -23,7 +26,7 @@ const spotOfItem = (id: string) => SPOTS.find((s) => s.item === id);
 /** 手がかりの使いみち */
 function usesOf(id: string): string[] {
   const out: string[] = [];
-  for (const d of Object.values(DEBATES))
+  for (const d of MAIN_DEBATES)
     d.rounds.forEach((r, i) => {
       if (r.answers.includes(id)) out.push(`${d.id === 'd1' ? '討論1' : '討論2'}の論点${i + 1}（${NAME[r.by]}が気づく）`);
     });
@@ -86,7 +89,7 @@ function debateSection(id: 'd0' | 'd1' | 'd2'): string {
 function detSection(): string {
   return DETS.map((det) => {
     const items: string[] = [];
-    for (const d of Object.values(DEBATES))
+    for (const d of MAIN_DEBATES)
       d.rounds.forEach((r, i) => {
         if (r.by !== det) return;
         const where = r.mode === 'himuro' ? '氷室が正しいものを渡す' : `「${itemName(r.answers[0])}」を持たせておく`;
@@ -200,7 +203,7 @@ footer { margin-top: 40px; color: var(--muted); font-size: 12px; text-align: cen
   <div class="body">
     <ul class="rules">
       <li>PC で遊ぶのがおすすめです（討論は PC 向け）。音が出ます。</li>
-      <li>流れ: プロローグ → 1章 → 2章（まん中に<b>練習の討論</b>）→ 3章 カフェ → <b>探索1</b> → <b>討論1</b> → 3章 → <b>探索2</b> → <b>討論2</b> → エンディング</li>
+      <li>流れ: プロローグ → 1章（まん中に<b>自由行動</b>）→ 2章（<b>ミナトさがし</b>と<b>練習の討論</b>）→ 3章 カフェ → <b>探索1</b> → <b>討論1</b> → 3章 → <b>探索2</b> → <b>討論2</b> → エンディング（真エンド・雨宮・月城の答えは、最後にもう一度<b>討論</b>）</li>
       <li>途中でやめても、タイトルの「つづきから」で章の頭からやりなおせます。好きなところで残すなら、画面の下（紙芝居）か右下の「セーブ」（10個）。1回クリアすると「探索1から」も出ます。</li>
       <li>画面の下・右下のメニュー: ログ（章ごと）・オート・セーブ・ロード・メモ（人物と手がかり）・設定（音量・文字の速さ）。</li>
       <li><b>探索</b>: 地図で場所を選ぶと、探偵がついてきます。最後に、氷室がかけることばを3つから選びます。<b>相手が自分で気づけるヒント</b>が当たり（言いすぎ・関係ない話ははずれ）。当たると、その探偵が手がかりを持ちます。</li>

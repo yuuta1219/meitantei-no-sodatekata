@@ -20,10 +20,15 @@ export interface Settings {
   auto: boolean;
   /** オートで、1行を読み終えてから次へ進むまでの待ち（秒） */
   autoWait: number;
+  /**
+   * 速さ（12/23 本人「討論パート、紙芝居、探索パートすべて 1.2倍、1.5倍、2倍、4倍速を選べるように」）。
+   * 紙芝居の文字・オートの待ち・声（playbackRate）・場面の切りかえ、討論の流れるセリフの待ち・カットイン・赤い糸にかける。BGM・効果音・ED の動画にはかけない
+   */
+  speed: number;
 }
 
 const KEY = 'smaho.settings';
-const DEFAULT: Settings = { master: 1, bgm: 1, voice: 1, sfx: 1, mute: false, text: 'normal', auto: false, autoWait: 1.2 };
+const DEFAULT: Settings = { master: 1, bgm: 1, voice: 1, sfx: 1, mute: false, text: 'normal', auto: false, autoWait: 1.2, speed: 1 };
 /** 1文字を出す間隔（ミリ秒）。0 = すぐ全部 */
 export const TYPE_MS: Record<TextSpeed, number> = { slow: 48, normal: 28, fast: 12, instant: 0 };
 export const TEXT_NAME: Record<TextSpeed, string> = { slow: 'おそい', normal: 'ふつう', fast: 'はやい', instant: 'すぐ' };
@@ -55,6 +60,19 @@ export function subscribeSettings(f: () => void): () => void {
   return () => listeners.delete(f);
 }
 export const useSettings = (): Settings => useSyncExternalStore(subscribeSettings, getSettings, getSettings);
+
+/** 選べる速さ（押すたびに、この順でかわる） */
+export const SPEEDS = [1, 1.2, 1.5, 2, 4] as const;
+/** いまの速さ（おかしな値なら 1） */
+export const speedNow = (): number => {
+  const v = getSettings().speed;
+  return (SPEEDS as readonly number[]).includes(v) ? v : 1;
+};
+/** 待ちの時間（ミリ秒）を、いまの速さで割る */
+export const bySpeed = (ms: number): number => ms / speedNow();
+/** 次の速さ（×4 のつぎは ×1） */
+export const nextSpeed = (v: number): number => SPEEDS[((SPEEDS as readonly number[]).indexOf(v) + 1) % SPEEDS.length];
+export const speedLabel = (v: number): string => `×${v}`;
 
 /** 実際にかける音量（ミュート・全体の音量もかけたもの） */
 export function volOf(kind: 'bgm' | 'voice' | 'sfx' | 'master'): number {

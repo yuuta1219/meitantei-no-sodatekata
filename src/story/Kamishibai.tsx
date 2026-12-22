@@ -12,7 +12,8 @@ import { CgPicture } from './CgPicture';
 import { BloodSplash } from './BloodSplash';
 import { useEffect, useRef, useState } from 'react';
 import { SFX_VOLUME, pageSfx, sfxFor, splitComments, spriteIdsOf, stageAt, type StoryPage } from './script';
-import { TYPE_MS, getPanel, openPanel, setSettings, useSettings, volOf } from '../ui/settings';
+import { TYPE_MS, bySpeed, getPanel, openPanel, setSettings, speedNow, useSettings, volOf } from '../ui/settings';
+import { SpeedButton } from '../ui/SpeedButton';
 import { pushLog } from './history';
 import { markCg } from './gallery';
 import { useSaveWhere } from '../game/saves';
@@ -179,9 +180,11 @@ export function Kamishibai({
   const voiceRef = useRef<HTMLAudioElement | null>(null);
   /** いまの行の声が終わったか（オート用）。声の無い行は、はじめから true */
   const [voiceDone, setVoiceDone] = useState(true);
-  const play = (src: string, volume: number) => {
+  const play = (src: string, volume: number, rate = 1) => {
     const a = new Audio(src);
     a.volume = volume;
+    // 声だけ速さをかける（効果音は 1 のまま。音の高さは変えない＝preservesPitch は既定の true）
+    a.playbackRate = rate;
     a.play().catch(() => {}); // 自動再生が止められても進められるようにする
     return a;
   };
@@ -202,16 +205,19 @@ export function Kamishibai({
     if (!VOICES.has(key) || volOf('voice') <= 0) return;
     setVoiceDone(false);
     const t = setTimeout(() => {
-      const a = play(`${VOICE_BASE}${key}.mp3`, volOf('voice'));
+      const a = play(`${VOICE_BASE}${key}.mp3`, volOf('voice'), speedNow());
       a.onended = a.onerror = () => setVoiceDone(true);
       voiceRef.current = a;
-    }, VOICE_DELAY_MS);
+    }, bySpeed(VOICE_DELAY_MS));
     return () => clearTimeout(t);
   }, [pageIdx, lineIdx, soundOn]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => voiceRef.current?.pause(), []);
-  // 声の音量を、設定を動かしたらすぐ変える
+  // 声の音量と速さを、設定を動かしたらすぐ変える
   useEffect(() => {
-    if (voiceRef.current) voiceRef.current.volume = volOf('voice');
+    if (voiceRef.current) {
+      voiceRef.current.volume = volOf('voice');
+      voiceRef.current.playbackRate = speedNow();
+    }
   }, [settings]);
   const toggleSound = () => {
     if (soundOn) voiceRef.current?.pause();
@@ -219,7 +225,8 @@ export function Kamishibai({
   };
 
   // 1文字ずつ出す（速さは設定。「すぐ」なら全部いっぺんに）
-  const typeMs = TYPE_MS[settings.text];
+  // 速さ（設定の speed）で割る。「すぐ」は 0 のまま
+  const typeMs = TYPE_MS[settings.text] / speedNow();
   useEffect(() => {
     if (isComment) return setTyped(0);
     if (typeMs <= 0) return setTyped(text.length);
@@ -298,11 +305,12 @@ export function Kamishibai({
   useEffect(() => {
     if (!settings.auto || isComment || choosing || typing || !voiceDone) return;
     const read = VOICES.has(voiceKey(line.who === undefined ? 'ナレーション' : line.who, line.text)) && soundOn ? 0 : Math.min(4000, 600 + [...line.text].length * 70);
+    // 読む時間とオートの間も、速さで割る（12/23 本人「4倍速」）
     const t = setTimeout(() => {
       if (!getPanel()) nextRef.current();
-    }, read + settings.autoWait * 1000);
+    }, bySpeed(read + settings.autoWait * 1000));
     return () => clearTimeout(t);
-  }, [settings.auto, settings.autoWait, isComment, choosing, typing, voiceDone, pageIdx, lineIdx]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [settings.auto, settings.autoWait, settings.speed, isComment, choosing, typing, voiceDone, pageIdx, lineIdx]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // コメントの行: 画面に流して、少し待って次へ
   useEffect(() => {
@@ -315,7 +323,7 @@ export function Kamishibai({
       return { id: ++flowId, text: toKanji(c), top: 8 + l * 6.5, dur: 6 + ((flowId * 7) % 3), delay: start - now };
     });
     setFlows((f) => [...f.slice(-30), ...items]);
-    const t = setTimeout(() => nextRef.current(), COMMENT_NEXT_MS);
+    const t = setTimeout(() => nextRef.current(), bySpeed(COMMENT_NEXT_MS));
     return () => clearTimeout(t);
   }, [pageIdx, lineIdx]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -355,6 +363,7 @@ export function Kamishibai({
       <button type="button" className={settings.auto ? 'on' : ''} data-sfx="toggle" onClick={() => setSettings({ auto: !settings.auto })} title="声が終わったら、自動で次へ">
         オート
       </button>
+      <SpeedButton className="ks-speed" />
       <button type="button" onClick={skip} title="この場面を最後まで飛ばす（選択肢があれば、そこで止まる）">
         <IconSkip />
         スキップ

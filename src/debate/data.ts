@@ -119,9 +119,17 @@ export const CARDS: Record<string, Card> = {
   clip: {
     id: 'clip',
     kind: 'evidence',
-    title: '3年前の切り抜き動画',
+    // 探索の手がかりの名前（explore.ts の ITEM_NAME）とそろえる
+    title: '黒田の昔の切り抜き動画',
     img: 'story/x/cg-clip.jpg',
     text: '探索1で、氷室さんがリビングの機械から出した動画。ミナトさんの3年前の1億円企画を、黒田さんが切り抜いて広めたもの。\n明るい髪の女の子が、ひざをついた人の横を通りすぎて、『最後に、仲間を見捨てた』と赤い字が出る。',
+  },
+  note: {
+    id: 'note',
+    kind: 'evidence',
+    title: 'ミナトの企画ノート',
+    img: 'story/x/cg-note.jpg',
+    text: 'ミナトさんの控室の机にあった、何年も使っている企画のノート。\n3年前のページには、出る人の名前がならび、いくつかに赤いペンで書きこみがある。',
   },
   resume: {
     id: 'resume',

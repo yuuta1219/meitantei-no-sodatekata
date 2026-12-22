@@ -17,7 +17,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BaseEmblem, EdgeBlur, GameFrame } from '../ui/Frame';
 import { CARDS, NAME, type Line, type Op } from './data';
-import { FINAL_STAGE_OF_ROUND, chatMaker } from './chat';
+import { chatMaker } from './chat';
 import { DEBATES, MAX_MISS, RETRY_TEXT, clickRed, clockText, current, debateOf, give, insight, isLost, lapEnd, loopOf, newGame, noFail, solvedBy, type DebateId, type GState, type Step, type Stmt } from './rounds';
 import type { Det } from './data';
 import Stage3D, { type StageWho, type Tone } from './Stage3D';
@@ -27,7 +27,7 @@ import { voiceKey } from '../story/voiceKey';
 import { splitKanji, toKanji } from '../story/kanji';
 import { playSfx as playSfxAt } from '../story/script';
 import { playBgm } from '../story/bgm';
-import { volOf } from '../ui/settings';
+import { bySpeed, speedNow, volOf } from '../ui/settings';
 import { useSaveWhere } from '../game/saves';
 import { cgKey, markCg } from '../story/gallery';
 import { TransitionLayer, coverMs, revealMs, type TransState } from '../ui/Transition';
@@ -104,6 +104,8 @@ function playVoice(who: string, text: string): HTMLAudioElement | null {
   if (!who || !VOICES.has(key)) return null;
   const a = new Audio(A(`voice/${key}.mp3`));
   a.volume = volOf('voice');
+  // 速さ（設定の speed。12/23 本人「1.2倍〜4倍速」）。音の高さは変えない
+  a.playbackRate = speedNow();
   void a.play().catch(() => undefined);
   audio.__debateVoice = a;
   return a;
@@ -129,11 +131,12 @@ function waitLine(who: string, text: string, minMs: number, done: () => void): (
   const a = playVoice(who, text);
   if (!a) voiceOk = true;
   else {
-    a.onended = () => window.setTimeout(() => ((voiceOk = true), finish()), 350);
+    a.onended = () => window.setTimeout(() => ((voiceOk = true), finish()), bySpeed(350));
     // 声のファイルがまだ無い（ElevenLabs をまだ作っていない など）ときは、文の長さのぶんだけ待つ（すぐ次へ流れないように）
-    a.onerror = () => window.setTimeout(() => ((voiceOk = true), finish()), 600 + [...text].length * 110);
+    a.onerror = () => window.setTimeout(() => ((voiceOk = true), finish()), bySpeed(600 + [...text].length * 110));
   }
-  const t = window.setTimeout(() => ((minOk = true), finish()), minMs);
+  // 待ちは、速さで割る（声は playbackRate で速くなるので、声の終わりを待つのはそのまま）
+  const t = window.setTimeout(() => ((minOk = true), finish()), bySpeed(minMs));
   const safety = window.setTimeout(() => ((minOk = voiceOk = true), finish()), 16000);
   return () => {
     clearTimeout(t);
@@ -291,7 +294,13 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
   // セーブは、討論の頭から（討論の途中は残せない）。12/22
   useSaveWhere(() => ({
     where:
-      debate === 'd0' ? '練習の討論「やにかわの推理」の頭から' : debate === 'd1' ? '討論1「地下の密室」の頭から' : debate === 'd3' ? '最後の討論「三人の答え」の頭から' : '討論2「やにかわの説を崩す」の頭から',
+      debate === 'd0'
+        ? '練習の討論「やにかわの推理」の頭から'
+        : debate === 'd1'
+          ? '討論1「地下の密室」の頭から'
+          : DEBATES[debate].final
+            ? `最後の討論「${DEBATES[debate].heading}」の頭から`
+            : '討論2「やにかわの説を崩す」の頭から',
   }));
   const [ds, setDs] = useState<GState>(() => newGame(lack, debate, out).s);
   const [shown, setShown] = useState<GState>(ds);
@@ -389,7 +398,7 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
       window.setTimeout(() => {
         setThreads((t) => (t.cue === threadsCue.current && t.mode === 'unbind' ? { ...t, mode: 'off' } : t));
         setPinned((p) => (seqAtPin.current <= c ? null : p));
-      }, 1100);
+      }, bySpeed(1100));
     }
     // 練習の討論: やにかわが当てた瞬間、太字のほめコメントが20個くらいと、赤スパが5個、どっと流れる（12/22 本人）
     if (cur.kind === 'cutin' && debateOf(dsRef.current).practice) {
@@ -477,7 +486,8 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
     const hasRed = !!s.red && !isLost(dsRef.current);
     if (s.comments) pushChat(s.comments.map((t) => chatOf(t, true)));
     setFace(s.who, faceOf(s.who, s.text, { red: hasRed }));
-    const dur = lineMs(s.text) + (hasRed ? 1200 : 0);
+    // 流れる文字の出ている時間（--d）も、速さで短くする
+    const dur = (lineMs(s.text) + (hasRed ? 1200 : 0)) / speedNow();
     const n = ds.round * 100 + li + laps * 7;
     const v = VARIANTS[Math.floor(hash(n) * VARIANTS.length)];
     const fly: Fly = {
@@ -489,12 +499,12 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
       // 縦書きは、何列にもなっても、出す場所（コメント欄の手前まで）からはみ出さないように、左寄りに出す
       x: v === 'vert' ? 8 + hash(n + 1) * 56 : 4 + hash(n + 1) * 24,
       y: v === 'vert' ? 16 : (li + laps) % 2 ? 38 + hash(n + 2) * 14 : 17 + hash(n + 2) * 12,
-      dur: dur + 2600,
+      dur: dur + bySpeed(2600),
       born: performance.now(),
     };
     // ひとつ前のセリフまでだけ残す（12/21 本人「1個前までしか表示しなくていい、薄く」）
     setFlies((fs) => [...fs.slice(-1), fly]);
-    return waitLine(s.who, s.text, VOICES.has(voiceKey(s.who, s.text)) ? 900 + (hasRed ? 1200 : 0) : dur, () => {
+    return waitLine(s.who, s.text, VOICES.has(voiceKey(s.who, s.text)) ? 900 + (hasRed ? 1200 : 0) : dur * speedNow(), () => {
       setLi(li + 1);
       setSeq((k) => k + 1);
     });
@@ -522,8 +532,9 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
 
   // 最後の討論: 論点が進むと、流れるコメントも変わる（12/23 本人「コメントもそれに合わせて、変わっていく感じで」）
   useEffect(() => {
-    const n = FINAL_STAGE_OF_ROUND[ds.round];
-    if (debate === 'd3' && n !== undefined) maker.setStage(n);
+    const n = debateOf(ds).chatStages?.[ds.round];
+    if (n !== undefined) maker.setStage(n);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debate, ds.round]);
   // 最後の討論は、結果の画面を出さずに、そのまま紙芝居へ（12/23 本人「湊さんを見に行こうから紙芝居」）
   useEffect(() => {
@@ -551,7 +562,7 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
     setRetry(false);
     setFlies([]);
     setChat([]);
-    maker = chatMaker(debate === 'd0' ? 'practice' : debate === 'd3' ? 'final' : 'main');
+    maker = chatMaker(debate === 'd0' ? 'practice' : DEBATES[debate].final ? 'final' : 'main');
     setBackdrop(null);
     setThreads({ mode: 'off', cue: 0, target: null });
     setPinned(null);
@@ -994,7 +1005,7 @@ function Result({ s, onRetry, onNext }: { s: GState; onRetry: () => void; onNext
   const end = d.start + d.deadline;
   const at = `${Math.floor(end / 60) % 24}時${end % 60 ? `${end % 60}分` : ''}`;
   const title = win
-    ? s.debate === 'd3'
+    ? d.final
       ? '氷室の言い訳は、ぜんぶ、くずれた'
       : s.debate === 'd0'
       ? '黒田が、覆面の人だった'
