@@ -17,8 +17,8 @@ import type { StoryPage } from './script';
 export type TransKind = 'zaza' | 'wipe' | 'iris' | 'crt' | 'thread' | 'flash' | 'fade' | 'cut';
 
 /** 隠すまでの時間・あらわすまでの時間（ミリ秒）。隠しきったところで、ページを切りかえる */
-export const COVER_MS: Record<TransKind, number> = { zaza: 300, wipe: 360, iris: 560, crt: 460, thread: 1800, flash: 160, fade: 320, cut: 0 };
-export const REVEAL_MS: Record<TransKind, number> = { zaza: 340, wipe: 380, iris: 600, crt: 420, thread: 1100, flash: 480, fade: 360, cut: 0 };
+export const COVER_MS: Record<TransKind, number> = { zaza: 300, wipe: 360, iris: 560, crt: 460, thread: 1150, flash: 160, fade: 320, cut: 0 };
+export const REVEAL_MS: Record<TransKind, number> = { zaza: 340, wipe: 380, iris: 600, crt: 420, thread: 950, flash: 480, fade: 360, cut: 0 };
 
 /** 昔の動画の絵（回想の色にして、札は「回想」ではなく「動画」。探索1のリビングの機械・エンディングの3年前の映像）。12/22 本人 */
 export const VIDEO_IMGS = new Set(['x/cg-clip', 'end/cg-footage']);
