@@ -22,7 +22,7 @@ describe('なにもしないEND', () => {
   });
   it('ドッキリが成功した世界。ミナトが引退を言って、配信のあと氷室が言って泣く。1億円は氷室に。最後は「なにもしないEND」の札', () => {
     const lines = NOTHING_END.flatMap((p) => p.lines.map((l) => l.text));
-    expect(lines).toContain('と、いうわけで、ぼくは引退します！');
+    expect(lines).toContain('と、いうわけで、責任とって、ぼくは引退します！');
     expect(lines).toContain('わたしは、声をあげて、泣いた。');
     expect(lines).toContain('……殺せばよかった');
     expect(lines).toContain('氷室さん。そんなこと、言っちゃだめです');
