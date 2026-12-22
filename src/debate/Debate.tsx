@@ -130,6 +130,9 @@ function waitLine(who: string, text: string, minMs: number, done: () => void): (
   };
 }
 
+/** カットインが出ていく時間（debate.css の ci-*-out と同じ） */
+const CUTIN_OUT_MS = 360;
+
 /** 効果音（public/sfx。音量は script.ts の SFX_VOLUME） */
 const playSfx = (name: string) => playSfxAt(name, A(''));
 
@@ -281,6 +284,8 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
   const [flies, setFlies] = useState<Fly[]>([]);
   const [started, setStarted] = useState(false);
   const [help, setHelp] = useState(false);
+  /** カットインが出ていくところ（決め台詞の声が終わったあと） */
+  const [cutOut, setCutOut] = useState(false);
   const [chat, setChat] = useState<Chat[]>([]);
   /** 赤い糸。target = 巻きつく赤い言葉の場所（画面の px） */
   const [threads, setThreads] = useState<{ mode: ThreadMode; cue: number; target: Target | null }>({ mode: 'off', cue: 0, target: null });
@@ -389,13 +394,28 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
     const voiced = !silent;
     const who = cur.kind === 'inner' ? '氷室' : cur.who;
     const kind = cur.kind;
-    return waitLine(voiced ? who : '', cur.text, kind === 'cutin' ? 2000 : kind === 'lost' ? lineMs(cur.text, kind) : voiced ? 900 : lineMs(cur.text, kind), () => {
+    let outTimer = 0;
+    const stop = waitLine(voiced ? who : '', cur.text, kind === 'cutin' ? 2000 : kind === 'lost' ? lineMs(cur.text, kind) : voiced ? 900 : lineMs(cur.text, kind), () => {
       // 巻ききったら、そのまま（論点1では、渡すものを選ぶあいだも巻かれている）。ほどけたら、消す
       if (kind === 'bind') setThreads((t) => ({ ...t, mode: 'hold' }));
-
+      // カットインは、決め台詞の声が終わるまで出したまま。終わってから出ていく（12/22 本人。動きは debate.css の .dg-cutin.out）
+      if (kind === 'cutin') {
+        setCutOut(true);
+        outTimer = window.setTimeout(() => {
+          setCutOut(false);
+          setQueue((q) => q.slice(1));
+          setSeq((n) => n + 1);
+        }, CUTIN_OUT_MS);
+        return;
+      }
       setQueue((q) => q.slice(1));
       setSeq((n) => n + 1);
     });
+    return () => {
+      stop();
+      window.clearTimeout(outTimer);
+      setCutOut(false);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seq, !!cur]);
 
@@ -429,7 +449,8 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
       v,
       // 左上の情報（LIVE・論点の1行）と重ならないように、画面の上から16%より下にだけ出す
       // ひとつ前のセリフ（うすく残す）と重ならないように、横書きは上の段と下の段に交互に出す
-      x: v === 'vert' ? 8 + hash(n + 1) * 70 : 4 + hash(n + 1) * 24,
+      // 縦書きは、何列にもなっても、出す場所（コメント欄の手前まで）からはみ出さないように、左寄りに出す
+      x: v === 'vert' ? 8 + hash(n + 1) * 56 : 4 + hash(n + 1) * 24,
       y: v === 'vert' ? 16 : (li + laps) % 2 ? 38 + hash(n + 2) * 14 : 17 + hash(n + 2) * 12,
       dur: dur + 2600,
       born: performance.now(),
@@ -743,7 +764,7 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
 
       {/* ================= カットイン・記録・くずれた */}
       {cur?.kind === 'cutin' && cutWho && (
-        <div className={`dg-cutin who-${cutWho}`} key={`ci${seq}`}>
+        <div className={`dg-cutin who-${cutWho}${cutOut ? ' out' : ''}`} key={`ci${seq}`}>
           <div className="dg-cutin-band" />
           <img src={A(`sprite/${cutWho}-cutin.webp`)} alt="" />
           <div className="dg-cutin-text">
@@ -847,7 +868,7 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
               <ul>
                 <li>
                   <b>みんなの話の「あやしい」赤い言葉を押す。</b>
-                  みんなの話が、画面に流れる。やにかわの手がかり（画面の文に出る）と合わないところ・気になるところを押す。本当のことを言っているだけの赤い言葉もまざっている。
+                  みんなの話が、画面に流れる。おかしいところ・気になるところを押す。本当のことを言っているだけの赤い言葉もまざっている。
                 </li>
                 <li>
                   <b>やにかわに記録をたのまれたら、手持ちから1つ見せる。</b>

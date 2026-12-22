@@ -157,7 +157,7 @@ describe('失敗', () => {
   });
 
   it('立ち絵の差分は、その人の絵があるものだけ。カットインは決め台詞', () => {
-    const ID: Record<string, keyof typeof FACES> = { 氷室: 'himuro', 霧生: 'kiryu', 雨宮: 'kamishiro', 月城: 'tsukishiro', やにかわ: 'yanikawa' };
+    const ID: Record<string, keyof typeof FACES> = { 氷室: 'himuro', 霧生: 'kiryu', 雨宮: 'kamishiro', 月城: 'tsukishiro', やにかわ: 'yanikawa', 黒田: 'kuroda' };
     for (const [who, rows] of Object.entries(FACE_TABLE)) for (const f of Object.values(rows)) expect(FACES[ID[who]]).toContain(f);
     for (const r of ROUNDS) expect(Object.values(KIME)).toContain(r.cutin);
     expect(faceOf('氷室', '朝の7時に、船が来る', { kind: 'inner' })).toBe('tense');

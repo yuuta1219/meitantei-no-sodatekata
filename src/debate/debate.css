@@ -115,13 +115,14 @@ button:disabled { cursor: default; }
 @keyframes dg-sc-in { from { opacity: 0; transform: translateX(18px) scale(0.96); } to { opacity: 1; transform: none; } }
 
 /* ---- 流れる文字（討論のセリフ。人や前のセリフに重なってよい） */
-.dg-flow { position: absolute; inset: 0; z-index: 4; overflow: hidden; pointer-events: none; transition: opacity 0.5s; }
+/* 流れる文字は、右のコメント欄（右から 30+270px）にかからないところだけに出す（12/22。長いセリフや縦書きがコメント欄にかぶっていた）。押したセリフ（.dg-pin）も同じ場所 */
+.dg-flow { position: absolute; inset: 0 320px 0 0; z-index: 4; overflow: hidden; pointer-events: none; transition: opacity 0.5s; }
 .dg.still .dg-flow { opacity: 0.12; }
 /* 流れる文字。ゆっくり少しだけ動く。動く幅は px で決めて、画面の横幅に左右されない
    （12/21 本人「移動する系の文字、画面幅によってめっちゃ動く。それやめて」→ 一度止めたら「セリフが動かなくなった、バグ？」。動きは残して、幅を小さく決めた）。
    ひとつ前のセリフだけ、うすく残す（.old。本人「1個前までしか表示しなくていい、薄く」）。
    動き（.fl-<出し方>）は transform だけ。出るときのふわっと（fl-in）は、べつのアニメ（backwards）なので、.old のうすさが効く */
-.fl { position: absolute; max-width: 72%; pointer-events: none; animation-duration: var(--d), 0.45s; animation-timing-function: cubic-bezier(0.25, 0.6, 0.35, 1), ease-out; animation-fill-mode: both, backwards; transition: opacity 0.35s ease; --c: #f6ecd0; --s: rgba(40, 20, 10, 0.95); }
+.fl { position: absolute; max-width: 66%; pointer-events: none; animation-duration: var(--d), 0.45s; animation-timing-function: cubic-bezier(0.25, 0.6, 0.35, 1), ease-out; animation-fill-mode: both, backwards; transition: opacity 0.35s ease; --c: #f6ecd0; --s: rgba(40, 20, 10, 0.95); }
 .fl.old { opacity: 0.26; }
 @keyframes fl-in { from { opacity: 0; filter: blur(5px); } to { opacity: 1; filter: blur(0); } }
 .fl.who-yanikawa { --c: #fff1d6; --s: #4a2a12; }
@@ -129,7 +130,8 @@ button:disabled { cursor: default; }
 .fl.who-kamishiro { --c: #e2f8b4; --s: #26340c; }
 .fl.who-tsukishiro { --c: #ffd0dc; --s: #4a0c1e; }
 .fl-who { display: inline-block; margin-bottom: 6px; padding: 2px 12px 3px; font-family: 'Noto Serif JP', serif; font-weight: 700; font-size: 1.05rem; letter-spacing: 0.24em; color: #1a1426; background: var(--c); box-shadow: 0 0 0 2px rgba(10, 8, 18, 0.85); }
-.fl-text { display: block; font-family: 'Noto Serif JP', serif; font-weight: 700; font-size: 3.2rem; line-height: 1.4; letter-spacing: 0.04em; color: var(--c); text-shadow: 2px 0 0 var(--s), -2px 0 0 var(--s), 0 2px 0 var(--s), 0 -2px 0 var(--s), 2px 2px 0 var(--s), -2px -2px 0 var(--s), 2px -2px 0 var(--s), -2px 2px 0 var(--s), 0 0 22px rgba(0, 0, 0, 0.85); }
+/* 折り返しは文節ごと（「全員な」が「全／員な」に分かれないように。12/22。lang="ja" の Chrome で効く。ほかのブラウザはふつうの折り返し） */
+.fl-text { display: block; word-break: auto-phrase; font-family: 'Noto Serif JP', serif; font-weight: 700; font-size: 3.2rem; line-height: 1.4; letter-spacing: 0.04em; color: var(--c); text-shadow: 2px 0 0 var(--s), -2px 0 0 var(--s), 0 2px 0 var(--s), 0 -2px 0 var(--s), 2px 2px 0 var(--s), -2px -2px 0 var(--s), 2px -2px 0 var(--s), -2px 2px 0 var(--s), 0 0 22px rgba(0, 0, 0, 0.85); }
 .fl-red { pointer-events: auto; display: inline; padding: 0 4px; margin: 0 2px; border: 0; border-bottom: 2px solid rgba(255, 90, 120, 0.85); background: rgba(120, 8, 28, 0.4); font: inherit; letter-spacing: inherit; color: #ff5a78; text-shadow: 2px 0 0 #3a0010, -2px 0 0 #3a0010, 0 2px 0 #3a0010, 0 -2px 0 #3a0010, 0 0 16px rgba(255, 40, 80, 0.85); cursor: crosshair; animation: fl-redglow 0.9s ease-in-out infinite; }
 .fl-red:hover { color: #fff; background: rgba(224, 30, 70, 0.75); }
 @keyframes fl-redglow { 50% { text-shadow: 2px 0 0 #3a0010, -2px 0 0 #3a0010, 0 2px 0 #3a0010, 0 -2px 0 #3a0010, 0 0 30px rgba(255, 40, 80, 1); } }
@@ -158,7 +160,7 @@ button:disabled { cursor: default; }
 .dg-dim.on { opacity: 1; }
 
 /* ---- 正解の言葉を押したセリフ（押した瞬間の形で止めて、糸がほどけるまで出しておく） */
-.dg-pin { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.dg-pin { position: absolute; inset: 0 320px 0 0; z-index: 4; pointer-events: none; }
 .dg-pin .fl.frozen, .dg-pin .fl.frozen .fl-text { animation-play-state: paused !important; animation-delay: var(--fz) !important; }
 .dg-pin .fl-red { pointer-events: none; color: #ff7a92; background: rgba(160, 10, 40, 0.55); }
 /* 砕け散る: 一瞬ふるえて光ったあと、1文字ずつ、ばらばらの向きに回りながら飛んで消える */
@@ -185,15 +187,24 @@ button:disabled { cursor: default; }
 .dg-cutin.who-tsukishiro { --c: #d8345a; }
 .dg-cutin::before { content: ''; position: absolute; inset: 0; background: #fff; animation: ci-flash 0.5s ease-out forwards; }
 @keyframes ci-flash { from { opacity: 0.85; } to { opacity: 0; } }
-.dg-cutin-band { position: absolute; left: -10%; right: -10%; top: 26%; height: 44%; transform: rotate(-7deg); background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.16) 0 2px, transparent 2px 26px), linear-gradient(90deg, #0b0812 0%, var(--c) 45%, #0b0812 100%); box-shadow: 0 0 0 4px #ecd39a, 0 0 0 9px #0b0812, 0 0 60px rgba(0, 0, 0, 0.7); animation: ci-band 2s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
-@keyframes ci-band { 0% { transform: rotate(-7deg) translateX(-110%); } 18% { transform: rotate(-7deg) translateX(0); } 82% { transform: rotate(-7deg) translateX(0); opacity: 1; } 100% { transform: rotate(-7deg) translateX(110%); opacity: 0; } }
+.dg-cutin-band { position: absolute; left: -10%; right: -10%; top: 26%; height: 44%; transform: rotate(-7deg); background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.16) 0 2px, transparent 2px 26px), linear-gradient(90deg, #0b0812 0%, var(--c) 45%, #0b0812 100%); box-shadow: 0 0 0 4px #ecd39a, 0 0 0 9px #0b0812, 0 0 60px rgba(0, 0, 0, 0.7); animation: ci-band 0.36s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+/* 入ったら、そのまま止まる。出ていくのは、カットインの声が終わってから（.out。12/22 本人「カットインのセリフが終わるまで、出したまま」） */
+@keyframes ci-band { from { transform: rotate(-7deg) translateX(-110%); } to { transform: rotate(-7deg) translateX(0); } }
+.dg-cutin.out .dg-cutin-band { animation: ci-band-out 0.36s cubic-bezier(0.5, 0, 0.8, 0.4) forwards; }
+@keyframes ci-band-out { from { transform: rotate(-7deg) translateX(0); opacity: 1; } to { transform: rotate(-7deg) translateX(110%); opacity: 0; } }
 /* カットインの絵は、頭から腰まで画面いっぱいに描いた「一番かっこいいポーズ」（sprite/<id>-cutin.webp） */
-.dg-cutin img { position: absolute; left: -3%; top: -2%; height: 112%; filter: drop-shadow(0 0 0 #fff) drop-shadow(8px 0 0 rgba(0, 0, 0, 0.6)); animation: ci-face 2s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
-@keyframes ci-face { 0% { transform: translateX(-60%) scale(1.15); opacity: 0; } 18% { transform: translateX(0) scale(1); opacity: 1; } 82% { transform: translateX(3%) scale(1.02); opacity: 1; } 100% { transform: translateX(20%); opacity: 0; } }
-.dg-cutin-text { position: absolute; right: 5%; top: 44%; text-align: right; animation: ci-text 2s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+.dg-cutin img { position: absolute; left: -3%; top: -2%; height: 112%; filter: drop-shadow(0 0 0 #fff) drop-shadow(8px 0 0 rgba(0, 0, 0, 0.6)); animation: ci-face 0.36s cubic-bezier(0.2, 0.9, 0.3, 1) both, ci-face-hold 6s linear 0.36s forwards; }
+@keyframes ci-face { from { transform: translateX(-60%) scale(1.15); opacity: 0; } to { transform: translateX(0) scale(1); opacity: 1; } }
+/* 出しているあいだは、ゆっくり少しだけ寄る */
+@keyframes ci-face-hold { from { transform: translateX(0) scale(1); } to { transform: translateX(3%) scale(1.02); } }
+.dg-cutin.out img { animation: ci-face-out 0.36s ease-in forwards; }
+@keyframes ci-face-out { from { transform: translateX(2%) scale(1.01); opacity: 1; } to { transform: translateX(20%); opacity: 0; } }
+.dg-cutin-text { position: absolute; right: 5%; top: 44%; text-align: right; animation: ci-text 0.44s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
 /* 決め台詞は、長くても1行に収まるように、字数で大きさを決める（--n = 字数） */
 .dg-cutin-text b { display: block; white-space: nowrap; font-family: 'Noto Serif JP', serif; font-weight: 900; font-size: min(4.8rem, calc(42vw / var(--n, 8))); letter-spacing: 0.06em; color: #fff; text-shadow: 3px 0 0 #1a1426, -3px 0 0 #1a1426, 0 3px 0 #1a1426, 0 -3px 0 #1a1426, 6px 6px 0 #1a1426, 0 0 40px var(--c); transform: rotate(-7deg); }
-@keyframes ci-text { 0% { transform: translateX(40%); opacity: 0; } 22% { transform: translateX(0); opacity: 1; } 82% { opacity: 1; } 100% { transform: translateX(-10%); opacity: 0; } }
+@keyframes ci-text { from { transform: translateX(40%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+.dg-cutin.out .dg-cutin-text { animation: ci-text-out 0.36s ease-in forwards; }
+@keyframes ci-text-out { from { transform: translateX(0); opacity: 1; } to { transform: translateX(-10%); opacity: 0; } }
 
 /* ---- 氷室の論点: 渡すものを選ぶ（右） */
 .dg-give { position: absolute; right: 36px; top: 50%; transform: translateY(-50%); z-index: 6; width: 480px; padding: 18px 18px 16px; background: linear-gradient(180deg, rgba(28, 21, 40, 0.9), rgba(10, 8, 18, 0.94)); border: 1px solid rgba(217, 181, 106, 0.6); outline: 1px solid rgba(217, 181, 106, 0.18); outline-offset: 4px; backdrop-filter: blur(6px); animation: dg-slide 0.3s ease-out; }
