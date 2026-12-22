@@ -66,12 +66,14 @@ export const BGM_PLAN: Record<string, BgmPlan> = {
   // 「自供する」のバッドエンド
   madend: { start: 'bad-end' },
   // 確定 → ケーキの箱（回想）
-  // なにもしないEND（12/22）: 氷室の曲のまま → 配信（ドッキリのネタばらし・引退）→ 氷室が泣く
+  // なにもしないEND（12/22）: 氷室の曲のまま → 配信（ドッキリのネタばらし・引退）→ 配信が終わって、ミナトが入ってくると曲が止まる（氷室が言う）→ 泣きくずれる → 朝の桟橋（1億円）
   nothing: {
     start: 'himuro-theme',
     cues: [
       { at: tone('live'), bgm: 'live-stream' },
+      { at: says('いやー、おつかれ'), bgm: 'none' },
       { at: img('c1/cg-himuro-head'), bgm: 'answer' },
+      { at: bg('pier-dawn'), bgm: 'dawn' },
     ],
   },
   aftermid: {

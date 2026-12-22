@@ -20,10 +20,13 @@ describe('なにもしないEND', () => {
     expect(STEPS[3].note).toContain('「なにもしない」を選んだ場合');
     expect(STEPS.flatMap((s) => [...s.text, s.note ?? '']).join('')).not.toMatch(/「はい」|「いいえ」/);
   });
-  it('ドッキリが成功した世界。ミナトが引退を言って、氷室が泣く。最後は「なにもしないEND」の札', () => {
+  it('ドッキリが成功した世界。ミナトが引退を言って、配信のあと氷室が言って泣く。1億円は氷室に。最後は「なにもしないEND」の札', () => {
     const lines = NOTHING_END.flatMap((p) => p.lines.map((l) => l.text));
     expect(lines).toContain('と、いうわけで、ぼくは引退します！');
     expect(lines).toContain('わたしは、声をあげて、泣いた。');
+    expect(lines).toContain('……殺せばよかった');
+    expect(lines).toContain('氷室さん。そんなこと、言っちゃだめです');
+    expect(lines).toContain('スマホにさわってないのは、氷室だけ。ってことで、1億円は、氷室に！');
     // ひなのが自分で頼んだことは、真エンドの資料でだけわかる。ここでは話さない（12/22 本人）
     expect(lines.join('')).not.toMatch(/頼まれ|悪役のほうが/);
     expect(NOTHING_END.at(-1)!.title).toBe(true);
