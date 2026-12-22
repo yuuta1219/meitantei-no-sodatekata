@@ -66,6 +66,15 @@ export const BGM_PLAN: Record<string, BgmPlan> = {
   // 「自供する」のバッドエンド
   madend: { start: 'bad-end' },
   // 確定 → ケーキの箱（回想）
+  // なにもしないEND（12/22）: 氷室の曲のまま → 配信（ドッキリのネタばらし）→ 3年前の話 → 氷室が泣く
+  nothing: {
+    start: 'himuro-theme',
+    cues: [
+      { at: tone('live'), bgm: 'live-stream' },
+      { at: says('3年前の、1億円企画の最後の夜'), bgm: 'memory' },
+      { at: img('c1/cg-himuro-head'), bgm: 'answer' },
+    ],
+  },
   aftermid: {
     start: 'night-calm',
     cues: [{ at: img('c2/cg-edit-photo'), bgm: 'memory' }],

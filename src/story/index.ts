@@ -5,11 +5,14 @@ import endings from '../../story/endings.txt?raw';
 import explore from '../../story/explore.txt?raw';
 import courtFix from '../../story/court-fix.txt?raw';
 import opening from '../../story/opening.txt?raw';
+import nothing from '../../story/nothing.txt?raw';
 import { parseScript, type StoryPage } from './script';
 
 const EP1 = parseScript(ep1);
 /** 開幕（ゲームのいちばん最初。20時30分、氷室がミナトを殴る。12/22 本人）。このあとタイトルロゴ → プロローグ。台本は story/opening.txt */
 export const OPENING: StoryPage[] = parseScript(opening).prologue;
+/** なにもしないEND（プロローグで「なにもしない」→ 4回の確認のあと。真エンドを見た人だけ。12/22 本人「しょうもない END」）。台本は story/nothing.txt */
+export const NOTHING_END: StoryPage[] = parseScript(nothing).prologue;
 export const PROLOGUE: StoryPage[] = EP1.prologue;
 /** 1章（配信が止まったあと 〜 迷推理 〜「育てなきゃ」）。台本の「## チャプター1」 */
 export const CHAPTER1: StoryPage[] = EP1.chapters[0]?.before ?? [];

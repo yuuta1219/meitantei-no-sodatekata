@@ -96,6 +96,11 @@ function save() {
   }
   listeners.forEach((f) => f());
 }
+/** 全部の CG を見つけたことにする（なにもしないEND の「エンディングと CG を、全部開放します」。12/22 本人） */
+export function unlockAllCg(): void {
+  found = [...new Set([...all(), ...ALL_CG.map((c) => c.key)])];
+  save();
+}
 /** 紙芝居が一枚絵のページを出したとき */
 export function markCg(img: string | undefined): void {
   if (!isCg(img) || all().includes(img)) return;

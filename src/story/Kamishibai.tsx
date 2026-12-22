@@ -55,6 +55,10 @@ const laneFree: number[] = Array(LANES).fill(0);
 
 /**
  * onChoice: 選択肢（【選択】の行）のあるページで、えらんだときに呼ぶ。渡さなければ、えらんだら onDone
+ * showChoice: 出す選択肢をしぼる（プロローグの「なにもしない」は、真エンドを見た人だけ。12/22 本人）
+ * goOnChoices: えらんだら、紙芝居を終えずに、そのまま次のページへ進む選択肢（プロローグの「殴る」）
+ * holdChoice: えらんだときに呼ぶ。true を返したら、選択肢を出したままにする（上に確認の画面を重ねる）
+ * pickRef: 外から選択肢をえらぶための入れもの（確認の画面で「殴る」を押したら、紙芝居の「殴る」をえらんだことにする）
  * bgm: どの曲の流れにするか（bgmCues.ts の BGM_PLAN の名前）。渡さなければ、いま鳴っている曲をそのまま続ける（探索の場所ごとの紙芝居など）
  * chapter: ログの章の名前（「1章」など）。セーブのスロットにも出す
  * savable: false なら、この紙芝居のページからはセーブしない（探索の場所ごとの紙芝居。地図からのセーブになる）
@@ -65,6 +69,10 @@ export function Kamishibai({
   pages,
   onDone,
   onChoice,
+  showChoice,
+  goOnChoices,
+  holdChoice,
+  pickRef,
   bgm,
   chapter = 'そのほか',
   savable = true,
@@ -75,6 +83,10 @@ export function Kamishibai({
   pages: StoryPage[];
   onDone: () => void;
   onChoice?: (choice: string) => void;
+  showChoice?: (choice: string) => boolean;
+  goOnChoices?: string[];
+  holdChoice?: (choice: string) => boolean;
+  pickRef?: { current: ((choice: string) => void) | null };
   bgm?: string;
   chapter?: string;
   savable?: boolean;
@@ -259,9 +271,21 @@ export function Kamishibai({
   const choose = (c: string) => {
     if (trRef.current) return;
     voiceRef.current?.pause();
+    if (holdChoice?.(c)) return;
     setChoosing(false);
+    // そのまま次のページへ（プロローグの「殴る」）
+    if (goOnChoices?.includes(c) && pageIdx + 1 < pages.length) {
+      const to = pageIdx + 1;
+      runTrans(transFor(page, pages[to]), () => {
+        setPageIdx(to);
+        setLineIdx(0);
+      });
+      return;
+    }
     runTrans(exit, () => (onChoice ? onChoice(c) : onDone()), false);
   };
+  const choices = (page.choices ?? []).filter((c) => !showChoice || showChoice(c));
+  if (pickRef) pickRef.current = choose;
   const nextRef = useRef(next);
   nextRef.current = next;
   const doneRef = useRef(skip);
@@ -428,10 +452,10 @@ export function Kamishibai({
       <BaseEmblem />
 
       {/* 選択肢: 画面のまん中にボタンでならべる（12/7 本人）。えらぶまで、ほかのところを押しても進まない */}
-      {choosing && page.choices && (
+      {choosing && choices.length > 0 && (
         // 長い選択肢（探索のヒントの3択など）は、横に広く、字のあいだをつめる
-        <div className={`ks-choices${page.choices.some((c) => c.length > 10) ? ' long' : ''}`} onClick={(e) => e.stopPropagation()}>
-          {page.choices.map((c) => (
+        <div className={`ks-choices${choices.some((c) => c.length > 10) ? ' long' : ''}`} onClick={(e) => e.stopPropagation()}>
+          {choices.map((c) => (
             <button key={c} className="ks-choice" onClick={() => choose(c)}>
               {c}
             </button>

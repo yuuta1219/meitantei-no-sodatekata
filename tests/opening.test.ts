@@ -1,0 +1,30 @@
+/** プロローグ（開幕）と、なにもしないEND（12/22 本人「しょうもない END」） */
+import { describe, expect, it } from 'vitest';
+import { NOTHING_END, OPENING } from '../src/story';
+import { STEPS } from '../src/ui/NothingConfirm';
+
+describe('プロローグ（開幕）', () => {
+  it('盾を取ったところで「殴る／なにもしない」（なにもしないは、真エンドを見た人だけ。App.tsx の showChoice）', () => {
+    const p = OPENING.find((x) => x.choices?.length)!;
+    expect(p.choices).toEqual(['殴る', 'なにもしない']);
+    expect(p.lines.some((l) => l.text === 'ミナトさんは、まだ背中を向けている。')).toBe(true);
+    // 殴るは、そのまま次のページ（ふり向きかけるミナト）
+    expect(OPENING[OPENING.indexOf(p) + 1].img).toBe('op/cg-minato-turn');
+  });
+});
+
+describe('なにもしないEND', () => {
+  it('確認は4回（ボタンは「殴る」「なにもしない」）。3回目で全部開放の話、4回目には注意書き', () => {
+    expect(STEPS).toHaveLength(4);
+    expect(STEPS[2].text.join('')).toContain('全部開放');
+    expect(STEPS[3].note).toContain('「なにもしない」を選んだ場合');
+    expect(STEPS.flatMap((s) => [...s.text, s.note ?? '']).join('')).not.toMatch(/「はい」|「いいえ」/);
+  });
+  it('ドッキリが成功した世界。ミナトが引退を言って、氷室が泣く。最後は「なにもしないEND」の札', () => {
+    const lines = NOTHING_END.flatMap((p) => p.lines.map((l) => l.text));
+    expect(lines).toContain('と、いうわけで、ぼくは引退します！');
+    expect(lines).toContain('わたしは、声をあげて、泣いた。');
+    expect(NOTHING_END.at(-1)!.title).toBe(true);
+    expect(NOTHING_END.at(-1)!.lines[0].text).toBe('なにもしないEND');
+  });
+});

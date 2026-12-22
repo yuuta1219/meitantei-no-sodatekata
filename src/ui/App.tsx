@@ -18,9 +18,9 @@
  * 12/21 本人「LP とゲーム開始の動線をつくって」: 章の頭（CHECKPOINT）に来るたびに、そこまでの結果を localStorage に残して、
  *   タイトルの「つづきから」で、その章の頭から始められる。エンディングまで行ったら消す。1回クリアしたら「探索1から」（話をとばす）も出す
  */
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Kamishibai } from '../story/Kamishibai';
-import { AFTER_MID, CAFE, CHAPTER1, CHAPTER1_AFTER, CHAPTER1_BEFORE, COURT_AFTER_MID, OPENING, COURT_MIDPOINT, ENDINGS, HOWTO, MAD_END, MIDPOINT, NEW_ENDINGS, NIGHT, PROLOGUE, TRUE_ED_AT, exploreScene } from '../story';
+import { AFTER_MID, CAFE, CHAPTER1, CHAPTER1_AFTER, CHAPTER1_BEFORE, COURT_AFTER_MID, NOTHING_END, OPENING, COURT_MIDPOINT, ENDINGS, HOWTO, MAD_END, MIDPOINT, NEW_ENDINGS, NIGHT, PROLOGUE, TRUE_ED_AT, exploreScene } from '../story';
 import { Debate } from '../debate/Debate';
 import { DEBATES, toldDets, type GState } from '../debate/rounds';
 import type { Det } from '../debate/data';
@@ -34,13 +34,15 @@ import { Investigate } from './Investigate';
 import { TitleDrop } from './TitleDrop';
 import { TitleScreen } from './TitleScreen';
 import { EdMovie } from './EdMovie';
+import { NothingConfirm, SecretNotice } from './NothingConfirm';
+import { unlockAllCg } from '../story/gallery';
 import { SystemBar, SystemHost } from './SystemHost';
 import { clearLog } from '../story/history';
 import type { SaveBase, SaveData } from '../game/saves';
 import { playBgm } from '../story/bgm';
 
 
-type Screen = 'title' | 'opening' | 'prologue' | 'chapter1' | 'd0' | 'chapter1b' | 'titledrop' | 'cafe' | 'x1in' | 'x1' | 'd1' | 'x2in' | 'x2' | 'd2' | 'truth' | 'hub' | 'midpoint' | 'madend' | 'aftermid' | 'ending2' | 'ed' | 'trueend' | 'howto' | 'night' | 'turn' | 'ending';
+type Screen = 'title' | 'opening' | 'nothing' | 'prologue' | 'chapter1' | 'd0' | 'chapter1b' | 'titledrop' | 'cafe' | 'x1in' | 'x1' | 'd1' | 'x2in' | 'x2' | 'd2' | 'truth' | 'hub' | 'midpoint' | 'madend' | 'aftermid' | 'ending2' | 'ed' | 'trueend' | 'howto' | 'night' | 'turn' | 'ending';
 const DET_NAME: Record<Det, string> = { kiryu: '霧生', kamishiro: '雨宮', tsukishiro: '月城' };
 /** リビングの画面の「ログ」に出す、これまでに読んだ話 */
 const HUB_LOG = [
@@ -57,8 +59,13 @@ const ENDING_TEXT: Record<Seen, string> = {
   tsukishiro: '「なぜ」を見ぬいた月城さんに、真実をまかせた。',
   bad: 'だれも真実にとどかないまま、朝の船が来た。',
   mad: '3章で、わたしは自分から名乗り出た。',
+  nothing: 'あの夜、わたしは、なにもしなかった。ドッキリは、大成功だった。',
 };
-const ENDING_NAME: Record<Seen, string> = { kamishiro: '雨宮の答え', kiryu: '霧生の答え', tsukishiro: '月城の答え', true: 'TRUE END　三人の答え', bad: 'BAD END', mad: '狂人END' };
+const ENDING_NAME: Record<Seen, string> = { kamishiro: '雨宮の答え', kiryu: '霧生の答え', tsukishiro: '月城の答え', true: 'TRUE END　三人の答え', bad: 'BAD END', mad: '狂人END', nothing: 'なにもしないEND' };
+/** 記録に出すエンディングの順 */
+const ALL_SEEN: Seen[] = ['true', 'kiryu', 'kamishiro', 'tsukishiro', 'bad', 'mad', 'nothing'];
+/** 真エンドを見たあとの「特殊エンディングが、解放されました」を、もう出したか（localStorage） */
+const SECRET_KEY = 'smaho.secretNotice';
 
 /** 章の頭（「つづきから」でもどれるところ）と、タイトルに出す名前。法廷パロの流れだけ */
 const CHECKPOINT: Partial<Record<Screen, string>> = {
@@ -102,7 +109,7 @@ function saveResume(r: Resume | null) {
 const isTouch = () => typeof window !== 'undefined' && (window.matchMedia?.('(pointer: coarse)').matches || window.innerWidth < 900);
 
 /** 見たエンディング（タイトルに出す）。'mad' = 狂人END（2章で「自供する」） */
-type Seen = Ending | 'mad';
+type Seen = Ending | 'mad' | 'nothing';
 interface Progress {
   loops: number;
   endings: Seen[];
@@ -153,6 +160,27 @@ export function App() {
   const [grown, setGrown] = useState<Det[]>([]);
   /** 「つづきから」で始められるところ */
   const [resume, setResume] = useState<Resume | null>(loadResume);
+  /** プロローグで「なにもしない」を選んで、確認の画面を出している */
+  const [confirmNothing, setConfirmNothing] = useState(false);
+  /** プロローグの紙芝居の選択肢を、外からえらぶ（確認の画面で「殴る」を押したとき） */
+  const pickOpening = useRef<((c: string) => void) | null>(null);
+  /** 「特殊エンディングが、解放されました」（真エンドを見たあと、タイトルで1回だけ） */
+  const [secretSeen, setSecretSeen] = useState(() => {
+    try {
+      return !!localStorage.getItem(SECRET_KEY);
+    } catch {
+      return true;
+    }
+  });
+  /** なにもしないEND に入る。エンディングと CG を、全部開放する（3回目の確認で言ったとおり） */
+  const startNothing = () => {
+    setConfirmNothing(false);
+    const p = { loops: progress.loops, endings: [...new Set([...progress.endings, ...ALL_SEEN])] };
+    setProgress(p);
+    saveProgress(p);
+    unlockAllCg();
+    setScreen('nothing');
+  };
 
   // 紙芝居・探索・討論・ED 以外の画面の BGM（紙芝居の曲は src/story/bgmCues.ts。タイトル回収は、前の曲をそのまま続ける）
   useEffect(() => {
@@ -273,7 +301,52 @@ export function App() {
 
   const view = ((): ReactNode => {
   // 開幕（12/22 本人「殺すパートを、プロローグの開幕すぐに」）→ タイトルロゴ → プロローグ
-  if (screen === 'opening') return <Kamishibai key={`opening-${nonce}`} bgm="opening" chapter="プロローグ" start={at('opening')} pages={OPENING} onDone={() => setScreen('titledrop')} />;
+  // 盾を取ったところで「殴る／なにもしない」。なにもしないは、真エンドを見た人だけ（12/22 本人「しょうもない END」）。選ぶと、4回の確認
+  if (screen === 'opening')
+    return (
+      <>
+        <Kamishibai
+          key={`opening-${nonce}`}
+          bgm="opening"
+          chapter="プロローグ"
+          start={at('opening')}
+          pages={OPENING}
+          showChoice={(c) => c !== 'なにもしない' || progress.endings.includes('true')}
+          goOnChoices={['殴る']}
+          pickRef={pickOpening}
+          holdChoice={(c) => {
+            if (c !== 'なにもしない') return false;
+            setConfirmNothing(true);
+            return true;
+          }}
+          onDone={() => setScreen('titledrop')}
+        />
+        {confirmNothing && (
+          <NothingConfirm
+            onHit={() => {
+              setConfirmNothing(false);
+              pickOpening.current?.('殴る');
+            }}
+            onGo={startNothing}
+          />
+        )}
+      </>
+    );
+  if (screen === 'nothing')
+    return (
+      <Kamishibai
+        key={`nothing-${nonce}`}
+        bgm="nothing"
+        chapter="なにもしないEND"
+        start={at('nothing')}
+        pages={NOTHING_END}
+        onDone={() => {
+          recordSeen('nothing');
+          clearResume();
+          setScreen('title');
+        }}
+      />
+    );
   if (screen === 'prologue') return <Kamishibai key={`prologue-${nonce}`} bgm="prologue" chapter="1章" start={at('prologue')} pages={PROLOGUE} onDone={() => setScreen(CHAPTER1.length ? 'chapter1' : CAFE.length ? 'cafe' : 'x1in')} />;
   // 1章は、やにかわの推理（ページ44〜60）を練習の討論「やにかわの推理」で遊ぶ（12/22 本人「本編に入れて」）。討論の前 → 討論 → 討論のあと（ページ61〜）
   if (screen === 'chapter1') return <Kamishibai key={`chapter1-${nonce}`} bgm="chapter1" chapter="2章" start={at('chapter1')} pages={CHAPTER1_BEFORE} onDone={() => setScreen('d0')} />;
@@ -443,11 +516,12 @@ export function App() {
     <TitleScreen
       resumeLabel={resume && resume.screen !== 'opening' ? (CHECKPOINT[resume.screen] ?? null) : null}
       loops={progress.loops}
-      endings={(['true', 'kiryu', 'kamishiro', 'tsukishiro', 'bad', 'mad'] as Seen[]).map((e) => ({ key: e, name: ENDING_NAME[e], got: progress.endings.includes(e), text: ENDING_TEXT[e] }))}
+      endings={ALL_SEEN.map((e) => ({ key: e, name: ENDING_NAME[e], got: progress.endings.includes(e), text: ENDING_TEXT[e] }))}
       onPlayEnding={(e) => {
         // 記録から、もう一度見る（回数は数えなおさない）
         setEdPreview(false);
         if (e === 'mad') return setScreen('madend');
+        if (e === 'nothing') return setScreen('nothing');
         setEnd(e as Ending);
         setScreen('ending2');
       }}
@@ -468,6 +542,19 @@ export function App() {
       {/* 右下のメニュー（紙芝居の画面では、紙芝居のフッターに入っているので出さない。styles.css の :has） */}
       {screen !== 'ed' && screen !== 'titledrop' && screen !== 'title' && <SystemBar save />}
       <SystemHost base={base} inGame={screen !== 'title'} onLoad={loadSave} />
+      {/* 真エンドを見たら、タイトルで1回だけ（12/22 本人「トゥルー ED クリア時に、特殊エンディングが解放されましたってポップ」） */}
+      {screen === 'title' && !secretSeen && progress.endings.includes('true') && (
+        <SecretNotice
+          onClose={() => {
+            setSecretSeen(true);
+            try {
+              localStorage.setItem(SECRET_KEY, '1');
+            } catch {
+              /* 残せなくてもよい */
+            }
+          }}
+        />
+      )}
     </>
   );
 }

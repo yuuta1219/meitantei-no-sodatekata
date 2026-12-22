@@ -29,7 +29,7 @@ export const CONFIG = {
     /** 名前のないセリフ（【中央】やカギかっこなし）を読む人 */
     narrator: 'ナレーション',
     /** 声だけ作る台本（ゲームの話には入らない。紹介画像やシーン一覧にも出ない）。討論の試作 /debate/ のセリフ（scripts/debate-lines.ts で書き出す） */
-    extraScripts: ['story/debate.txt', 'story/explore.txt', 'story/court-fix.txt', 'story/opening.txt'],
+    extraScripts: ['story/debate.txt', 'story/explore.txt', 'story/court-fix.txt', 'story/opening.txt', 'story/nothing.txt'],
   },
 };
 
@@ -68,9 +68,9 @@ export const ELEVEN: Record<string, { voiceId: string; model?: string; scripts?:
   氷室: { voiceId: '5I5dvUIAoHkJi5p41hL1' },
   ミナト: { voiceId: 'A4AyGcPAjb1pHgflyZZp' }, // Ritsuto
   // 前の形のままの台本（night・endings）は、書きなおすまで VOICEVOX のままにする
-  黒田: { voiceId: 'QPtBgsg1dxKTQHNpHrHt', scripts: ['story/ep1.txt', 'story/debate.txt', 'story/explore.txt', 'story/court-fix.txt'] }, // odanobuVT
-  雨宮: { voiceId: 'CtUbzbpXB2NakSL8sYID', scripts: ['story/ep1.txt', 'story/debate.txt', 'story/explore.txt', 'story/court-fix.txt'] }, // Akira
-  霧生: { voiceId: 'T7yYq3WpB94yAuOXraRi', scripts: ['story/ep1.txt', 'story/debate.txt', 'story/explore.txt', 'story/court-fix.txt'] }, // Konoha
+  黒田: { voiceId: 'QPtBgsg1dxKTQHNpHrHt', scripts: ['story/ep1.txt', 'story/debate.txt', 'story/explore.txt', 'story/court-fix.txt', 'story/nothing.txt'] }, // odanobuVT
+  雨宮: { voiceId: 'CtUbzbpXB2NakSL8sYID', scripts: ['story/ep1.txt', 'story/debate.txt', 'story/explore.txt', 'story/court-fix.txt', 'story/nothing.txt'] }, // Akira
+  霧生: { voiceId: 'T7yYq3WpB94yAuOXraRi', scripts: ['story/ep1.txt', 'story/debate.txt', 'story/explore.txt', 'story/court-fix.txt', 'story/nothing.txt'] }, // Konoha
   // ひなの（氷室の妹。回想に出る）は Kurumin。VOICEVOX の配役（VOICE_CAST）は無い。ElevenLabs だけ
   ひなの: { voiceId: 'UiDW9qKjB9LaJDdoINsZ' },
 };
