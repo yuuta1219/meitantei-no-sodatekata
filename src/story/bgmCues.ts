@@ -98,6 +98,14 @@ export const BGM_PLAN: Record<string, BgmPlan> = {
       { at: bg('pier-dawn'), bgm: 'dawn' },
     ],
   },
+  // 真エンドの、最後の討論のあと（霧生「それはどうですかね」から）。討論の中で氷室が笑いだしてからの曲（himuro-laugh）のまま続ける
+  'ending:true2': {
+    start: 'himuro-laugh',
+    cues: [
+      { at: img('end/cg-pulse'), bgm: 'true-confession' },
+      { at: bg('pier-dawn'), bgm: 'dawn' },
+    ],
+  },
   // 真エンドの最後のページ「TRUE END」（ED の動画のあと）は、曲なし
   trueend: { start: 'none' },
   // 船エンド（時間切れ・0人）

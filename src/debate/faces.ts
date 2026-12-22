@@ -11,7 +11,8 @@ export const FACES: Record<StageWho, string[]> = {
   kiryu: ['think', 'explain', 'surprise', 'cutin'],
   kamishiro: ['nervous', 'explain', 'surprise', 'cutin'],
   tsukishiro: ['sharp', 'ask', 'cutin'],
-  himuro: ['think', 'offer', 'tense'],
+  // down・laugh は、最後の討論（debate3.ts）で使う（紙芝居の立ち絵と同じ絵）
+  himuro: ['think', 'offer', 'tense', 'down', 'laugh'],
   kuroda: ['angry', 'panic', 'down'],
 };
 
@@ -22,7 +23,7 @@ export const FACES: Record<StageWho, string[]> = {
 export const SPRITE_FACES: Record<string, string[]> = {
   ...FACES,
   // key = 合鍵を差しだす（12/21 本人「鍵を取り出してるはずなのに、白い紙」。offer の絵は白い紙を持っている）
-  himuro: [...FACES.himuro, 'down', 'resolve', 'laugh', 'key'],
+  himuro: [...FACES.himuro, 'resolve', 'key'],
   kamishiro: [...FACES.kamishiro, 'sad'],
   tsukishiro: [...FACES.tsukishiro, 'surprise', 'sad'],
   yanikawa: [...FACES.yanikawa, 'smoke'],
@@ -262,6 +263,22 @@ export const FACE_TABLE: Record<string, Record<string, string>> = {
     'だが、殺してねえ。オレは、ふりをしただけだ': 'angry',
   },
   氷室: {
+    // 最後の討論「三人の答え」（debate3.ts）。言い訳 → 追いつめられる → 笑う
+    '行っていません。それに、ミナトさんが殴られたのは、もっとあとです': 'tense',
+    'わかりません。わたしは、探偵では、ありませんから': 'think',
+    'どこにしまったか、わからなくなって。さがしていたんです': 'think',
+    '中庭には、一歩も出ていません': 'tense',
+    '……中庭を、わたったことは、認めます。でも、離れには、入れません': 'down',
+    'だれかが、わたしの部屋から、持ち出したんだと思います': 'think',
+    はい: 'down',
+    'お金です。みなさんが、コメントで言っているとおりです': 'down',
+    '3年前の企画のことなんて、わたしは、何も知りません': 'tense',
+    'ひなのさんとわたしは、何の関係もありません': 'tense',
+    '……控室に、あります': 'down',
+    '月城さん。金庫に、3年前の映像があります。編集される前の': 'offer',
+    '……やっと、やっと、おわった': 'laugh',
+    'すみません。うれしくて': 'laugh',
+    '……まだ、だれも、気づいていない': 'think',
     // 練習の討論「やにかわの推理」
     'やにかわさん。どうぞ': 'offer',
     'やにかわさん。こちらです': 'offer',

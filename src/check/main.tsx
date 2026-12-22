@@ -24,7 +24,7 @@ import voiceList from '../story/voices.json';
 import '../ui/styles.css';
 import './check.css';
 import { TEXT_SECTIONS, type TextLine, type TextSection } from './parts';
-import { CHAPTER1_DEBATE, courtPages, exploreScene } from '../story';
+import { CHAPTER1_DEBATE, TRUE_DEBATE_AT, TRUE_RESUME_AT, courtPages, exploreScene } from '../story';
 import { EXPLORE_NAME, ITEM_NAME, MOVES, SPOTS, type ExploreId } from '../game/explore';
 
 /** このページは /check/ にあるので、public/ はひとつ上（ゲームの /play/ と同じ） */
@@ -73,7 +73,16 @@ const SC = parseScript(ep1);
 // 2章は、直す案（story/court-fix.txt）を当てた、ゲームと同じ文
 // 1章 ページ44〜60 は、ゲームでは紙芝居ではなく、練習の討論「やにかわの推理」で遊ぶ（12/22）。ページの番号は ep1.txt のままにして、しるしだけつける
 const markD0 = (name: string, pages: CheckPage[]): CheckPage[] =>
-  name !== '1章'
+  name === 'エンディング 三人の答え'
+    ? // 真エンドのページ47〜60 は、ゲームでは最後の討論「三人の答え」で遊ぶ（12/23）
+      pages.map((pg, i) =>
+        i === TRUE_DEBATE_AT
+          ? { ...pg, label: 'ゲームでは、ここから討論', note: '紙芝居ではなく、最後の討論「三人の答え」（このすぐあとの帯）で遊ぶ。文は、討論の中でそのまま使う' }
+          : i === TRUE_RESUME_AT
+            ? { ...pg, label: 'ゲームでは、ここから紙芝居にもどる', note: '最後の討論「三人の答え」のあと' }
+            : pg,
+      )
+    : name !== '1章'
     ? pages
     : pages.map((pg, i) =>
         i === CHAPTER1_DEBATE.from

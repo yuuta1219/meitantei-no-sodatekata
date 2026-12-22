@@ -2,7 +2,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { FALLBACK, HAVE, resolveBgm } from '../src/story/bgm';
 import { BGM_PLAN, bgmAt, bgmByPage } from '../src/story/bgmCues';
-import { CAFE, CHAPTER1_AFTER, CHAPTER1_BEFORE, COURT_AFTER_MID, NOTHING_END, OPENING, COURT_MIDPOINT, MAD_END, NEW_ENDINGS, PROLOGUE, TRUE_ED_AT, exploreScene } from '../src/story';
+import { CAFE, CHAPTER1_AFTER, CHAPTER1_BEFORE, COURT_AFTER_MID, NOTHING_END, OPENING, COURT_MIDPOINT, MAD_END, NEW_ENDINGS, PROLOGUE, TRUE_ED_AT, TRUE_RESUME_AT, exploreScene } from '../src/story';
 import type { StoryPage } from '../src/story/script';
 
 /** App.tsx で、その名前の BGM_PLAN をわたしている紙芝居 */
@@ -22,6 +22,8 @@ const SCENES: Record<string, StoryPage[]> = {
   'ending:kamishiro': NEW_ENDINGS.kamishiro,
   'ending:tsukishiro': NEW_ENDINGS.tsukishiro,
   'ending:true': NEW_ENDINGS.true.slice(0, TRUE_ED_AT),
+  // 真エンドの、最後の討論のあと（霧生「それはどうですかね」から ED まで）
+  'ending:true2': NEW_ENDINGS.true.slice(TRUE_RESUME_AT, TRUE_ED_AT),
   trueend: NEW_ENDINGS.true.slice(TRUE_ED_AT),
   'ending:bad': NEW_ENDINGS.bad,
 };
@@ -85,5 +87,13 @@ describe('BGM', () => {
   it('ED の確認用に、真エンドの途中（朝 7:00 の桟橋）から始めても、桟橋の曲になる', () => {
     const pages = NEW_ENDINGS.true.slice(TRUE_ED_AT - 3, TRUE_ED_AT);
     expect(bgmAt(BGM_PLAN['ending:true'], pages, 0)).toBe('dawn');
+    expect(bgmAt(BGM_PLAN['ending:true2'], pages, 0)).toBe('dawn');
+  });
+
+  it('真エンドの最後の討論のあと（「それはどうですかね」から）は、討論で氷室が笑いだしたときの曲のまま → 脈をとるページから true-confession', () => {
+    const pages = NEW_ENDINGS.true.slice(TRUE_RESUME_AT, TRUE_ED_AT);
+    const by = bgmByPage(BGM_PLAN['ending:true2'], pages);
+    expect(by[0]).toBe('himuro-laugh');
+    expect(pages[by.indexOf('true-confession')].img).toBe('end/cg-pulse');
   });
 });

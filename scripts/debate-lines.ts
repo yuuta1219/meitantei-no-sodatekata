@@ -101,6 +101,9 @@ run(['solve', 'solve', 'solve'], 'd0');
 run(['wrongs', 'wrongs', 'solve'], 'd0');
 run(['force', 'force'], 'd1');
 run(['wrongs', 'solve'], 'd1');
+// 最後の討論「三人の答え」（真エンド）: 正しい道と、まちがえる道（まちがえても、氷室が言ってしまうことはない）
+run(['solve', 'solve', 'solve', 'solve', 'solve'], 'd3');
+run(['force', 'force', 'force', 'force', 'force'], 'd3');
 
 let out = '# 討論「やにかわの説を崩す」\n\n## プロローグ\n';
 let n = 0;

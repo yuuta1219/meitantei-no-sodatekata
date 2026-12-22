@@ -66,9 +66,10 @@ describe('決まり', () => {
     // 練習の討論（d0）は、探索を使わない
     for (const d of Object.values(DEBATES).filter((x) => !x.practice)) {
       for (const [det, items] of Object.entries(d.held)) for (const i of items) expect(SPOTS.some((sp) => sp.item === i && sp.with === det), `${d.id} ${det} ${i}`).toBe(true);
-      // 氷室の論点の答えは、氷室ひとりの場所で手に入る（討論1・2とも）
-      const himuro = d.rounds.find((r) => r.mode === 'himuro')!;
-      expect(SPOTS.some((sp) => sp.with === null && himuro.answers.includes(sp.item))).toBe(true);
+      // 氷室の論点の答えは、氷室ひとりの場所で手に入る（討論1・2とも。最後の討論には、氷室の論点がない）
+      const himuro = d.rounds.find((r) => r.mode === 'himuro');
+      if (d.final) expect(himuro).toBeUndefined();
+      else expect(SPOTS.some((sp) => sp.with === null && himuro!.answers.includes(sp.item))).toBe(true);
     }
     for (const [det, items] of Object.entries(ENDING_NEEDS)) for (const i of items) expect(SPOTS.some((sp) => sp.item === i && sp.with === det)).toBe(true);
     for (const sp of SPOTS) expect(ITEM_NAME[sp.item]).toBeTruthy();

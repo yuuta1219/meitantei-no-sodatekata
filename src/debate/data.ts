@@ -44,6 +44,12 @@ export interface Line {
   img?: string;
   stamp?: string;
   sfx?: string;
+  /** このセリフから、BGM をこの曲にする（最後の討論で、氷室が笑いだすところ） */
+  bgm?: string;
+  /** このセリフから、うしろに一枚絵を出したままにする（最後の討論で、氷室が笑いながら話すところ） */
+  backdrop?: string;
+  /** カットインを3人で（最後の討論の決定撃） */
+  trio?: boolean;
 }
 
 /** 視聴者。足すと 100 */
@@ -99,6 +105,27 @@ export const CARDS: Record<string, Card> = {
     img: 'story/c2/cg-cctv-button.jpg',
     stamp: '1F 廊下　21:56',
     text: '21:56。離れへ向かう6人のいちばんうしろで、黒田さんが壁のボタンを押す。\nボタンは、押すと赤い雨が降って離れの床が開き、はなすと床が閉まる。',
+  },
+  // ---- 最後の討論「三人の答え」（debate3.ts）。探偵が探索で持っていたもの（E3・E7 は上と同じ）
+  shoes: {
+    id: 'shoes',
+    kind: 'evidence',
+    title: '全員の靴',
+    img: 'story/x/cg-shoes.jpg',
+    text: '玄関の靴箱の、全員の靴。溝の奥に白い砂が残っていたのは、黒田さんと氷室さんの2足だけ。\n雨のあとの中庭の砂は、赤い。',
+  },
+  clip: {
+    id: 'clip',
+    kind: 'evidence',
+    title: '3年前の切り抜き動画',
+    img: 'story/x/cg-clip.jpg',
+    text: '探索1で、氷室さんがリビングの機械から出した動画。ミナトさんの3年前の1億円企画を、黒田さんが切り抜いて広めたもの。\n明るい髪の女の子が、ひざをついた人の横を通りすぎて、『最後に、仲間を見捨てた』と赤い字が出る。',
+  },
+  resume: {
+    id: 'resume',
+    kind: 'evidence',
+    title: 'この島に来た人の応募書類',
+    text: '氷室さんの控室の棚にあった、全員の書類（月城さんが手帳に書き写した）。\n氷室さんの書類は、家族の欄だけ、修正テープで白く消してある。',
   },
   // ---- 討論1「地下の密室」（debate1.ts）
   K1: {

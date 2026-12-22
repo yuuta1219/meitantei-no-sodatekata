@@ -84,13 +84,23 @@ function debateSection(id: DebateId): TextSection {
   const decoyOf = (i: number) => ROUNDS[i].loop.find((x) => x.red && !x.red.weak)!.red!.id;
   const prep = id === 'd1' ? '探索1' : '探索2';
   const practice = !!D.practice;
+  /** 最後の討論（真エンド「三人の答え」）。まちがえても終わらない・探索で渡せていない論点はない（3人とも真の探偵のときだけ来る） */
+  const final = !!D.final;
+  /** 左上に出る論点の番号（つづき＝twist と、語り＝speech は数えない） */
+  const noOf = (i: number) => ROUNDS.slice(0, i + 1).filter((x) => !x.twist && x.mode !== 'speech').length;
   // 全部正解で進めたときの状態（論点ごとに、その始まりから、まちがえた道もためす）
   let s: GState = newGame([], id).s;
   pages.push({ label: '始まり', note: '討論が始まるとき', lines: lines(newGame([], id).lines) });
 
   ROUNDS.forEach((r, i) => {
-    const next = ROUNDS[i + 1]?.intro[0] ?? (practice ? D.end?.[0] : id === 'd1' ? D1_END[0] : WIN_BASE[0]);
-    const t = `論点${i + 1}「${r.title}」`;
+    const next = ROUNDS[i + 1]?.intro[0] ?? (practice || final ? D.end?.[0] : id === 'd1' ? D1_END[0] : WIN_BASE[0]);
+    // 最後の討論の語り（氷室が笑いながら、ぜんぶ話す）: 押すところはなく、1周したら終わり
+    if (r.mode === 'speech') {
+      pages.push({ label: '語り 入り', note: '言い訳が、ぜんぶくずれたあと（ここから曲が himuro-laugh、うしろに氷室の一枚絵）', lines: lines(r.intro) });
+      pages.push({ label: '語り', note: '押すところのない、流れる文字。1周したら終わり', lines: r.loop.map((x) => fromStmt(x)) });
+      return;
+    }
+    const t = final ? `論点${noOf(i)}${r.twist ? 'のつづき' : ''}「${r.title}」` : `論点${i + 1}「${r.title}」`;
     if (i > 0) pages.push({ label: `${t} 入り`, note: 'ひとつ前の論点がくずれたあと', lines: lines(r.intro) });
     pages.push({ label: `${t} 会話`, note: '1周するまで、流れる文字でくり返す。赤い言葉を押す', lines: r.loop.map((x) => fromStmt(x)) });
 
@@ -116,8 +126,8 @@ function debateSection(id: DebateId): TextSection {
         : '探偵の論点: 正しい言葉を押すだけ';
     pages.push({ label: `${t} 正解`, note, lines: out });
 
-    // 3回まちがえる（氷室が言ってしまう）。練習の討論は、まちがえても終わらないので無い
-    if (!practice) {
+    // 3回まちがえる（氷室が言ってしまう）。練習の討論・最後の討論は、まちがえても終わらないので無い
+    if (!practice && !final) {
       let m = s;
       let ml: Line[] = [];
       for (let k = 0; k < MAX_MISS; k++) ({ s: m, lines: ml } = clickRed(m, decoyOf(i)));
@@ -126,7 +136,7 @@ function debateSection(id: DebateId): TextSection {
     }
 
     // 探索で渡せていない（12/21 本人: はじめに特別な演出 → 赤い言葉なしで1周 → 氷室が言ってしまう）
-    if (r.mode === 'held' && r.by !== 'yanikawa') {
+    if (r.mode === 'held' && r.by !== 'yanikawa' && !final) {
       const by = r.by;
       const ls: GState = structuredClone(s);
       ls.held = { ...ls.held, [by]: ls.held[by].filter((x) => !r.answers.includes(x)) };
@@ -159,6 +169,23 @@ function debateSection(id: DebateId): TextSection {
       name: '練習の討論「やにかわの推理」',
       after: '1章',
       about: '/debate/?d=0 で遊べる。ゲームの1章は、ページ44〜60 を紙芝居ではなく、この討論で遊ぶ（12/22 本人が文を直して、本編に入れた）。プレイヤーは氷室のまま、やにかわに記録を見せて推理を手伝う。ゲームオーバーなし。決まり（rounds.ts の DEBATES.d0、データは debate0.ts）を動かして、流れる順に並べている。',
+      pages,
+    };
+  }
+
+  // 最後の討論（真エンド。ページ47〜60 のかわり）
+  if (final) {
+    pages.push({ label: '終わり → 紙芝居（霧生「それはどうですかね」）へ', note: '笑う氷室のカットイン。結果の画面は出さずに、そのまま紙芝居へ', lines: lines(D.end ?? []) });
+    pages.push({ label: 'はずれの赤い言葉を押したとき', note: 'どの論点でも。1回目・2回目・3回目の順に（本当のことを言っているだけの言葉）', lines: (D.decoy ?? []).flatMap((d, k) => [fx(`── ${k + 1}回目`), ...lines(d)]) });
+    if (D.retry) pages.push({ label: '1周しても、気づけない', note: '氷室の窓（押すと、もう一度、言い訳をする）', lines: D.retry.text.map((text) => fromLine({ who: D.retry!.who, text, kind: 'inner' })) });
+    return {
+      kind: 'text',
+      part: '討論',
+      status: '遊べる（新しい文の声はまだ）',
+      name: '最後の討論「三人の答え」',
+      after: 'エンディング 三人の答え',
+      about:
+        '/debate/?d=3 か /play/?go=true で遊べる（12/23 本人「最後は氷室はちゃんと言い訳するけど、持ってるはずのアイテムで論破する感じで、さいごの ED も討論バトルにしたい」）。真エンドの紙芝居 ページ46 のあと、ページ47〜60 のかわりに遊ぶ。わたし（氷室）の言い訳の中の、うその赤い言葉を押すと、手がかりを持っている探偵が論破する。最後の論点だけ、月城が論破したと思った瞬間に、わたしのカットインがはね返し、そのつづきを3人の決定撃でくずす。そのあと笑いながら、ぜんぶ話す（ページ53〜60 の文のまま）。アンケートは「氷室が犯人だと思う？」。ゲームオーバーなし。決まり（rounds.ts の DEBATES.d3、データは debate3.ts）を動かして、流れる順に並べている。',
       pages,
     };
   }
@@ -212,4 +239,4 @@ function debateSection(id: DebateId): TextSection {
 }
 
 /** 練習の討論・討論1・2（探索は、紙芝居と同じく絵つきで、check/main.tsx で出す） */
-export const TEXT_SECTIONS: TextSection[] = [debateSection('d0'), debateSection('d1'), debateSection('d2')];
+export const TEXT_SECTIONS: TextSection[] = [debateSection('d0'), debateSection('d1'), debateSection('d2'), debateSection('d3')];

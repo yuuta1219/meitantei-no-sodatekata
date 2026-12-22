@@ -20,7 +20,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Kamishibai } from '../story/Kamishibai';
-import { AFTER_MID, CAFE, CHAPTER1, CHAPTER1_AFTER, CHAPTER1_BEFORE, COURT_AFTER_MID, NOTHING_END, OPENING, COURT_MIDPOINT, ENDINGS, HOWTO, MAD_END, MIDPOINT, NEW_ENDINGS, NIGHT, PROLOGUE, TRUE_ED_AT, exploreScene } from '../story';
+import { AFTER_MID, CAFE, CHAPTER1, CHAPTER1_AFTER, CHAPTER1_BEFORE, COURT_AFTER_MID, NOTHING_END, OPENING, COURT_MIDPOINT, ENDINGS, HOWTO, MAD_END, MIDPOINT, NEW_ENDINGS, NIGHT, PROLOGUE, TRUE_DEBATE_AT, TRUE_ED_AT, TRUE_RESUME_AT, exploreScene } from '../story';
 import { Debate } from '../debate/Debate';
 import { DEBATES, toldDets, type GState } from '../debate/rounds';
 import type { Det } from '../debate/data';
@@ -42,7 +42,7 @@ import type { SaveBase, SaveData } from '../game/saves';
 import { playBgm } from '../story/bgm';
 
 
-type Screen = 'title' | 'opening' | 'nothing' | 'prologue' | 'chapter1' | 'd0' | 'chapter1b' | 'titledrop' | 'cafe' | 'x1in' | 'x1' | 'd1' | 'x2in' | 'x2' | 'd2' | 'truth' | 'hub' | 'midpoint' | 'madend' | 'aftermid' | 'ending2' | 'ed' | 'trueend' | 'howto' | 'night' | 'turn' | 'ending';
+type Screen = 'title' | 'opening' | 'nothing' | 'prologue' | 'chapter1' | 'd0' | 'chapter1b' | 'titledrop' | 'cafe' | 'x1in' | 'x1' | 'd1' | 'x2in' | 'x2' | 'd2' | 'truth' | 'hub' | 'midpoint' | 'madend' | 'aftermid' | 'ending2' | 'd3' | 'ending2b' | 'ed' | 'trueend' | 'howto' | 'night' | 'turn' | 'ending';
 const DET_NAME: Record<Det, string> = { kiryu: '霧生', kamishiro: '雨宮', tsukishiro: '月城' };
 /** リビングの画面の「ログ」に出す、これまでに読んだ話 */
 const HUB_LOG = [
@@ -153,7 +153,8 @@ const GO_TRUE = DEV_GO === 'ed' || DEV_GO === 'true';
 const ED_LEAD = 3;
 
 export function App() {
-  const [screen, setScreen] = useState<Screen>(GO_TRUE ? 'ending2' : 'title');
+  // ?go=ed は、最後の討論のあとの紙芝居（ED の少し前）から
+  const [screen, setScreen] = useState<Screen>(DEV_GO === 'ed' ? 'ending2b' : GO_TRUE ? 'ending2' : 'title');
   /** ?go=ed で来たとき（真エンドの紙芝居を、ED の少し前から） */
   const [edPreview, setEdPreview] = useState(DEV_GO === 'ed');
   const [game, setGame] = useState<GameState>(newGame);
@@ -503,14 +504,18 @@ export function App() {
         }}
       />
     );
+  // 真エンド（12/23 本人）: 紙芝居（やにかわ「……3人も、いるのかな。探偵が」まで）→ 最後の討論「三人の答え」→ 紙芝居（霧生「それはどうですかね」から）→ ED の動画 → TRUE END
   if (screen === 'ending2' && end === 'true')
+    return <Kamishibai key={`e2true-${nonce}`} bgm="ending:true" chapter="エンディング" start={at('ending2')} pages={NEW_ENDINGS.true.slice(0, TRUE_DEBATE_AT)} onDone={() => setScreen('d3')} />;
+  if (screen === 'd3') return <Debate key={`d3-${nonce}`} debate="d3" onEnd={() => setScreen('ending2b')} />;
+  if (screen === 'ending2b')
     return (
       <Kamishibai
-        key={`e2true-${nonce}`}
-        bgm="ending:true"
+        key={`e2true-b-${nonce}`}
+        bgm="ending:true2"
         chapter="エンディング"
-        start={at('ending2')}
-        pages={NEW_ENDINGS.true.slice(edPreview ? Math.max(0, TRUE_ED_AT - ED_LEAD) : 0, TRUE_ED_AT)}
+        start={at('ending2b')}
+        pages={NEW_ENDINGS.true.slice(edPreview ? Math.max(TRUE_RESUME_AT, TRUE_ED_AT - ED_LEAD) : TRUE_RESUME_AT, TRUE_ED_AT)}
         onDone={() => {
           setEdPreview(false);
           setScreen('ed');

@@ -17,8 +17,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BaseEmblem, EdgeBlur, GameFrame } from '../ui/Frame';
 import { CARDS, NAME, type Line, type Op } from './data';
-import { chatMaker } from './chat';
-import { MAX_MISS, RETRY_TEXT, clickRed, clockText, current, debateOf, give, insight, isLost, lapEnd, loopOf, newGame, solvedBy, type DebateId, type GState, type Step, type Stmt } from './rounds';
+import { FINAL_STAGE_OF_ROUND, chatMaker } from './chat';
+import { DEBATES, MAX_MISS, RETRY_TEXT, clickRed, clockText, current, debateOf, give, insight, isLost, lapEnd, loopOf, newGame, noFail, solvedBy, type DebateId, type GState, type Step, type Stmt } from './rounds';
 import type { Det } from './data';
 import Stage3D, { type StageWho, type Tone } from './Stage3D';
 import { FACES, faceOf } from './faces';
@@ -53,6 +53,20 @@ let chatId = 0;
 let maker = chatMaker();
 /** 1周したときの窓（練習の討論は、やにかわ。12/22 本人「やにかわがわからないな……もう一度話させよう」） */
 const retryOf = (s: GState) => debateOf(s).retry ?? { who: '氷室', sprite: 'himuro-tense', text: RETRY_TEXT };
+/** アンケート（討論ごと。ないときは「黒田が犯人だと思う？」） */
+const POLL_DEFAULT = {
+  q: '黒田が犯人だと思う？',
+  opts: [
+    { label: '思う', keys: ['kuroda', 'fan'] as (keyof Op)[], cls: 'yes' },
+    { label: 'まだわからない', keys: ['unsure', 'evidence'] as (keyof Op)[], cls: 'mid' },
+    { label: 'スタッフがあやしい', keys: ['himuro'] as (keyof Op)[], cls: 'sus' },
+  ],
+};
+const pollOf = (s: GState) => debateOf(s).poll ?? POLL_DEFAULT;
+/** 左上の論点の番号（前の論点のつづき＝twist と、語り＝speech は、数えない） */
+const counted = (s: GState) => debateOf(s).rounds.filter((r) => !r.twist && r.mode !== 'speech');
+const roundTotal = (s: GState) => counted(s).length;
+const roundNo = (s: GState) => Math.max(1, Math.min(roundTotal(s), debateOf(s).rounds.slice(0, s.round + 1).filter((r) => !r.twist && r.mode !== 'speech').length));
 const OP_KEYS: (keyof Op)[] = ['kuroda', 'fan', 'unsure', 'evidence', 'himuro'];
 function weighted(op: Op): keyof Op {
   let r = Math.random() * 100;
@@ -275,7 +289,10 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
     window.setTimeout(then, coverMs('crt'));
   };
   // セーブは、討論の頭から（討論の途中は残せない）。12/22
-  useSaveWhere(() => ({ where: debate === 'd0' ? '練習の討論「やにかわの推理」の頭から' : debate === 'd1' ? '討論1「地下の密室」の頭から' : '討論2「やにかわの説を崩す」の頭から' }));
+  useSaveWhere(() => ({
+    where:
+      debate === 'd0' ? '練習の討論「やにかわの推理」の頭から' : debate === 'd1' ? '討論1「地下の密室」の頭から' : debate === 'd3' ? '最後の討論「三人の答え」の頭から' : '討論2「やにかわの説を崩す」の頭から',
+  }));
   const [ds, setDs] = useState<GState>(() => newGame(lack, debate, out).s);
   const [shown, setShown] = useState<GState>(ds);
   const [queue, setQueue] = useState<Line[]>([]);
@@ -288,6 +305,8 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
   const [help, setHelp] = useState(false);
   /** カットインが出ていくところ（決め台詞の声が終わったあと） */
   const [cutOut, setCutOut] = useState(false);
+  /** うしろに出したままの一枚絵（最後の討論で、氷室が笑いながら話すところ） */
+  const [backdrop, setBackdrop] = useState<string | null>(null);
   const [chat, setChat] = useState<Chat[]>([]);
   /** 赤い糸。target = 巻きつく赤い言葉の場所（画面の px） */
   const [threads, setThreads] = useState<{ mode: ThreadMode; cue: number; target: Target | null }>({ mode: 'off', cue: 0, target: null });
@@ -350,6 +369,11 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
     if (cur.comments) pushChat(cur.comments.map((t) => chatOf(t, true)));
     if (cur.sfx) playSfx(cur.sfx);
     else if (cur.kind === 'good') playSfx('good');
+    if (cur.bgm) playBgm(cur.bgm, A(''));
+    if (cur.backdrop) {
+      setBackdrop(cur.backdrop);
+      markCg(cgKey(cur.backdrop));
+    }
     // 記録の絵は、タイトルの「記録」の CG として残す（練習の討論の、2階の廊下・4台目のスマホ。src/story/gallery.ts）
     if (cur.kind === 'record' && cur.img) markCg(cgKey(cur.img));
     if (cur.kind === 'bind') {
@@ -386,7 +410,9 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
         // 練習の討論では、やにかわが気づく（得意げに指さす）。黒田はあせる
         if (WHO_ID[cur.who] === 'yanikawa') n.kuroda = 'panic';
         const fs = FACES[WHO_ID[cur.who]] ?? [];
-        n[WHO_ID[cur.who]] = fs.includes('explain') ? 'explain' : fs.includes('point') ? 'point' : 'sharp';
+        // 氷室のカットイン（最後の討論）では、氷室はあせり顔のまま
+        n[WHO_ID[cur.who]] = fs.includes('explain') ? 'explain' : fs.includes('point') ? 'point' : fs.includes('sharp') ? 'sharp' : 'tense';
+        if (cur.trio) for (const d of ['kiryu', 'kamishiro'] as const) n[d] = 'explain';
         return n;
       });
     } else if (cur.who && cur.kind !== 'sys' && cur.kind !== 'bind' && cur.kind !== 'unbind' && cur.kind !== 'record' && cur.kind !== 'crack') {
@@ -397,7 +423,9 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
     const who = cur.kind === 'inner' ? '氷室' : cur.who;
     const kind = cur.kind;
     let outTimer = 0;
-    const stop = waitLine(voiced ? who : '', cur.text, kind === 'cutin' ? 2000 : kind === 'lost' ? lineMs(cur.text, kind) : voiced ? 900 : lineMs(cur.text, kind), () => {
+    // 声がまだ無いセリフは、文の長さぶん待つ（声を作る前に、文を見てもらうとき。12/23）
+    const voicedMs = VOICES.has(voiceKey(who, cur.text)) ? 900 : lineMs(cur.text);
+    const stop = waitLine(voiced ? who : '', cur.text, kind === 'cutin' ? 2000 : kind === 'lost' ? lineMs(cur.text, kind) : voiced ? voicedMs : lineMs(cur.text, kind), () => {
       // 巻ききったら、そのまま（論点1では、渡すものを選ぶあいだも巻かれている）。ほどけたら、消す
       if (kind === 'bind') setThreads((t) => ({ ...t, mode: 'hold' }));
       // カットインは、決め台詞の声が終わるまで出したまま。終わってから出ていく（12/22 本人。動きは debate.css の .dg-cutin.out）
@@ -425,6 +453,11 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
   useEffect(() => {
     if (!looping) return;
     if (li >= loop.length) {
+      // 押すところのない語り（最後の討論で、氷室がぜんぶ話す）: 1周したら、次へ
+      if (current(dsRef.current).mode === 'speech') {
+        act(lapEnd(dsRef.current), 0);
+        return;
+      }
       // 渡せていない論点: もう一度はなく、氷室が言ってしまって、次の論点へ
       if (isLost(dsRef.current)) {
         act(lapEnd(dsRef.current), 0);
@@ -485,6 +518,18 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
     };
   }, [started, pushChat]);
 
+  // 最後の討論: 論点が進むと、流れるコメントも変わる（12/23 本人「コメントもそれに合わせて、変わっていく感じで」）
+  useEffect(() => {
+    if (debate === 'd3') maker.setStage(FINAL_STAGE_OF_ROUND[ds.round] ?? FINAL_STAGE_OF_ROUND[FINAL_STAGE_OF_ROUND.length - 1]);
+  }, [debate, ds.round]);
+  // 最後の討論は、結果の画面を出さずに、そのまま紙芝居へ（12/23 本人「湊さんを見に行こうから紙芝居」）
+  useEffect(() => {
+    if (!over || !debateOf(ds).final || !onEnd) return;
+    const t = window.setTimeout(() => leave(() => onEnd(ds)), 1400);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [over]);
+
   // コメントは、いつも出す（12/21 本人「右のコメントは色々被っていいので、常に出しといて」）。下の赤い言葉は押せるように、コメント欄はクリックを通す
   const showChat = started;
   useEffect(() => {
@@ -503,14 +548,15 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
     setRetry(false);
     setFlies([]);
     setChat([]);
-    maker = chatMaker(debate === 'd0' ? 'practice' : 'main');
+    maker = chatMaker(debate === 'd0' ? 'practice' : debate === 'd3' ? 'final' : 'main');
+    setBackdrop(null);
     setThreads({ mode: 'off', cue: 0, target: null });
     setPinned(null);
     setFaces({});
     setStarted(true);
     setHelp(false);
     // 練習の討論は、1章のやにかわの推理の曲のまま（紙芝居の 1章 ページ44 から鳴っていた曲）
-    playBgm(debate === 'd0' ? 'yanikawa-theory' : debate === 'd1' ? 'debate-1' : 'debate-2', A(''));
+    playBgm(DEBATES[debate].bgm ?? (debate === 'd0' ? 'yanikawa-theory' : debate === 'd1' ? 'debate-1' : 'debate-2'), A(''));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debate]);
   useEffect(
@@ -587,6 +633,8 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
         setQueue([]);
         setSeq((n) => n + 1);
       },
+      // 開発用: いまの会話を、最後まで流したことにする（最後の討論の語りを、とばして見るとき）
+      endLoop: () => setLi(loopOf(dsRef.current).length),
       start: begin,
     };
   });
@@ -608,6 +656,11 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
   return (
     <div className={`dg${giving ? ' giving' : ''}${retry || busy ? ' still' : ''}`}>
       <Stage3D speaker={speaker} cue={camCue} tone={tone} faces={faces} cast={debateOf(ds).cast} />
+      {backdrop && (
+        <div className="dg-backdrop">
+          <img src={A(backdrop)} alt="" />
+        </div>
+      )}
       <EdgeBlur />
       <div className={`dg-tint tone-${tone}`} />
 
@@ -634,15 +687,15 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
         <div className="dg-live">
           <span className="dg-live-tag">● LIVE</span>
           <b>{clockText(shown.t, debateOf(shown).start)}</b>
-          {!shown.result && (
+          {!shown.result && current(shown).mode !== 'speech' && (
             <span className="dg-round" key={shown.round}>
               <small>論点</small>
               <strong>
-                {Math.min(shown.round + 1, debateOf(shown).rounds.length)}
-                <em>/ {debateOf(shown).rounds.length}</em>
+                {roundNo(shown)}
+                <em>/ {roundTotal(shown)}</em>
               </strong>
-              {/* 練習の討論は、まちがえても終わらないので、まちがえてよい回数は出さない */}
-              {!debateOf(shown).practice && (
+              {/* 練習の討論・最後の討論は、まちがえても終わらないので、まちがえてよい回数は出さない */}
+              {!noFail(debateOf(shown)) && (
                 <span className="dg-tries" title="この論点で、間違えてよい回数">
                   {Array.from({ length: MAX_MISS }, (_, i) => (
                     <i key={i} className={i < MAX_MISS - shown.misses ? 'on' : ''} />
@@ -667,14 +720,10 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
               <i />
               アンケート
             </div>
-            <b className="dg-poll-q">黒田が犯人だと思う？</b>
-            {(
-              [
-                ['思う', shown.op.kuroda + shown.op.fan, 'yes'],
-                ['まだわからない', shown.op.unsure + shown.op.evidence, 'mid'],
-                ['スタッフがあやしい', shown.op.himuro, 'sus'],
-              ] as const
-            ).map(([label, pct, k], _, all) => (
+            <b className="dg-poll-q">{toKanji(pollOf(shown).q)}</b>
+            {pollOf(shown)
+              .opts.map((o) => [o.label, o.keys.reduce((a, k) => a + shown.op[k], 0), o.cls] as const)
+              .map(([label, pct, k], _, all) => (
               <div key={k} className={`dg-poll-o ${k}${pct === Math.max(...all.map((x) => x[1])) ? ' top' : ''}`}>
                 <i style={{ width: `${pct}%` }} />
                 <span>{toKanji(label)}</span>
@@ -766,9 +815,14 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
 
       {/* ================= カットイン・記録・くずれた */}
       {cur?.kind === 'cutin' && cutWho && (
-        <div className={`dg-cutin who-${cutWho}${cutOut ? ' out' : ''}`} key={`ci${seq}`}>
+        <div className={`dg-cutin who-${cutWho}${cur.trio ? ' trio' : ''}${cutOut ? ' out' : ''}`} key={`ci${seq}`}>
           <div className="dg-cutin-band" />
-          <img src={A(`sprite/${cutWho}-cutin.webp`)} alt="" />
+          {/* 決定撃は3人（最後の討論）。笑う氷室など、絵を変えるときは Line の img */}
+          {cur.trio ? (
+            (['kiryu', 'kamishiro', 'tsukishiro'] as const).map((w, i) => <img key={w} className={`ci-trio ci-trio-${i}`} src={A(`sprite/${w}-cutin.webp`)} alt="" />)
+          ) : (
+            <img src={A(cur.img ?? `sprite/${cutWho}-cutin.webp`)} alt="" />
+          )}
           <div className="dg-cutin-text">
             <b style={{ ['--n' as string]: [...toKanji(cur.text)].length }}>{toKanji(cur.text)}</b>
           </div>
@@ -870,7 +924,19 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
             <small className="db-kicker">{toKanji(debateOf(ds).kicker)}</small>
             <h2>{toKanji(debateOf(ds).heading)}</h2>
             {/* 12/22 本人「開始前の説明をわかりやすく」（テストの人: 赤い言葉は、まちがいを押すのか合っているのを押すのか／手がかりが無い論点で勝手に話が進むのがわからない） */}
-            {debateOf(ds).practice ? (
+            {debateOf(ds).final ? (
+              // 最後の討論（12/23 本人「最後は氷室はちゃんと言い訳するけど、持ってるはずのアイテムで論破する」）
+              <ul>
+                <li>
+                  <b>わたしの言い訳の、「うそ」の赤い言葉を押す。</b>
+                  わたしは、言い訳をする。その中のうそを押すと、手がかりを持っている探偵が、そのうそを崩す。本当のことを言っているだけの赤い言葉も混ざっている。
+                </li>
+                <li>
+                  <b>間違えても、終わらない。</b>
+                  1周して分からなければ、右の窓を押すと、わたしがもう一度、言い訳をする。
+                </li>
+              </ul>
+            ) : debateOf(ds).practice ? (
               // 練習の討論（12/22 本人が文を直して、本編に入れた。プレイヤーは氷室のまま、やにかわの推理を手伝う）
               <ul>
                 <li>
@@ -913,7 +979,7 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
           </div>
         </div>
       )}
-      {over && <Result s={ds} onRetry={begin} onNext={onEnd ? () => leave(() => onEnd(ds)) : undefined} />}
+      {over && !(debateOf(ds).final && onEnd) && <Result s={ds} onRetry={begin} onNext={onEnd ? () => leave(() => onEnd(ds)) : undefined} />}
       <TransitionLayer t={crt} />
     </div>
   );
@@ -925,7 +991,9 @@ function Result({ s, onRetry, onNext }: { s: GState; onRetry: () => void; onNext
   const end = d.start + d.deadline;
   const at = `${Math.floor(end / 60) % 24}時${end % 60 ? `${end % 60}分` : ''}`;
   const title = win
-    ? s.debate === 'd0'
+    ? s.debate === 'd3'
+      ? '氷室の言い訳は、ぜんぶ、くずれた'
+      : s.debate === 'd0'
       ? '黒田が、覆面の人だった'
       : s.debate === 'd1'
       ? '「扉から入れて、閉めただけ」は、くずれた'
@@ -943,7 +1011,7 @@ function Result({ s, onRetry, onNext }: { s: GState; onRetry: () => void; onNext
         : s.grown
           ? `自分の目で気づいた探偵: ${s.grown.map((g) => NAMES[g]).join('・')}`
           : solvedBy(s) === d.rounds.length
-            ? `${d.rounds.length}つとも、探偵たちが自分の口で崩した。`
+            ? `${counted(s).length}つとも、探偵たちが自分の口で崩した。`
             : 'いくつかは、わたしが言ってしまった。';
   return (
     <div className="db-modal">
@@ -954,6 +1022,8 @@ function Result({ s, onRetry, onNext }: { s: GState; onRetry: () => void; onNext
         <ol className="db-r-chain">
           {d.rounds.map((r, i) => {
             const l = s.logs[i];
+            // 語り（最後の討論で、氷室がぜんぶ話すところ）は、論点ではないので出さない
+            if (r.mode === 'speech') return null;
             const ok = l.via && l.via !== 'told';
             return (
               <li key={r.id} className={ok ? 'got' : 'miss'}>
