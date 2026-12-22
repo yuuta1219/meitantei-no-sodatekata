@@ -26,6 +26,7 @@ describe('なにもしないEND', () => {
     expect(lines).toContain('わたしは、声をあげて、泣いた。');
     expect(lines).toContain('……殺せばよかった');
     expect(lines).toContain('氷室さん。そんなこと、言っちゃだめです');
+    expect(lines).toContain('だから、悪いこと、しなくてよかったんですよ');
     expect(lines).toContain('スマホにさわってないのは、氷室だけ。ってことで、1億円は、氷室に！');
     // ひなのが自分で頼んだことは、真エンドの資料でだけわかる。ここでは話さない（12/22 本人）
     expect(lines.join('')).not.toMatch(/頼まれ|悪役のほうが/);
