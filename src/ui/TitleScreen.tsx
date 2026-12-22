@@ -143,7 +143,6 @@ export function TitleScreen({
       {loops > 0 && <div className="tt-loops">{loops}回、あの夜をくり返した</div>}
       <footer className="tt-foot">
         {touch && <span className="tt-pc">PC でのプレイがおすすめです（討論のパートは、マウスでの操作が前提です）</span>}
-        <span>音が出ます。フルボイス（地の文は声なし）</span>
         <span>© 名探偵の育てかた</span>
       </footer>
 
