@@ -3,15 +3,16 @@
  * - 背景: story/bg/living-night.jpg を、大きな筒の内がわに、鏡うつしで4枚つないで貼る
  * - 床・円卓の素材は Codex で描いた（public/debate/*.jpg。もとの PNG は art/debate-tex/）
  * - 広い円卓の奥がわを、霧生・やにかわ・雨宮・月城が立ってかこむ（12/21 本人: 「椅子はおかしいので、テーブルを囲んで立ってるだけでいい」「テーブルは広めに」）
+ *   練習の討論で黒田も立つときは、円卓をもっと広くして、5人とも奥がわにならべる（立ち絵の太ももの切れめを、円卓でかくすため。立ち位置・円卓の大きさ・カメラは stage.ts）
  * - 氷室は手前に立っている。だれも話していないときは、氷室の目線で円卓を見る
  * - 話す人が変わるたびに、円卓のまん中を軸に回りこんで寄る（アップ・あおり・横から・押しこみ）
  */
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { FACES, spriteName } from './faces';
+import { DEFAULT_CAST, TABLE_Y, layoutFor, shotFor, seatPos, type Seat, type Shot, type StageWho, type Tone } from './stage';
 
-export type StageWho = 'himuro' | 'kiryu' | 'kamishiro' | 'tsukishiro' | 'yanikawa' | 'kuroda';
-export type Tone = 'say' | 'good' | 'claim' | 'crack' | 'inner' | 'sys' | 'record' | 'idle' | 'cutin';
+export type { StageWho, Tone } from './stage';
 interface Props {
   speaker: StageWho | null;
   /** セリフが変わるたびに増える（カメラを切りかえる合図） */
@@ -19,36 +20,10 @@ interface Props {
   tone: Tone;
   /** 人ごとの、いまの立ち絵の差分（faces.ts。'' か、ないときは、ふだんの立ち絵） */
   faces?: Partial<Record<StageWho, string>>;
-  /** 円卓に立つ人（氷室は、いつも手前）。ないときは DEFAULT_CAST */
+  /** 円卓に立つ人（氷室は、いつも手前）。ないときは DEFAULT_CAST。5人のときは円卓が広くなる（stage.ts） */
   cast?: string[];
 }
 
-interface Seat {
-  who: StageWho | 'kuroda';
-  name: string;
-  deg: number;
-  /** 立ち絵の高さ（3D の単位） */
-  h: number;
-  /** 顔の高さ（立ち絵の下からの割合） */
-  face: number;
-  /** 立ち絵を下げる量（やにかわは小さいので、マイナス＝台にのる） */
-  sink: number;
-  /** 立ち位置の、円卓のまん中からの距離 */
-  r: number;
-}
-const SEATS: Seat[] = [
-  { who: 'kiryu', name: '霧生', deg: 126, h: 3.35, face: 0.85, sink: 0, r: 5.4 },
-  { who: 'yanikawa', name: 'やにかわ', deg: 162, h: 2.3, face: 0.62, sink: -0.95, r: 5.3 },
-  { who: 'kamishiro', name: '雨宮', deg: 198, h: 3.4, face: 0.86, sink: 0, r: 5.4 },
-  { who: 'tsukishiro', name: '月城', deg: 234, h: 3.05, face: 0.85, sink: 0, r: 5.4 },
-  { who: 'himuro', name: '氷室', deg: 0, h: 3.3, face: 0.86, sink: 0, r: 8.0 },
-  // 練習の討論（やにかわの推理）だけ、黒田も円卓に立つ（cast に kuroda があるとき）
-  { who: 'kuroda', name: '黒田', deg: 270, h: 3.5, face: 0.86, sink: 0, r: 5.6 },
-];
-/** ふだん円卓に立つ人（討論1・2。黒田は物置にいる） */
-const DEFAULT_CAST = ['kiryu', 'yanikawa', 'kamishiro', 'tsukishiro'];
-const TABLE_R = 4.4;
-const TABLE_Y = 1.45;
 const A = (p: string) => `../${p}`;
 
 const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
@@ -59,53 +34,6 @@ const lerpAng = (a: number, b: number, t: number) => {
   while (d < -Math.PI) d += Math.PI * 2;
   return a + d * t;
 };
-
-interface Shot {
-  pos: THREE.Vector3;
-  look: THREE.Vector3;
-  fov: number;
-  roll: number;
-  drift?: THREE.Vector3;
-  pov?: boolean;
-}
-
-const seatPos = (c: Seat, r = c.r) => {
-  const t = THREE.MathUtils.degToRad(c.deg);
-  return new THREE.Vector3(Math.sin(t) * r, 0, Math.cos(t) * r);
-};
-const faceY = (c: Seat) => c.h * c.face - c.sink;
-
-/** 話す人へのカメラ。v = 画面のたてに映したい高さ。顔が画面の上から3割くらいに来るように、見る点を顔より下にずらす */
-function shotFor(c: Seat, tone: Tone, n: number): Shot {
-  const p = seatPos(c);
-  const inward = p.clone().multiplyScalar(-1).normalize();
-  const side = new THREE.Vector3(inward.z, 0, -inward.x);
-  const face = faceY(c);
-  const k = Math.max(0.85, c.h / 3.3);
-  const sgn = n % 2 ? 1 : -1;
-  const kind = tone === 'claim' || tone === 'good' || tone === 'cutin' ? 'push' : tone === 'crack' ? 'low' : tone === 'inner' ? 'close' : (['close', 'side', 'low', 'wide', 'close', 'side'] as const)[n % 6];
-  const frame = (v: number, fov: number, sideOff: number, lift: number, roll: number, drift?: THREE.Vector3): Shot => {
-    const vv = v * k;
-    const d = vv / (2 * Math.tan(THREE.MathUtils.degToRad(fov / 2)));
-    const lookY = face - 0.16 * vv;
-    return { pos: p.clone().addScaledVector(inward, d).addScaledVector(side, sideOff * k).setY(Math.max(TABLE_Y + 0.5, lookY + lift * k)), look: p.clone().setY(lookY), fov, roll, drift };
-  };
-  switch (kind) {
-    case 'push':
-      return frame(2.7, 30, 0.3 * sgn, 0.25, 0.05 * sgn, inward.clone().multiplyScalar(-0.08));
-    case 'low':
-      return frame(2.6, 40, 0.6 * sgn, -0.3, 0.07 * sgn);
-    case 'side':
-      return frame(2.4, 34, 1.5 * sgn, 0.35, 0, side.clone().multiplyScalar(-0.08 * sgn));
-    case 'wide':
-      return frame(3.8, 42, 0, 0.8, -0.03 * sgn, side.clone().multiplyScalar(0.1 * sgn));
-    default:
-      return frame(2.4, 32, 0.4 * sgn, 0.25, 0.03 * sgn, inward.clone().multiplyScalar(-0.05));
-  }
-}
-
-/** だれも話していないとき: 立っている氷室の目線から、円卓を見る */
-const overview = (): Shot => ({ pos: new THREE.Vector3(0, 3.9, 10.4), look: new THREE.Vector3(0, 2.0, -3.4), fov: 48, roll: 0, pov: true });
 
 export default function Stage3D(props: Props) {
   const host = useRef<HTMLDivElement>(null);
@@ -119,6 +47,11 @@ export default function Stage3D(props: Props) {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setClearColor('#07050a');
     el.appendChild(renderer.domElement);
+
+    // 円卓の大きさと、立ち位置・氷室の目線（5人のときは円卓が広い。stage.ts）
+    const layout = layoutFor(props.cast ?? DEFAULT_CAST);
+    const TABLE_R = layout.tableR;
+    const overview = (): Shot => ({ ...layout.overview, pos: layout.overview.pos.clone(), look: layout.overview.look.clone() });
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(45, 16 / 9, 0.1, 120);
@@ -150,8 +83,9 @@ export default function Stage3D(props: Props) {
     // ---- 部屋（12/21 本人: 「絨毯が広すぎる。床はもうちょい狭く、壁はちゃんと画像をいい感じに背景に」）
     // 壁: みんなのうしろがわに、リビングの絵を1枚、ゆるく曲げて貼る（くり返さない）。氷室のうしろがわは、暗い壁
     const ROOM_R = 12.5;
-    const BACK_SPAN = THREE.MathUtils.degToRad(170);
-    const BACK_H = (ROOM_R * BACK_SPAN) / 1.5; // 絵のたて横（3:2）のまま
+    // 5人のときは、両はしの人のうしろにも絵が来るように、絵を横にだけ少しのばして、広くまわす（layout.backDeg）
+    const BACK_SPAN = THREE.MathUtils.degToRad(layout.backDeg);
+    const BACK_H = (ROOM_R * THREE.MathUtils.degToRad(170)) / 1.5; // 絵のたて横（3:2）のまま（170° のとき）
     const bg = keep(loader.load(A('story/bg/living-night.jpg')));
     bg.colorSpace = THREE.SRGBColorSpace;
     bg.wrapS = THREE.RepeatWrapping;
@@ -231,8 +165,7 @@ export default function Stage3D(props: Props) {
     const cupGeo = keep(new THREE.CylinderGeometry(0.085, 0.065, 0.1, 20));
     const saucerGeo = keep(new THREE.CylinderGeometry(0.16, 0.16, 0.02, 24));
     const teaGeo = keep(new THREE.CircleGeometry(0.078, 20));
-    const cast = new Set(props.cast ?? DEFAULT_CAST);
-    const seats = SEATS.filter((x) => x.who === 'himuro' || cast.has(x.who));
+    const seats = layout.seats;
     for (const c of seats.filter((x) => x.who !== 'himuro')) {
       const p = seatPos(c, TABLE_R - 0.5);
       const saucer = new THREE.Mesh(saucerGeo, cupMat);
@@ -267,7 +200,7 @@ export default function Stage3D(props: Props) {
         };
         const t = load(c.who);
         a.tex = { '': t };
-        for (const f of FACES[c.who as StageWho] ?? []) if (f !== 'cutin') a.tex[f] = load(spriteName(c.who, f));
+        for (const f of FACES[c.who] ?? []) if (f !== 'cutin') a.tex[f] = load(spriteName(c.who, f));
         const sprite = new THREE.Mesh(keep(new THREE.PlaneGeometry(c.h * (854 / 1280), c.h)), keep(new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.08, fog: false })));
         sprite.position.set(base.x, c.h / 2 - c.sink, base.z);
         scene.add(sprite);
@@ -323,7 +256,7 @@ export default function Stage3D(props: Props) {
     const face = (f: Partial<Record<StageWho, string>>) => {
       for (const a of actors) {
         if (!a.sprite || !a.tex) continue;
-        const t = a.tex[f[a.c.who as StageWho] ?? ''] ?? a.tex[''];
+        const t = a.tex[f[a.c.who] ?? ''] ?? a.tex[''];
         if (a.sprite.material.map !== t) {
           a.sprite.material.map = t;
           a.sprite.material.needsUpdate = true;
@@ -331,6 +264,16 @@ export default function Stage3D(props: Props) {
       }
     };
     api.current = { cut, face };
+    // 開発用: window.__stage.cut('kuroda', 'say', 0) で、その人へのカメラ（n = 何番目のカット。アップ・横・あおり・引き…が変わる）。
+    // who をなし（null）にすると、氷室の目線。次のセリフが来ると、ふだんどおりに切りかわる
+    if (import.meta.env.DEV) {
+      (window as unknown as { __stage?: unknown }).__stage = {
+        cut: (who: StageWho | null, tone: Tone = 'say', n = 0) => {
+          cuts = n;
+          cut({ speaker: who, tone, cue: -1 });
+        },
+      };
+    }
 
     const resize = () => {
       const w = el.clientWidth || 1;
@@ -354,7 +297,7 @@ export default function Stage3D(props: Props) {
       let target = to;
       if (to.pov) {
         sway += dt * 0.2;
-        target = { ...to, look: to.look.clone().setX(Math.sin(sway) * 0.8) };
+        target = { ...to, look: to.look.clone().setX(to.look.x + Math.sin(sway) * 0.8) };
       }
       const tp = target.pos.clone();
       if (target.drift) tp.addScaledVector(target.drift, Math.min((now - tStart) / 1000, 3));
@@ -414,6 +357,7 @@ export default function Stage3D(props: Props) {
       renderer.dispose();
       el.removeChild(renderer.domElement);
       api.current = null;
+      if (import.meta.env.DEV) delete (window as unknown as { __stage?: unknown }).__stage;
     };
   }, []);
 
