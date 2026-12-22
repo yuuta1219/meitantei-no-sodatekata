@@ -418,7 +418,7 @@ export function App() {
     );
   if (screen === 'ending2') return <Kamishibai key={`e2${end}-${nonce}`} bgm={`ending:${end}`} chapter="エンディング" start={at('ending2')} pages={NEW_ENDINGS[end]} onDone={() => setScreen('title')} />;
   if (screen === 'ed') return <EdMovie onDone={() => setScreen(TRUE_ED_AT < NEW_ENDINGS.true.length ? 'trueend' : 'title')} />;
-  if (screen === 'trueend') return <Kamishibai key={`e2true-last-${nonce}`} bgm="trueend" chapter="エンディング" start={at('trueend')} pages={NEW_ENDINGS.true.slice(TRUE_ED_AT)} onDone={() => setScreen('title')} />;
+  if (screen === 'trueend') return <Kamishibai key={`e2true-last-${nonce}`} bgm="trueend" chapter="エンディング" start={at('trueend')} enter="fade" pages={NEW_ENDINGS.true.slice(TRUE_ED_AT)} onDone={() => setScreen('title')} />;
   if (screen === 'ending') return <Kamishibai key={`e${end}`} pages={ENDINGS[ENDING_CHAPTER[end] - 1]} onDone={() => setScreen('title')} />;
 
   return (

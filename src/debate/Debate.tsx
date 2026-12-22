@@ -28,6 +28,7 @@ import { playSfx as playSfxAt } from '../story/script';
 import { playBgm } from '../story/bgm';
 import { volOf } from '../ui/settings';
 import { useSaveWhere } from '../game/saves';
+import { TransitionLayer, coverMs, revealMs, type TransState } from '../ui/Transition';
 import voiceList from '../story/voices.json';
 import './debate.css';
 
@@ -253,6 +254,16 @@ export interface DebateProps {
 
 /** 討論の画面。開発用の /debate/（main.tsx）と、ゲームの /play/（src/ui/App.tsx）から使う */
 export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
+  // 配信の画面なので、入るときと出るときは、ブラウン管をつける・消す演出（12/22 本人「YouTube 関係は、画面の中央に消える演出」）
+  const [crt, setCrt] = useState<TransState | null>({ kind: 'crt', phase: 'reveal', id: 0 });
+  useEffect(() => {
+    const t = window.setTimeout(() => setCrt(null), revealMs('crt'));
+    return () => window.clearTimeout(t);
+  }, []);
+  const leave = (then: () => void) => {
+    setCrt({ kind: 'crt', phase: 'cover', id: 1 });
+    window.setTimeout(then, coverMs('crt'));
+  };
   // セーブは、討論の頭から（討論の途中は残せない）。12/22
   useSaveWhere(() => ({ where: debate === 'd1' ? '討論1「地下の密室」の頭から' : '討論2「やにかわの説を崩す」の頭から' }));
   const [ds, setDs] = useState<GState>(() => newGame(lack, debate, out).s);
@@ -823,7 +834,8 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
           </div>
         </div>
       )}
-      {over && <Result s={ds} onRetry={begin} onNext={onEnd ? () => onEnd(ds) : undefined} />}
+      {over && <Result s={ds} onRetry={begin} onNext={onEnd ? () => leave(() => onEnd(ds)) : undefined} />}
+      <TransitionLayer t={crt} />
     </div>
   );
 }

@@ -14,6 +14,8 @@ import { SFX_VOLUME, pageSfx, sfxFor, splitComments, spriteIdsOf, stageAt, type 
 import { TYPE_MS, getPanel, openPanel, setSettings, useSettings, volOf } from '../ui/settings';
 import { pushLog } from './history';
 import { useSaveWhere } from '../game/saves';
+import { isVideo, transFor, type TransKind } from './transitions';
+import { TransitionLayer, coverMs, revealMs, type TransState } from '../ui/Transition';
 import { voiceKey } from './voiceKey';
 import voiceList from './voices.json';
 import { VOICE_CREDIT } from './credit';
@@ -55,6 +57,7 @@ const laneFree: number[] = Array(LANES).fill(0);
  * chapter: ログの章の名前（「1章」など）。セーブのスロットにも出す
  * savable: false なら、この紙芝居のページからはセーブしない（探索の場所ごとの紙芝居。地図からのセーブになる）
  * start: ロードしたとき、このページ・行から始める
+ * enter / exit: 始まるとき・終わるときの演出（ふつうは章の始まりと終わりなので iris。探索の場所ごとの紙芝居は zaza）。ページの切りかえは transitions.ts の transFor
  */
 export function Kamishibai({
   pages,
@@ -64,6 +67,8 @@ export function Kamishibai({
   chapter = 'そのほか',
   savable = true,
   start,
+  enter = 'iris',
+  exit = 'iris',
 }: {
   pages: StoryPage[];
   onDone: () => void;
@@ -72,6 +77,8 @@ export function Kamishibai({
   chapter?: string;
   savable?: boolean;
   start?: { page: number; line: number };
+  enter?: TransKind;
+  exit?: TransKind;
 }) {
   const [pageIdx, setPageIdx] = useState(() => Math.min(Math.max(0, start?.page ?? 0), pages.length - 1));
   // ---- BGM（ページをめくるたびに、そのページの曲にする。同じ曲なら、そのまま続く）
@@ -83,6 +90,33 @@ export function Kamishibai({
   }, [bgm, pages, pageIdx]);
   const [lineIdx, setLineIdx] = useState(() => Math.min(Math.max(0, start?.line ?? 0), (pages[Math.min(start?.page ?? 0, pages.length - 1)]?.lines.length ?? 1) - 1));
   const settings = useSettings();
+  // ---- 場面がかわるときの演出（src/story/transitions.ts・src/ui/Transition.tsx）。演出のあいだは、押しても進まない
+  const [tr, setTr] = useState<TransState | null>(() => (enter === 'cut' ? null : { kind: enter, phase: 'reveal', id: 0 }));
+  const trRef = useRef(tr);
+  trRef.current = tr;
+  const trTimers = useRef<number[]>([]);
+  const trId = useRef(0);
+  useEffect(() => {
+    if (enter === 'cut') return;
+    const t = window.setTimeout(() => setTr(null), revealMs(enter));
+    trTimers.current.push(t);
+    const timers = trTimers.current;
+    return () => timers.forEach((x) => window.clearTimeout(x));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  /** 隠す → swap（ページを切りかえる・次の画面へ）→ あらわす */
+  const runTrans = (kind: TransKind, swap: () => void, reveal = true) => {
+    if (kind === 'cut') return swap();
+    const id = ++trId.current;
+    setTr({ kind, phase: 'cover', id });
+    trTimers.current.push(
+      window.setTimeout(() => {
+        swap();
+        if (!reveal) return;
+        setTr({ kind, phase: 'reveal', id });
+        trTimers.current.push(window.setTimeout(() => setTr((x) => (x?.id === id ? null : x)), revealMs(kind)));
+      }, coverMs(kind)),
+    );
+  };
   /** 紙芝居ごとのしるし（ログで、同じ行を2回入れないため） */
   const sheetId = useRef(`${chapter}:${pages[0]?.lines[0]?.text ?? ''}`).current;
   const [typed, setTyped] = useState(0);
@@ -173,43 +207,53 @@ export function Kamishibai({
   }, [pageIdx, lineIdx, line.text, isComment, typeMs]);
 
   const next = () => {
+    if (trRef.current) return; // 場面がかわる演出のあいだは進まない
     if (choosing) return; // 選択肢が出ているあいだは、えらぶまで進まない
     if (typing) return setTyped(line.text.length);
     if (lineIdx + 1 < page.lines.length) return setLineIdx(lineIdx + 1);
     // 選択肢のあるページは、最後まで読んだら、選択肢を出す
     if (page.choices?.length) return setChoosing(true);
     if (pageIdx + 1 < pages.length) {
-      setPageIdx(pageIdx + 1);
-      setLineIdx(0);
+      const to = pageIdx + 1;
+      runTrans(transFor(page, pages[to]), () => {
+        setPageIdx(to);
+        setLineIdx(0);
+      });
       return;
     }
-    onDone();
+    voiceRef.current?.pause();
+    runTrans(exit, onDone, false);
   };
   // 開発用: 好きなページ・行へ飛ぶ（例: __ks.go(12, 2)。ページは1から）
   useEffect(() => {
     if (!import.meta.env.DEV) return;
     (window as unknown as { __ks: object }).__ks = {
       go: (p: number, l = 0) => {
-        setPageIdx(Math.max(0, Math.min(pages.length - 1, p - 1)));
-        setLineIdx(l);
+        const i = Math.max(0, Math.min(pages.length - 1, p - 1));
+        setPageIdx(i);
+        setLineIdx(Math.max(0, Math.min(pages[i].lines.length - 1, l)));
         setChoosing(false);
       },
     };
   }, [pages]);
   /** スキップ: この先に選択肢があれば、そこで止まる。なければ、最後まで飛ばす */
   const skip = () => {
-    if (choosing) return;
+    if (choosing || trRef.current) return;
     const at = pages.findIndex((p, i) => i >= pageIdx && !!p.choices?.length);
-    if (at < 0) return onDone();
+    if (at < 0) {
+      voiceRef.current?.pause();
+      return runTrans(exit, onDone, false);
+    }
     voiceRef.current?.pause();
     setPageIdx(at);
     setLineIdx(pages[at].lines.length - 1);
     setChoosing(true);
   };
   const choose = (c: string) => {
+    if (trRef.current) return;
     voiceRef.current?.pause();
-    if (onChoice) onChoice(c);
-    else onDone();
+    setChoosing(false);
+    runTrans(exit, () => (onChoice ? onChoice(c) : onDone()), false);
   };
   const nextRef = useRef(next);
   nextRef.current = next;
@@ -300,7 +344,7 @@ export function Kamishibai({
   );
 
   return (
-    <div className={`ks ks-${page.tone ?? 'plain'}${page.title ? ' ks-titlepage' : ''}`} role="dialog" aria-label="ストーリー" onClick={next}>
+    <div className={`ks ks-${page.tone ?? 'plain'}${page.title ? ' ks-titlepage' : ''}${isVideo(page) ? ' ks-memory ks-video' : ''}`} role="dialog" aria-label="ストーリー" onClick={next}>
       {/* 絵の場所。画面いっぱい（12/7 本人: 一回り小さくすると没入感が消えるので、やめた） */}
       <div className="ks-stage">
         {/* 背景・一枚絵・立ち絵・コメントは、全部この中 */}
@@ -322,8 +366,9 @@ export function Kamishibai({
           <div className="ks-tint" />
           {page.fx && <div key={`fx-${pageIdx}`} className={`ks-fx ks-fx-${page.fx}`} />}
           {page.tone === 'live' && <div className="ks-live-badge">● LIVE</div>}
-          {/* 回想のページ: 色をあせさせて、左上に「回想」と出す（12/22 本人「21:56 のあと 20:30 になってとまどった。回想の見せ方を変える」） */}
-          {page.tone === 'memory' && <div className="ks-memory-badge">回想</div>}
+          {/* 回想のページ: 色をあせさせて、左上に「回想」と出す（12/22 本人「21:56 のあと 20:30 になってとまどった。回想の見せ方を変える」）。
+              ひなのの昔の動画は、同じ色で「動画」（12/22 本人「回想じゃなくて動画」） */}
+          {isVideo(page) ? <div className="ks-memory-badge video">▶ 動画</div> : page.tone === 'memory' && <div className="ks-memory-badge">回想</div>}
 
           <div className="ks-flows" aria-hidden>
             {flows.map((f) => (
@@ -368,6 +413,7 @@ export function Kamishibai({
         </div>
       ) : null}
 
+      <TransitionLayer t={tr} />
       <GameFrame />
       {/* 枠の上のまん中の飾り */}
       <BaseEmblem />

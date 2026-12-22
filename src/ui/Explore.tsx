@@ -89,6 +89,8 @@ export function Explore({ x, onEnd, initial }: { x: ExploreId; onEnd: (s: Explor
           key={`talk-${sp.id}-${st.used}`}
           chapter={EXPLORE_NAME[x]}
           savable={false}
+          enter="zaza"
+          exit="zaza"
           pages={pages}
           onDone={() => {
             // 氷室ひとりの場所（選択肢なし）: そのまま、わたしの手もとに入る
@@ -107,7 +109,7 @@ export function Explore({ x, onEnd, initial }: { x: ExploreId; onEnd: (s: Explor
         />
       );
     }
-    return <Kamishibai key={`res-${sp.id}-${st.used}`} chapter={EXPLORE_NAME[x]} savable={false} pages={exploreScene(scene.title)} onDone={() => setScene(null)} />;
+    return <Kamishibai key={`res-${sp.id}-${st.used}`} chapter={EXPLORE_NAME[x]} savable={false} enter="zaza" exit="zaza" pages={exploreScene(scene.title)} onDone={() => setScene(null)} />;
   }
 
   // ---- 地図
