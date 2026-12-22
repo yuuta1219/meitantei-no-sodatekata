@@ -1,5 +1,6 @@
 /**
  * 練習の討論「やにかわの推理」の文と、元の文（1章 ページ44〜60）を、見くらべられる2つのファイルに書き出す（12/22 本人「ファイルが2個あって見比べられる感じ」）。
+ * 12/22 本人が文を直して、本編に入れた（ゲームの1章は、ページ44〜60 のかわりに、この討論）。
  *   npx vite-node scripts/yanikawa-compare.ts
  * 書き出す先:
  *   story/yanikawa-practice/practice.txt … 今回の文（src/debate/debate0.ts から。流れる順）
@@ -9,7 +10,7 @@
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { DEBATES } from '../src/debate/rounds';
-import type { Line } from '../src/debate/data';
+import { CARDS, type Line } from '../src/debate/data';
 
 const OUT = 'story/yanikawa-practice';
 const d = DEBATES.d0;
@@ -28,6 +29,7 @@ const fmt = (l: Line): string => {
   if (l.kind === 'record') return `【記録】${l.text}${l.stamp ? `（${l.stamp}）` : ''}${c}`;
   if (l.kind === 'crack') return `【くずれた】${l.text}${c}`;
   if (l.kind === 'good') return `${l.who}「${l.text}」　　［気づいた！］${c}`;
+  if (l.kind === 'inner') return `${l.who}（心の声）「${l.text}」${c}`;
   return `${l.who}「${l.text}」${c}`;
 };
 
@@ -47,7 +49,15 @@ d.rounds.forEach((r, i) => {
     const red = s.red ? `　　［赤い言葉：${s.red.phrase}${s.red.weak ? '　← 正解' : '　（本当のことなので、まちがい）'}］` : '';
     out.push(`${s.who}「${s.text}」${red}${s.comments?.length ? `　　（コメント：${s.comments.join('／')}）` : ''}`);
   }
-  out.push('', '【正解を押すと】', `（赤い糸が巻きついて、ほどける → やにかわのカットイン）`, `やにかわ「${r.cutin}」`, ...(r.insightLines ?? []).map(fmt), '');
+  if (r.mode === 'himuro') {
+    const hand = d.hand.map((id) => CARDS[id].title).join('／');
+    out.push('', '【正解を押すと】', '（赤い糸が飛んできて、セリフに巻きつく。カメラはやにかわへ）', ...(r.lead ?? []).map(fmt), `（手持ちから、1つ選んで渡す: ${hand}。前の論点で使ったものは、もう無い）`);
+    out.push('', `【正しいもの（${r.answers.map((a) => CARDS[a].title).join('・')}）を渡すと】`, `氷室「${r.giveLine}」`, ...(r.given ?? []).map(fmt));
+    out.push(`（糸がほどける → やにかわのカットイン「${r.cutin}」）`, ...(r.insightLines ?? []).map(fmt), '');
+    out.push('【まちがったものを渡すと】');
+    for (const [id, ls] of Object.entries(r.wrong ?? {})) out.push(`・${CARDS[id].title}`, ...ls.map((l) => `  ${fmt(l)}`));
+    out.push('');
+  } else out.push('', '【正解を押すと】', `（赤い糸が巻きついて、ほどける → やにかわのカットイン「${r.cutin}」）`, ...(r.insightLines ?? []).map(fmt), '');
   if (r.after.length) out.push('【くずれたあと】', ...r.after.map(fmt), '');
   out.push('');
 });

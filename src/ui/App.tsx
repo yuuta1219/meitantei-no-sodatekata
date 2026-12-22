@@ -1,6 +1,6 @@
 /**
  * 画面の流れ（法廷パロ。12/21 本人「一旦これで作って」）:
- *   タイトル → プロローグ → 1章 → タイトルが出る → 2章 カフェ → 探索1（入りの紙芝居 → 地図）→ 討論1「地下の密室」
+ *   タイトル → プロローグ → 1章（ページ1〜43 → 練習の討論「やにかわの推理」→ ページ61〜。12/22）→ タイトルが出る → 2章 カフェ → 探索1（入りの紙芝居 → 地図）→ 討論1「地下の密室」
  *     時間切れ → バッドエンド（船）
  *   → 2章 ボタン（直す案入り）→ 2章 選択 → 自供する → 狂人END ／ なにもしない → 2章 確定（直す案入り）→ ケーキの箱
  *   → 探索2 → 討論2「やにかわの説を崩す」
@@ -20,7 +20,7 @@
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import { Kamishibai } from '../story/Kamishibai';
-import { AFTER_MID, CAFE, CHAPTER1, COURT_AFTER_MID, COURT_MIDPOINT, ENDINGS, HOWTO, MAD_END, MIDPOINT, NEW_ENDINGS, NIGHT, PROLOGUE, TRUE_ED_AT, exploreScene } from '../story';
+import { AFTER_MID, CAFE, CHAPTER1, CHAPTER1_AFTER, CHAPTER1_BEFORE, COURT_AFTER_MID, COURT_MIDPOINT, ENDINGS, HOWTO, MAD_END, MIDPOINT, NEW_ENDINGS, NIGHT, PROLOGUE, TRUE_ED_AT, exploreScene } from '../story';
 import { Debate } from '../debate/Debate';
 import { DEBATES, toldDets, type GState } from '../debate/rounds';
 import type { Det } from '../debate/data';
@@ -40,7 +40,7 @@ import type { SaveBase, SaveData } from '../game/saves';
 import { playBgm } from '../story/bgm';
 
 
-type Screen = 'title' | 'prologue' | 'chapter1' | 'titledrop' | 'cafe' | 'x1in' | 'x1' | 'd1' | 'x2in' | 'x2' | 'd2' | 'truth' | 'hub' | 'midpoint' | 'madend' | 'aftermid' | 'ending2' | 'ed' | 'trueend' | 'howto' | 'night' | 'turn' | 'ending';
+type Screen = 'title' | 'prologue' | 'chapter1' | 'd0' | 'chapter1b' | 'titledrop' | 'cafe' | 'x1in' | 'x1' | 'd1' | 'x2in' | 'x2' | 'd2' | 'truth' | 'hub' | 'midpoint' | 'madend' | 'aftermid' | 'ending2' | 'ed' | 'trueend' | 'howto' | 'night' | 'turn' | 'ending';
 const DET_NAME: Record<Det, string> = { kiryu: '霧生', kamishiro: '雨宮', tsukishiro: '月城' };
 /** リビングの画面の「ログ」に出す、これまでに読んだ話 */
 const HUB_LOG = [
@@ -271,7 +271,10 @@ export function App() {
 
   const view = ((): ReactNode => {
   if (screen === 'prologue') return <Kamishibai key={`prologue-${nonce}`} bgm="prologue" chapter="プロローグ" start={at('prologue')} pages={PROLOGUE} onDone={() => setScreen(CHAPTER1.length ? 'chapter1' : 'titledrop')} />;
-  if (screen === 'chapter1') return <Kamishibai key={`chapter1-${nonce}`} bgm="chapter1" chapter="1章" start={at('chapter1')} pages={CHAPTER1} onDone={() => setScreen('titledrop')} />;
+  // 1章は、やにかわの推理（ページ44〜60）を練習の討論「やにかわの推理」で遊ぶ（12/22 本人「本編に入れて」）。討論の前 → 討論 → 討論のあと（ページ61〜）
+  if (screen === 'chapter1') return <Kamishibai key={`chapter1-${nonce}`} bgm="chapter1" chapter="1章" start={at('chapter1')} pages={CHAPTER1_BEFORE} onDone={() => setScreen('d0')} />;
+  if (screen === 'd0') return <Debate key={`d0-${nonce}`} debate="d0" onEnd={() => setScreen('chapter1b')} />;
+  if (screen === 'chapter1b') return <Kamishibai key={`chapter1b-${nonce}`} bgm="chapter1b" chapter="1章" start={at('chapter1b')} pages={CHAPTER1_AFTER} onDone={() => setScreen('titledrop')} />;
   if (screen === 'titledrop') return <TitleDrop onDone={() => setScreen(CAFE.length ? 'cafe' : 'x1in')} />;
   if (screen === 'cafe') return <Kamishibai key={`cafe-${nonce}`} bgm="cafe" chapter="2章 カフェ" start={at('cafe')} pages={CAFE} onDone={() => setScreen('x1in')} />;
   // ---- 法廷パロ: 探索1 → 討論1

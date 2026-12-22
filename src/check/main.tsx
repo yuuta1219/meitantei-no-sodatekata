@@ -22,7 +22,7 @@ import voiceList from '../story/voices.json';
 import '../ui/styles.css';
 import './check.css';
 import { TEXT_SECTIONS, type TextLine, type TextSection } from './parts';
-import { courtPages, exploreScene } from '../story';
+import { CHAPTER1_DEBATE, courtPages, exploreScene } from '../story';
 import { EXPLORE_NAME, ITEM_NAME, MOVES, SPOTS, type ExploreId } from '../game/explore';
 
 /** このページは /check/ にあるので、public/ はひとつ上（ゲームの /play/ と同じ） */
@@ -69,7 +69,18 @@ type Section = StorySection | TextSec;
 const withRows = <T extends { pages: { lines: unknown[] }[] }>(s: T): T & { rows: Row[] } => ({ ...s, rows: s.pages.flatMap((pg, p) => pg.lines.map((_, l) => ({ p, l }))) });
 const SC = parseScript(ep1);
 // 2章は、直す案（story/court-fix.txt）を当てた、ゲームと同じ文
-const STORY: Section[] = [{ name: 'プロローグ', pages: SC.prologue }, ...SC.chapters.map((c) => ({ name: c.title, pages: courtPages(c.title, [...c.before, ...c.after]) }))]
+// 1章 ページ44〜60 は、ゲームでは紙芝居ではなく、練習の討論「やにかわの推理」で遊ぶ（12/22）。ページの番号は ep1.txt のままにして、しるしだけつける
+const markD0 = (name: string, pages: CheckPage[]): CheckPage[] =>
+  name !== '1章'
+    ? pages
+    : pages.map((pg, i) =>
+        i === CHAPTER1_DEBATE.from
+          ? { ...pg, label: `ゲームでは、ここからページ${CHAPTER1_DEBATE.to}まで討論`, note: '紙芝居ではなく、練習の討論「やにかわの推理」（1章のすぐあとの帯）で遊ぶ。ゲームは、ページ' + (CHAPTER1_DEBATE.to + 1) + 'から紙芝居にもどる' }
+          : i === CHAPTER1_DEBATE.to
+            ? { ...pg, label: 'ゲームでは、ここから紙芝居にもどる', note: '練習の討論「やにかわの推理」のあと' }
+            : pg,
+      );
+const STORY: Section[] = [{ name: 'プロローグ', pages: SC.prologue }, ...SC.chapters.map((c) => ({ name: c.title, pages: markD0(c.title, courtPages(c.title, [...c.before, ...c.after])) }))]
   .filter((s) => s.pages.length > 0)
   .map((s) => withRows({ kind: 'story' as const, part: '紙芝居', ...s }));
 

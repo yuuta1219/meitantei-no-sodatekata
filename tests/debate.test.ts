@@ -166,6 +166,62 @@ describe('失敗', () => {
   });
 });
 
+describe('練習の討論「やにかわの推理」（1章のまん中）', () => {
+  const d0 = () => newGame([], 'd0').s;
+  it('論点は3つ。赤い言葉は本当の矛盾が1つと、はずれが2つ以上。論点1・2は氷室が記録を渡す、論点3は押すだけ', () => {
+    const rs = DEBATES.d0.rounds;
+    expect(rs.map((r) => r.mode)).toEqual(['himuro', 'himuro', 'self']);
+    for (const r of rs) {
+      expect(r.by).toBe('yanikawa');
+      expect(r.loop.filter((x) => x.red?.weak)).toHaveLength(1);
+      expect(r.loop.filter((x) => x.red && !x.red.weak).length).toBeGreaterThanOrEqual(2);
+      for (const x of r.loop) if (x.red) expect(x.text).toContain(x.red.phrase);
+      for (const a of r.answers) {
+        expect(CARDS[a]).toBeTruthy();
+        expect(DEBATES.d0.hand).toContain(a);
+      }
+      // まちがったものを渡したときの返事は、手持ちのものだけ
+      for (const c of Object.keys(r.wrong ?? {})) expect(DEBATES.d0.hand).toContain(c);
+    }
+  });
+  it('3つとも崩すと、黒田が覆面だと認めて終わる（このあと 1章 ページ61）。カットインは、やにかわの決め台詞', () => {
+    let s = d0();
+    const lines = [];
+    for (let i = 0; i < DEBATES.d0.rounds.length; i++) {
+      const r = current(s);
+      const a = clickRed(s, weakOf(s));
+      lines.push(...a.lines);
+      if (r.mode === 'himuro') {
+        // 糸が巻きついたら、カメラはやにかわへ（ヒントを最初に言うのが、やにかわ）
+        expect(a.lines[0]).toMatchObject({ kind: 'bind', who: 'やにかわ' });
+        expect(a.s.awaiting).toBe(true);
+        const g = give(a.s, r.answers[0]);
+        expect(g.lines[0]).toEqual({ who: '氷室', text: r.giveLine });
+        expect(g.lines.slice(1, 1 + r.given!.length)).toEqual(r.given);
+        lines.push(...g.lines);
+        s = g.s;
+      } else s = a.s;
+    }
+    expect(s.result).toBe('win');
+    expect(lines.filter((l) => l.kind === 'cutin').map((l) => l.text)).toEqual(DEBATES.d0.rounds.map((r) => r.cutin));
+    expect(lines.at(-1)?.text).toBe('だが、殺してねえ。オレは、ふりをしただけだ');
+    expect(lines.some((l) => l.text.includes('ぜんぶ、あいつが書いた台本だ'))).toBe(true);
+  });
+  it('ゲームオーバーなし: ちがう記録を何回渡しても、選びなおせる（やにかわが返事をする。氷室が言ってしまうことはない）', () => {
+    let s = clickRed(d0(), weakOf(d0())).s;
+    for (let i = 0; i < 6; i++) {
+      const g = give(s, 'Y3');
+      expect(g.lines.some((l) => l.who === 'やにかわ' && l.text.includes('一服'))).toBe(true);
+      expect(g.lines.some((l) => l.text.includes('黒田くんで、合ってる'))).toBe(false);
+      s = g.s;
+    }
+    expect(s.awaiting).toBe(true);
+    expect(s.round).toBe(0);
+    for (let i = 0; i < 30; i++) s = lapEnd(s).s;
+    expect(s.result).toBeNull();
+  });
+});
+
 describe('討論1「地下の密室」', () => {
   const d1 = (lack: string[] = []) => newGame(lack, 'd1').s;
   it('論点は2つ。どちらも4人がそろって話し、赤い言葉は本当の矛盾が1つと、はずれが2つ', () => {

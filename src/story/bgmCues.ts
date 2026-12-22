@@ -34,14 +34,18 @@ export const BGM_PLAN: Record<string, BgmPlan> = {
   },
   // 1章: 入ってすぐから search-night（配信が切れたあと → 離れへ走る）→ 地下室 → リビング（だまりこむ）→ やにかわの推理 → 氷室の回想・頭をかかえる
   // 12/21 本人「1章はいってすぐ、BGM はミナトをさがせ！のやつでいい」
+  // 1章 ページ44〜60 は、練習の討論「やにかわの推理」（討論の画面で yanikawa-theory を鳴らす。12/22 本編に入れた）。紙芝居は、その前（chapter1）とあと（chapter1b）
   chapter1: {
     start: 'search-night',
     cues: [
       { at: bg('basement'), bgm: 'basement' },
       { at: bg('living-night'), bgm: 'night-calm' },
-      { at: says('いちばんいいソファ'), bgm: 'yanikawa-theory' },
-      { at: tone('memory'), bgm: 'himuro-theme' },
     ],
+  },
+  // 討論のあと（1章 ページ61〜）: やにかわの推理の曲のまま → 氷室の回想
+  chapter1b: {
+    start: 'yanikawa-theory',
+    cues: [{ at: tone('memory'), bgm: 'himuro-theme' }],
   },
   // 2章 カフェ（ひなのの思い出）
   cafe: { start: 'memory' },

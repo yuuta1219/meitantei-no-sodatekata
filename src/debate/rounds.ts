@@ -85,6 +85,12 @@ export interface Round {
   lead?: Line[];
   /** himuro の論点で、正しく渡せたあと（カットインのあと、推理の前） */
   thanks?: Line[];
+  /** himuro の論点で、渡すときの氷室のひとこと（ないときは「霧生さん。これを」） */
+  giveLine?: string;
+  /** himuro の論点で、正しいものを渡したときに見せるもの（記録の絵など。ないときは、渡したものの名前）。糸がほどける前 */
+  given?: Line[];
+  /** himuro の論点で、まちがったものを渡したとき（この論点だけの返事。ないときは、討論の wrong） */
+  wrong?: Record<string, Line[]>;
   forced: Line[];
   after: Line[];
 }
@@ -355,8 +361,8 @@ export const DEBATES: Record<DebateId, Debate> = {
     until: '',
     kicker: '練習の討論',
     heading: 'やにかわの推理',
-    goal: 'これは練習。まちがえても、時間がすぎても、終わらない。本番の討論では、氷室として、この推理をくずしていく。',
-    hand: [],
+    goal: '3つの論点を、やにかわといっしょにくずせば、おわり。',
+    hand: ['Y1', 'Y2', 'Y3', 'Y4'],
     held: { kiryu: [], kamishiro: [], tsukishiro: [] },
     rounds: D0_ROUNDS,
     wrong: {},
@@ -579,8 +585,9 @@ export function clickRed(s0: GState, redId: string): Step {
     clear(s, lines, 'hand');
   } else if (r.mode === 'himuro') {
     // 赤い糸が飛んできて、セリフに巻きつく（ほどけるのは、氷室が正しいものを渡したとき）。
-    // このあとすぐ氷室が話すので、巻きつくあいだから、カメラは氷室に向けておく（12/21 本人: 「すぐに氷室にカメラが飛ばないの違和感」）
-    lines.push({ who: '氷室', kind: 'bind', text: '' }, ...(r.lead ?? []));
+    // このあとすぐ氷室が話すので、巻きつくあいだから、カメラは氷室に向けておく（12/21 本人: 「すぐに氷室にカメラが飛ばないの違和感」）。
+    // 練習の討論は、やにかわが先に話すので、やにかわへ（12/22 本人）。どちらも、ヒントの最初に話す人
+    lines.push({ who: r.lead?.[0]?.who ?? '氷室', kind: 'bind', text: '' }, ...(r.lead ?? []));
     s.awaiting = true;
   } else {
     const used = r.answers.find((c) => r.by !== 'yanikawa' && s.held[r.by].includes(c))!;
@@ -597,11 +604,14 @@ export function give(s0: GState, card: string): Step {
   if (s.result || !s.awaiting || !s.hand.includes(card)) return { s, lines };
   const r = current(s);
   s.t += COST.give;
-  lines.push({ who: '氷室', text: `${NAME[r.by]}${r.by === 'kamishiro' ? 'くん' : 'さん'}。これを` }, { who: '', kind: 'sys', text: `（${CARDS[card].title}）` });
-  if (r.answers.includes(card)) {
+  const ok = r.answers.includes(card);
+  lines.push({ who: '氷室', text: r.giveLine ?? `${NAME[r.by]}${r.by === 'kamishiro' ? 'くん' : 'さん'}。これを` });
+  if (ok && r.given) lines.push(...r.given);
+  else lines.push({ who: '', kind: 'sys', text: `（${CARDS[card].title}）` });
+  if (ok) {
     clear(s, lines, 'hand', card);
   } else {
-    const w = debateOf(s).wrong[card] ?? [{ who: NAME[r.by], text: '……いえ。これでは、ない気がします' }];
+    const w = r.wrong?.[card] ?? debateOf(s).wrong[card] ?? [{ who: NAME[r.by], text: '……いえ。これでは、ない気がします' }];
     lines.push(...w);
     if (!w.some((l) => l.who === 'やにかわ')) lines.push(YANI_WIN[s.logs[s.round].misses % YANI_WIN.length]);
     miss(s, lines);

@@ -83,12 +83,13 @@ function debateSection(id: DebateId): TextSection {
   const answerOf = (i: number) => ROUNDS[i].loop.find((x) => x.red?.weak)!.red!.id;
   const decoyOf = (i: number) => ROUNDS[i].loop.find((x) => x.red && !x.red.weak)!.red!.id;
   const prep = id === 'd1' ? '探索1' : '探索2';
+  const practice = !!D.practice;
   // 全部正解で進めたときの状態（論点ごとに、その始まりから、まちがえた道もためす）
   let s: GState = newGame([], id).s;
   pages.push({ label: '始まり', note: '討論が始まるとき', lines: lines(newGame([], id).lines) });
 
   ROUNDS.forEach((r, i) => {
-    const next = ROUNDS[i + 1]?.intro[0] ?? (id === 'd1' ? D1_END[0] : WIN_BASE[0]);
+    const next = ROUNDS[i + 1]?.intro[0] ?? (practice ? D.end?.[0] : id === 'd1' ? D1_END[0] : WIN_BASE[0]);
     const t = `論点${i + 1}「${r.title}」`;
     if (i > 0) pages.push({ label: `${t} 入り`, note: 'ひとつ前の論点がくずれたあと', lines: lines(r.intro) });
     pages.push({ label: `${t} 会話`, note: '1周するまで、流れる文字でくり返す。赤い言葉を押す', lines: r.loop.map((x) => fromStmt(x)) });
@@ -97,21 +98,32 @@ function debateSection(id: DebateId): TextSection {
     let st = clickRed(s, answerOf(i));
     let out: TextLine[] = [];
     if (r.mode === 'himuro') {
-      out = [...lines(st.lines), fx(`（氷室の手持ちから、渡すものを選ぶ: ${D.hand.map((c) => CARDS[c].title).join('／')}。正解は「${CARDS[r.answers[0]].title}」）`)];
+      out = [...lines(st.lines), fx(`（氷室の手持ちから、渡すものを選ぶ: ${st.s.hand.map((c) => CARDS[c].title).join('／')}。正解は「${CARDS[r.answers[0]].title}」）`)];
       const g = give(st.s, r.answers[0]);
       out.push(...lines(before(g.lines, next)));
       st = g;
+    } else if (r.mode === 'self') {
+      out = [fx(`（押すだけで、${NAME[r.by]}が自分で気づく）`), ...lines(before(st.lines, next))];
     } else {
       out = [fx(`（${prep}で、${NAME[r.by]}が「${CARDS[r.answers[0]].title}」を手に入れていれば、押しただけで気づく。いなければ、下の「渡せていない」の流れ）`), ...lines(before(st.lines, next))];
     }
-    pages.push({ label: `${t} 正解`, note: r.mode === 'himuro' ? '氷室の論点: 正しい言葉 → 氷室のヒント → 探偵が詰まる → 渡す' : '探偵の論点: 正しい言葉を押すだけ', lines: out });
+    const note = practice
+      ? r.mode === 'himuro'
+        ? '正しい言葉 → やにかわが「録画あるかな？」→ 氷室が記録を見せる'
+        : '正しい言葉を押すだけで、やにかわが気づく'
+      : r.mode === 'himuro'
+        ? '氷室の論点: 正しい言葉 → 氷室のヒント → 探偵が詰まる → 渡す'
+        : '探偵の論点: 正しい言葉を押すだけ';
+    pages.push({ label: `${t} 正解`, note, lines: out });
 
-    // 3回まちがえる（氷室が言ってしまう）
-    let m = s;
-    let ml: Line[] = [];
-    for (let k = 0; k < MAX_MISS; k++) ({ s: m, lines: ml } = clickRed(m, decoyOf(i)));
-    const from = ml.findIndex((l) => l.kind === 'sys');
-    pages.push({ label: `${t} 3回まちがえた`, note: '氷室が自分で言ってしまって、次の論点へ', lines: lines(before(ml.slice(Math.max(0, from)), next)) });
+    // 3回まちがえる（氷室が言ってしまう）。練習の討論は、まちがえても終わらないので無い
+    if (!practice) {
+      let m = s;
+      let ml: Line[] = [];
+      for (let k = 0; k < MAX_MISS; k++) ({ s: m, lines: ml } = clickRed(m, decoyOf(i)));
+      const from = ml.findIndex((l) => l.kind === 'sys');
+      pages.push({ label: `${t} 3回まちがえた`, note: '氷室が自分で言ってしまって、次の論点へ', lines: lines(before(ml.slice(Math.max(0, from)), next)) });
+    }
 
     // 探索で渡せていない（12/21 本人: はじめに特別な演出 → 赤い言葉なしで1周 → 氷室が言ってしまう）
     if (r.mode === 'held' && r.by !== 'yanikawa') {
@@ -129,11 +141,27 @@ function debateSection(id: DebateId): TextSection {
     if (r.mode === 'himuro') {
       const waiting = clickRed(s, answerOf(i)).s;
       const ws: TextLine[] = [];
-      for (const c of D.hand.filter((x) => !r.answers.includes(x))) ws.push(fx(`── 「${CARDS[c].title}」を渡す`), ...lines(give(waiting, c).lines));
-      pages.push({ label: `${t} 渡しまちがい`, note: '渡すたびに1回のまちがい。やにかわのひとことは、まちがいの回数で順に変わる', lines: ws });
+      for (const c of waiting.hand.filter((x) => !r.answers.includes(x))) ws.push(fx(`── 「${CARDS[c].title}」を渡す`), ...lines(give(waiting, c).lines));
+      pages.push({ label: `${t} 渡しまちがい`, note: practice ? 'やにかわが、ひとこと返す。何回まちがえても、選びなおせる' : '渡すたびに1回のまちがい。やにかわのひとことは、まちがいの回数で順に変わる', lines: ws });
     }
     s = st.s;
   });
+
+  // 練習の討論（1章のまん中。ページ44〜60 のかわり）
+  if (practice) {
+    pages.push({ label: '終わり → 1章 ページ61 へ', note: '3つともくずれたとき（黒田が、覆面は自分だと認める）', lines: lines(D.end ?? []) });
+    pages.push({ label: 'はずれの赤い言葉を押したとき', note: 'どの論点でも。1回目・2回目・3回目の順に', lines: (D.decoy ?? []).flatMap((d, k) => [fx(`── ${k + 1}回目`), ...lines(d)]) });
+    if (D.retry) pages.push({ label: '1周しても、気づけない', note: 'やにかわの窓（押すと、討論をもう一度）', lines: D.retry.text.map((text) => fromLine({ who: D.retry!.who, text })) });
+    return {
+      kind: 'text',
+      part: '討論',
+      status: '遊べる',
+      name: '練習の討論「やにかわの推理」',
+      after: '1章',
+      about: '/debate/?d=0 で遊べる。ゲームの1章は、ページ44〜60 を紙芝居ではなく、この討論で遊ぶ（12/22 本人が文を直して、本編に入れた）。プレイヤーは氷室のまま、やにかわに記録を見せて推理を手伝う。ゲームオーバーなし。決まり（rounds.ts の DEBATES.d0、データは debate0.ts）を動かして、流れる順に並べている。',
+      pages,
+    };
+  }
 
   if (id === 'd1') {
     pages.push({ label: '終わり → 2章 ボタンへ', note: '2つともくずれたとき', lines: lines(D1_END) });
@@ -183,5 +211,5 @@ function debateSection(id: DebateId): TextSection {
   };
 }
 
-/** 討論1・2（探索は、紙芝居と同じく絵つきで、check/main.tsx で出す） */
-export const TEXT_SECTIONS: TextSection[] = [debateSection('d1'), debateSection('d2')];
+/** 練習の討論・討論1・2（探索は、紙芝居と同じく絵つきで、check/main.tsx で出す） */
+export const TEXT_SECTIONS: TextSection[] = [debateSection('d0'), debateSection('d1'), debateSection('d2')];

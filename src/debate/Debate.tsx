@@ -28,6 +28,7 @@ import { playSfx as playSfxAt } from '../story/script';
 import { playBgm } from '../story/bgm';
 import { volOf } from '../ui/settings';
 import { useSaveWhere } from '../game/saves';
+import { cgKey, markCg } from '../story/gallery';
 import { TransitionLayer, coverMs, revealMs, type TransState } from '../ui/Transition';
 import voiceList from '../story/voices.json';
 import './debate.css';
@@ -269,7 +270,7 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
     window.setTimeout(then, coverMs('crt'));
   };
   // セーブは、討論の頭から（討論の途中は残せない）。12/22
-  useSaveWhere(() => ({ where: debate === 'd1' ? '討論1「地下の密室」の頭から' : '討論2「やにかわの説を崩す」の頭から' }));
+  useSaveWhere(() => ({ where: debate === 'd0' ? '練習の討論「やにかわの推理」の頭から' : debate === 'd1' ? '討論1「地下の密室」の頭から' : '討論2「やにかわの説を崩す」の頭から' }));
   const [ds, setDs] = useState<GState>(() => newGame(lack, debate, out).s);
   const [shown, setShown] = useState<GState>(ds);
   const [queue, setQueue] = useState<Line[]>([]);
@@ -342,6 +343,8 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
     if (cur.comments) pushChat(cur.comments.map((t) => chatOf(t, true)));
     if (cur.sfx) playSfx(cur.sfx);
     else if (cur.kind === 'good') playSfx('good');
+    // 記録の絵は、タイトルの「記録」の CG として残す（練習の討論の、2階の廊下・4台目のスマホ。src/story/gallery.ts）
+    if (cur.kind === 'record' && cur.img) markCg(cgKey(cur.img));
     if (cur.kind === 'bind') {
       setThreads({ mode: 'bind', cue: seq, target: pinnedRef.current?.target ?? null });
       playSfx('bind');
@@ -483,7 +486,8 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
     setFaces({});
     setStarted(true);
     setHelp(false);
-    playBgm(debate === 'd1' ? 'debate-1' : 'debate-2', A(''));
+    // 練習の討論は、1章のやにかわの推理の曲のまま（紙芝居の 1章 ページ44 から鳴っていた曲）
+    playBgm(debate === 'd0' ? 'yanikawa-theory' : debate === 'd1' ? 'debate-1' : 'debate-2', A(''));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debate]);
   useEffect(
@@ -614,11 +618,14 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
                 {Math.min(shown.round + 1, debateOf(shown).rounds.length)}
                 <em>/ {debateOf(shown).rounds.length}</em>
               </strong>
-              <span className="dg-tries" title="この論点で、まちがえてよい回数">
-                {Array.from({ length: MAX_MISS }, (_, i) => (
-                  <i key={i} className={i < MAX_MISS - shown.misses ? 'on' : ''} />
-                ))}
-              </span>
+              {/* 練習の討論は、まちがえても終わらないので、まちがえてよい回数は出さない */}
+              {!debateOf(shown).practice && (
+                <span className="dg-tries" title="この論点で、まちがえてよい回数">
+                  {Array.from({ length: MAX_MISS }, (_, i) => (
+                    <i key={i} className={i < MAX_MISS - shown.misses ? 'on' : ''} />
+                  ))}
+                </span>
+              )}
             </span>
           )}
         </div>
@@ -698,9 +705,11 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
               </div>
             );
           })()}
-          <p className="dg-give-tries">
-            まちがえてよいのは、あと <b>{MAX_MISS - ds.misses}</b> 回
-          </p>
+          {!debateOf(ds).practice && (
+            <p className="dg-give-tries">
+              まちがえてよいのは、あと <b>{MAX_MISS - ds.misses}</b> 回
+            </p>
+          )}
           <div className="dg-give-items">
             {ds.hand.map((id) => {
               const c = CARDS[id];
@@ -834,15 +843,15 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
             <h2>{debateOf(ds).heading}</h2>
             {/* 12/22 本人「開始前の説明をわかりやすく」（テストの人: 赤い言葉は、まちがいを押すのか合っているのを押すのか／手がかりが無い論点で勝手に話が進むのがわからない） */}
             {debateOf(ds).practice ? (
-              // 練習の討論（12/22 本人「やにかわになりきって、ほかの人の矛盾とか謎の部分を指摘する」）
+              // 練習の討論（12/22 本人が文を直して、本編に入れた。プレイヤーは氷室のまま、やにかわの推理を手伝う）
               <ul>
                 <li>
-                  <b>あなたは、名探偵やにかわ。</b>
-                  みんなの話が、画面に流れる。やにかわの手がかり（画面の文に出る）と食いちがう、赤い言葉を押す。
+                  <b>みんなの話の「あやしい」赤い言葉を押す。</b>
+                  みんなの話が、画面に流れる。やにかわの手がかり（画面の文に出る）と合わないところ・気になるところを押す。本当のことを言っているだけの赤い言葉もまざっている。
                 </li>
                 <li>
-                  <b>正しければ、やにかわが推理して、その話がくずれる。</b>
-                  本当のことを言っているだけの赤い言葉もまざっている。
+                  <b>やにかわに記録をたのまれたら、手持ちから1つ見せる。</b>
+                  合う記録を見せると、やにかわが推理して、その話がくずれる。押すだけで、やにかわが自分で気づく論点もある。
                 </li>
                 <li>
                   <b>まちがえても、時間がすぎても、終わらない。</b>
@@ -898,7 +907,7 @@ function Result({ s, onRetry, onNext }: { s: GState; onRetry: () => void; onNext
       : '説はくずれた。でも、だれも気づいていない';
   const NAMES: Record<string, string> = { kiryu: '霧生', kamishiro: '雨宮', tsukishiro: '月城' };
   const note = d.practice
-    ? 'これが、やにかわの推理。本番の討論では、氷室として、この推理をくずしていく。'
+    ? 'でも、黒田さんは「ふりをしただけ」と言っている。'
     : s.result === 'time'
       ? '間に合わなかった。黒田さんは、朝7時に引きわたされる。'
       : s.result === 'weak'

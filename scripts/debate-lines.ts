@@ -28,6 +28,8 @@ for (const d of Object.values(DEBATES)) {
     add(r.loop.map((x) => ({ who: x.who, text: x.text })));
     add(r.lead ?? []);
     add(r.thanks ?? []);
+    add(r.given ?? []);
+    Object.values(r.wrong ?? {}).forEach(add);
     add(r.insightLines ?? []);
     add(r.forced);
     add(r.after);
@@ -96,6 +98,7 @@ run(['solve', 'solve', 'solve', 'solve', 'solve'], 'd2', ['kiryu']);
 run(['solve', 'solve'], 'd1');
 // 練習の討論（やにかわの推理）: カットインのひとこと
 run(['solve', 'solve', 'solve'], 'd0');
+run(['wrongs', 'wrongs', 'solve'], 'd0');
 run(['force', 'force'], 'd1');
 run(['wrongs', 'solve'], 'd1');
 

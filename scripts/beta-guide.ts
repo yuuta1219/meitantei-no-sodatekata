@@ -57,7 +57,7 @@ function exploreSection(x: ExploreId): string {
 }
 
 // ---------------------------------------------------------------- 討論
-function debateSection(id: 'd1' | 'd2'): string {
+function debateSection(id: 'd0' | 'd1' | 'd2'): string {
   const d = DEBATES[id];
   const rows = d.rounds
     .map((r, i) => {
@@ -66,11 +66,13 @@ function debateSection(id: 'd1' | 'd2'): string {
       const how =
         r.mode === 'himuro'
           ? `<p class="ans">① 赤い言葉「<b class="red">${esc(weak.red!.phrase)}</b>」を押す<br>② 氷室の手持ちから「<b>${esc(itemName(r.answers[0]))}</b>」を${NAME[r.by]}に渡す</p>`
-          : `<p class="ans">赤い言葉「<b class="red">${esc(weak.red!.phrase)}</b>」を押す → ${NAME[r.by]}が自分で気づく</p>
+          : r.mode === 'self'
+            ? `<p class="ans">赤い言葉「<b class="red">${esc(weak.red!.phrase)}</b>」を押す → ${NAME[r.by]}が自分で気づく</p>`
+            : `<p class="ans">赤い言葉「<b class="red">${esc(weak.red!.phrase)}</b>」を押す → ${NAME[r.by]}が自分で気づく</p>
 <p class="need">${NAME[r.by]}が「<b>${esc(itemName(r.answers[0]))}</b>」を持っていること${spotOfItem(r.answers[0]) ? `（${XNAME[spotOfItem(r.answers[0])!.x]}の「${esc(spotOfItem(r.answers[0])!.place)}」で手に入る）` : ''}。持っていないと、赤い言葉が出ず、1周したところで氷室が言ってしまう</p>`;
       const decoys = reds.filter((x) => !x.red!.weak).map((x) => `「${esc(x.red!.phrase)}」`);
       return `<div class="card">
-  <div class="card-head"><span class="num">論点${i + 1}</span><span class="place">やにかわ「${esc(r.title)}」</span><span class="tag">${NAME[r.by]}が気づく</span></div>
+  <div class="card-head"><span class="num">論点${i + 1}</span><span class="place">${id === 'd0' ? '' : 'やにかわ'}「${esc(r.title)}」</span><span class="tag">${NAME[r.by]}が気づく</span></div>
   ${how}
   ${decoys.length ? `<p class="use">ほかの赤い言葉（${decoys.join('')}）は、まちがい</p>` : ''}
 </div>`;
@@ -105,7 +107,7 @@ function route(): string {
       .map((sp) => (sp.with === null ? `${sp.place}（行くだけ）` : `${sp.place}（${NAME[sp.with]}）→「${choicesOf(sp)[sp.ok!]}」`))
       .map((t) => `<li>${esc(t)}</li>`)
       .join('');
-  const dbt = (id: 'd1' | 'd2') =>
+  const dbt = (id: 'd0' | 'd1' | 'd2') =>
     DEBATES[id].rounds
       .map((r) => {
         const weak = r.loop.find((s) => s.red?.weak)!.red!.phrase;
@@ -113,7 +115,9 @@ function route(): string {
       })
       .join('');
   return `<ol class="route">
-<li><b>プロローグ・1章・2章 カフェ</b>（読むだけ）</li>
+<li><b>プロローグ・1章</b>（読むだけ）</li>
+<li><b>練習の討論「${esc(DEBATES.d0.heading)}」</b>（1章のまん中。まちがえても終わらない）<ul>${dbt('d0')}</ul></li>
+<li><b>1章のつづき・2章 カフェ</b>（読むだけ）</li>
 <li><b>探索1</b><ul>${x('x1')}</ul></li>
 <li><b>討論1「${esc(DEBATES.d1.heading)}」</b><ul>${dbt('d1')}</ul></li>
 <li><b>2章 ボタン</b> → 最後の選択で「<b>なにもしない</b>」</li>
@@ -196,7 +200,7 @@ footer { margin-top: 40px; color: var(--muted); font-size: 12px; text-align: cen
   <div class="body">
     <ul class="rules">
       <li>PC で遊ぶのがおすすめです（討論は PC 向け）。音が出ます。</li>
-      <li>流れ: プロローグ → 1章 → 2章 カフェ → <b>探索1</b> → <b>討論1</b> → 2章 → <b>探索2</b> → <b>討論2</b> → エンディング</li>
+      <li>流れ: プロローグ → 1章（まん中に<b>練習の討論</b>）→ 2章 カフェ → <b>探索1</b> → <b>討論1</b> → 2章 → <b>探索2</b> → <b>討論2</b> → エンディング</li>
       <li>途中でやめても、タイトルの「つづきから」で章の頭からやりなおせます。好きなところで残すなら、画面の下（紙芝居）か右下の「セーブ」（10個）。1回クリアすると「探索1から」も出ます。</li>
       <li>画面の下・右下のメニュー: ログ（章ごと）・オート・セーブ・ロード・メモ（人物と手がかり）・設定（音量・文字の速さ）。</li>
       <li><b>探索</b>: 地図で場所を選ぶと、探偵がついてきます。最後に、氷室がかけることばを3つから選びます。<b>相手が自分で気づけるヒント</b>が当たり（言いすぎ・関係ない話ははずれ）。当たると、その探偵が手がかりを持ちます。</li>
@@ -210,6 +214,11 @@ footer { margin-top: 40px; color: var(--muted); font-size: 12px; text-align: cen
 <details>
   <summary>真エンドまでの最短ルート<small>ぜんぶの正解</small></summary>
   <div class="body">${route()}</div>
+</details>
+
+<details>
+  <summary>練習の討論の正解<small>「${esc(DEBATES.d0.heading)}」1章のまん中</small></summary>
+  <div class="body">${debateSection('d0')}</div>
 </details>
 
 <details>

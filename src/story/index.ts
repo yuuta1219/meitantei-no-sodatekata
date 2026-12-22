@@ -10,6 +10,17 @@ const EP1 = parseScript(ep1);
 export const PROLOGUE: StoryPage[] = EP1.prologue;
 /** 1章（配信が止まったあと 〜 迷推理 〜「育てなきゃ」）。台本の「## チャプター1」 */
 export const CHAPTER1: StoryPage[] = EP1.chapters[0]?.before ?? [];
+/**
+ * 1章 ページ44〜60（やにかわの推理）は、ゲームでは練習の討論「やにかわの推理」で遊ぶ（12/22 本人「本編に入れて」。src/debate/debate0.ts）。
+ * ゲームの1章は、討論の前（ページ1〜43）と、討論のあと（ページ61〜）に分ける。ページの文で場所を見つける
+ */
+const pageWith = (text: string) => CHAPTER1.findIndex((p) => p.lines.some((l) => l.text.includes(text)));
+const D0_FROM = pageWith('やにかわが、いちばんいいソファにすわった');
+const D0_TO = pageWith('リハーサルを手伝うように言われて、そのときにミナトくんを殺した');
+/** 1章のうち、討論で遊ぶページ（CHAPTER1 の番号。from から to の前まで） */
+export const CHAPTER1_DEBATE = { from: D0_FROM, to: D0_TO };
+export const CHAPTER1_BEFORE: StoryPage[] = CHAPTER1.slice(0, D0_FROM);
+export const CHAPTER1_AFTER: StoryPage[] = CHAPTER1.slice(D0_TO);
 /** 2章は、midplot の話ごとにチャプターが分かれている（「## チャプター2「2章 カフェ」」など）。名前でさがす */
 const chapter2 = (name: string): StoryPage[] => EP1.chapters.find((c) => c.title === `2章 ${name}`)?.before ?? [];
 /** 2章の頭の回想（カフェ）。このあと、リビングの画面（育てるパート）になる */
