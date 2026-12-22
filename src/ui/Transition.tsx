@@ -2,10 +2,10 @@
  * 場面がかわるときの演出の絵（どれを使うかは src/story/transitions.ts）。紙芝居（Kamishibai.tsx）と討論（Debate.tsx）で使う。
  * cover = 隠していくところ（隠しきったら、うしろでページを切りかえる）、reveal = あらわしていくところ。
  * 動きは styles.css の .tx-*（.tr は枠の右上の角 gf-corner tr とかぶるので使わない）。
- * 赤い糸（thread）だけは、ThreadShatter.tsx（赤い糸が画面を切って、かけらがはじけ飛ぶ）。
+ * 赤い糸（thread）だけは canvas（ThreadWeave.tsx。赤い糸が集まって画面をうめる → その糸が切り刻まれて、かけらがはじけ飛ぶ）。
  */
 import type { CSSProperties } from 'react';
-import { ThreadShatter } from './ThreadShatter';
+import { ThreadWeave } from './ThreadWeave';
 import { COVER_MS, REVEAL_MS, type TransKind } from '../story/transitions';
 
 export interface TransState {
@@ -27,11 +27,11 @@ export function TransitionLayer({ t }: { t: TransState | null }) {
   const kind = kindOf(t.kind);
   const style = { '--cover': `${coverMs(kind)}ms`, '--reveal': `${revealMs(kind)}ms` } as CSSProperties;
   if (kind === 'thread') {
-    // 赤い糸が画面を切って（cover）→ 切られた画面が、かけらになってはじけ飛ぶ（reveal）。12/22 本人「討論シーンみたいにバッラバラに切り刻まれる感じ」
-    // cover と reveal で同じ層を使いつづける（key をつけない）。写した画面を、reveal で飛ばすため
+    // 赤い糸が集まって画面をうめる（cover。前のまま）→ その糸が切り刻まれて、かけらがはじけ飛ぶ（reveal）。12/22・12/23 本人
+    // cover と reveal で同じ層を使いつづける（key をつけない。うめた画面のまま、切りはじめるため）
     return (
       <div className={`tx tx-thread ${t.phase}`} style={style} aria-hidden="true">
-        <ThreadShatter phase={t.phase} id={t.id} coverMs={coverMs(kind)} revealMs={revealMs(kind)} />
+        <ThreadWeave phase={t.phase} id={t.id} coverMs={coverMs(kind)} revealMs={revealMs(kind)} />
       </div>
     );
   }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cutScreen, flightAt, flightOf, rng, slashes, SLASHES, type Shard } from '../src/ui/shatter';
 import { COVER_MS, REVEAL_MS } from '../src/story/transitions';
+import { allCutBy, CUT_END, FLY_S, shardAlpha } from '../src/ui/ThreadWeave';
 
 /** 多角形の面積（向きつき） */
 const area = (s: Shard) => {
@@ -17,11 +18,20 @@ const SIZES: [number, number][] = [
   [390, 844],
 ];
 
-describe('回想に入る・出るときの赤い糸（画面を切り刻む。src/ui/shatter.ts）', () => {
-  it('全部で 1〜1.6 秒（切る 0.56 秒 → はじけ飛ぶ 0.9 秒）', () => {
-    const total = COVER_MS.thread + REVEAL_MS.thread;
-    expect(total).toBeGreaterThanOrEqual(1000);
-    expect(total).toBeLessThanOrEqual(1600);
+describe('回想に入る・出るときの赤い糸（集まった糸を切り刻む。src/ui/ThreadWeave.tsx・shatter.ts）', () => {
+  it('糸が集まるのは前のまま 1.15 秒。切り刻んではじけ飛ぶのは 1.1 秒。全部で 2.4 秒まで', () => {
+    expect(COVER_MS.thread).toBe(1150);
+    expect(REVEAL_MS.thread).toBe(1100);
+    expect(COVER_MS.thread + REVEAL_MS.thread).toBeLessThanOrEqual(2400);
+  });
+
+  it('全部の糸が走りきってから、かけらが飛びはじめる。かけらは、出しおわる前に消えている', () => {
+    for (let seed = 1; seed < 20; seed++) expect(allCutBy(slashes(seed, 1280, 800))).toBeLessThanOrEqual(CUT_END);
+    // かけらが飛べる時間（秒。いちばん遅く飛びはじめるかけらは 45 ミリ秒おくれ）
+    const fly = ((1 - CUT_END) * REVEAL_MS.thread) / 1000;
+    expect(fly).toBeGreaterThan(0.7);
+    expect(shardAlpha(0)).toBe(1);
+    expect(shardAlpha(FLY_S - 0.045)).toBe(0);
   });
 
   for (const [W, H] of SIZES)
@@ -87,7 +97,7 @@ describe('回想に入る・出るときの赤い糸（画面を切り刻む。s
         const r = rng(seed);
         for (const s of cutScreen(W, H, slashes(seed, W, H))) {
           const f = flightOf(s, W, H, r);
-          const end = flightAt(f, (REVEAL_MS.thread * 0.94 - f.delay) / 1000);
+          const end = flightAt(f, FLY_S - f.delay / 1000);
           expect(Math.hypot(end.x, end.y)).toBeGreaterThan(H * 0.3);
           expect(end.y).toBeGreaterThan(0);
           const start = flightAt(f, 0);

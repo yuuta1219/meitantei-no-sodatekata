@@ -802,19 +802,8 @@ body:has(.ks) .sys-bar { display: none; }
 .tx-fade.reveal { animation: tr-hide var(--reveal) ease-out both; }
 @keyframes tr-show { from { opacity: 0; } to { opacity: 1; } }
 @keyframes tr-hide { from { opacity: 1; } to { opacity: 0; } }
-/* thread: 赤い糸が画面を切って、かけらがはじけ飛ぶ（src/ui/ThreadShatter.tsx・shatter.ts）。
-   かけら = 切る前の画面を写して clip-path で切りぬいたもの。写せたら .on で見せる。.open（reveal）で、うしろの黒をなくして新しい場面を見せる */
-.tx-slash-wrap { position: absolute; inset: 0; }
-.tx-shards { position: absolute; inset: 0; visibility: hidden; perspective: 1400px; perspective-origin: 50% 50%; }
-.tx-shards.on { visibility: visible; }
-.tx-shards-back { position: absolute; inset: 0; background: #050307; }
-.tx-shards.open .tx-shards-back { display: none; }
-.tx-shard { position: absolute; inset: 0; will-change: transform, opacity; }
-.tx-shard-root { position: absolute !important; inset: 0 !important; z-index: 0 !important; animation: none !important; pointer-events: none !important; }
-.tx-shard-edge { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
-.tx-shards .tx-shards-blur { z-index: 1; transition: opacity calc(var(--reveal) * 0.4) ease-out; }
-.tx-shards.open .tx-shards-blur { opacity: 0; }
-.tx-slash { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* thread: 赤い糸が集まって画面をうめ、その糸が切り刻まれて、かけらがはじけ飛ぶ（src/ui/ThreadWeave.tsx・shatter.ts。全部 canvas に描く） */
+.tx-weave { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 /* 昔の動画: 回想と同じ色で、札は「▶ 動画」 */
 .ks-memory-badge.video { letter-spacing: 0.3em; text-indent: 0.3em; }
 
