@@ -246,15 +246,13 @@ button:disabled { cursor: not-allowed; opacity: 0.4; }
 
 /* ページの演出 */
 .ks-fx { position: absolute; inset: 0; pointer-events: none; }
-/* 演出:blood（プロローグの「ゴッ」のあと。src/story/BloodSplatter.tsx）: 血しぶきがパッとつく → 筋が、下へゆっくりたれていく */
+/* 演出:blood（プロローグの「ゴッ」のあと。src/story/BloodSplash.tsx）: 血しぶきの絵がパッとつく → 筋ごとの帯が、上から下へ、ちがう速さで見えていく（たれる） */
 .ks-blood { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.ks-blood-splat { transform-box: view-box; animation: ks-splat 0.22s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
-@keyframes ks-splat { from { transform: scale(0.35); opacity: 0; } 40% { opacity: 1; } to { transform: scale(1); opacity: 1; } }
-.ks-blood-drip { transform-box: fill-box; transform-origin: top; animation-name: ks-drip; animation-timing-function: cubic-bezier(0.3, 0.55, 0.25, 1); animation-fill-mode: both; }
-@keyframes ks-drip { from { transform: scaleY(0); } to { transform: scaleY(1); } }
-.ks-blood-bead { animation-name: ks-bead; animation-timing-function: cubic-bezier(0.3, 0.55, 0.25, 1); animation-fill-mode: both; }
-@keyframes ks-bead { from { transform: translateY(0); } to { transform: translateY(var(--len)); } }
-@media (prefers-reduced-motion: reduce) { .ks-blood-splat, .ks-blood-drip, .ks-blood-bead { animation-duration: 0.01s !important; animation-delay: 0s !important; } }
+.ks-blood-splat { transform-box: view-box; transform-origin: 42% 30%; animation: ks-splat 0.2s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+@keyframes ks-splat { from { transform: scale(0.86); opacity: 0; } 50% { opacity: 1; } to { transform: scale(1); opacity: 1; } }
+.ks-blood-flow { animation-name: ks-blood-flow; animation-timing-function: cubic-bezier(0.35, 0.5, 0.3, 1); animation-fill-mode: both; }
+@keyframes ks-blood-flow { from { transform: translateY(var(--from)); } to { transform: translateY(var(--to)); } }
+@media (prefers-reduced-motion: reduce) { .ks-blood-splat, .ks-blood-flow { animation-duration: 0.01s !important; animation-delay: 0s !important; } }
 .ks-fx-flash { background: #fff; animation: ks-flash 0.9s ease-out forwards; }
 @keyframes ks-flash { from { opacity: 0.95; } to { opacity: 0; } }
 .ks:has(.ks-fx-shake) .ks-img { animation: ks-zoom 14s ease-out forwards, ks-shake 0.08s linear 8; }

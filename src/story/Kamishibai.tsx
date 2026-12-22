@@ -9,7 +9,7 @@
  *   - 「コメント」の行は、画面の上を右から左へ流れて、待たずに次の行へ進む
  */
 import { CgPicture } from './CgPicture';
-import { BloodSplatter } from './BloodSplatter';
+import { BloodSplash } from './BloodSplash';
 import { useEffect, useRef, useState } from 'react';
 import { SFX_VOLUME, pageSfx, sfxFor, splitComments, spriteIdsOf, stageAt, type StoryPage } from './script';
 import { TYPE_MS, getPanel, openPanel, setSettings, useSettings, volOf } from '../ui/settings';
@@ -373,7 +373,7 @@ export function Kamishibai({
           <div className="ks-tint" />
           {page.fx && <div key={`fx-${pageIdx}`} className={`ks-fx ks-fx-${page.fx}`} />}
           {/* 演出:blood = 血しぶきがついて、下へたれる（プロローグの「ゴッ」のあと。12/22 本人） */}
-          {page.fx === 'blood' && <BloodSplatter key={`blood-${pageIdx}`} />}
+          {page.fx === 'blood' && <BloodSplash key={`blood-${pageIdx}`} src={`${IMG_BASE}fx/blood.jpg`} />}
           {page.tone === 'live' && <div className="ks-live-badge">● LIVE</div>}
           {/* 回想のページ: 色をあせさせて、左上に「回想」と出す（12/22 本人「21:56 のあと 20:30 になってとまどった。回想の見せ方を変える」）。
               ひなのの昔の動画は、同じ色で「動画」（12/22 本人「回想じゃなくて動画」） */}
