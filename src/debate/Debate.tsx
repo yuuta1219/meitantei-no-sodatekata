@@ -86,7 +86,7 @@ const chatOf = (text: string, burst = false): Chat => {
  */
 function chatterOf(op: Op): Chat {
   const g = Math.random() < 0.25 ? 'misc' : weighted(op);
-  if (Math.random() < 0.06) {
+  if (Math.random() < 0.06 && maker.scOk()) {
     const sc = maker.superchat(g);
     return { id: ++chatId, text: sc.text, user: maker.user(), sc: { yen: sc.yen, tier: sc.tier } };
   }
@@ -370,10 +370,12 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
     if (cur.sfx) playSfx(cur.sfx);
     else if (cur.kind === 'good') playSfx('good');
     if (cur.bgm) playBgm(cur.bgm, A(''));
-    if (cur.backdrop) {
-      setBackdrop(cur.backdrop);
-      markCg(cgKey(cur.backdrop));
+    if (cur.backdrop !== undefined) {
+      setBackdrop(cur.backdrop || null);
+      if (cur.backdrop) markCg(cgKey(cur.backdrop));
     }
+    // 最後の討論: このセリフから、流れるコメントの段を変える（独白のあいだは、氷室への反応だけ）
+    if (cur.chat !== undefined) maker.setStage(cur.chat);
     // 記録の絵は、タイトルの「記録」の CG として残す（練習の討論の、2階の廊下・4台目のスマホ。src/story/gallery.ts）
     if (cur.kind === 'record' && cur.img) markCg(cgKey(cur.img));
     if (cur.kind === 'bind') {
@@ -520,7 +522,8 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
 
   // 最後の討論: 論点が進むと、流れるコメントも変わる（12/23 本人「コメントもそれに合わせて、変わっていく感じで」）
   useEffect(() => {
-    if (debate === 'd3') maker.setStage(FINAL_STAGE_OF_ROUND[ds.round] ?? FINAL_STAGE_OF_ROUND[FINAL_STAGE_OF_ROUND.length - 1]);
+    const n = FINAL_STAGE_OF_ROUND[ds.round];
+    if (debate === 'd3' && n !== undefined) maker.setStage(n);
   }, [debate, ds.round]);
   // 最後の討論は、結果の画面を出さずに、そのまま紙芝居へ（12/23 本人「湊さんを見に行こうから紙芝居」）
   useEffect(() => {

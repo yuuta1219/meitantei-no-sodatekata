@@ -20,7 +20,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Kamishibai } from '../story/Kamishibai';
-import { AFTER_MID, CAFE, CHAPTER1, CHAPTER1_AFTER, CHAPTER1_BEFORE, COURT_AFTER_MID, NOTHING_END, OPENING, COURT_MIDPOINT, ENDINGS, HOWTO, MAD_END, MIDPOINT, NEW_ENDINGS, NIGHT, PROLOGUE, TRUE_DEBATE_AT, TRUE_ED_AT, TRUE_RESUME_AT, exploreScene } from '../story';
+import { AFTER_MID, CAFE, CHAPTER1, CHAPTER1_AFTER, CHAPTER1_BEFORE, COURT_AFTER_MID, NOTHING_END, OPENING, COURT_MIDPOINT, ENDINGS, HOWTO, MAD_END, MIDPOINT, NEW_ENDINGS, NIGHT, PROLOGUE, TRUE_DEBATE_AT, TRUE_ED_AT, TRUE_RESUME_AT, TRUE_RESUME_LINE, exploreScene } from '../story';
 import { Debate } from '../debate/Debate';
 import { DEBATES, toldDets, type GState } from '../debate/rounds';
 import type { Det } from '../debate/data';
@@ -504,7 +504,7 @@ export function App() {
         }}
       />
     );
-  // 真エンド（12/23 本人）: 紙芝居（やにかわ「……3人も、いるのかな。探偵が」まで）→ 最後の討論「三人の答え」→ 紙芝居（霧生「それはどうですかね」から）→ ED の動画 → TRUE END
+  // 真エンド（12/23 本人）: 紙芝居（やにかわ「……3人も、いるのかな。探偵が」まで）→ 最後の討論「三人の答え」（霧生「見ただけです。さわった人は、いません」まで）→ 紙芝居（「霧生さんは、もう、廊下へ歩きだしていた。」から）→ ED の動画 → TRUE END
   if (screen === 'ending2' && end === 'true')
     return <Kamishibai key={`e2true-${nonce}`} bgm="ending:true" chapter="エンディング" start={at('ending2')} pages={NEW_ENDINGS.true.slice(0, TRUE_DEBATE_AT)} onDone={() => setScreen('d3')} />;
   if (screen === 'd3') return <Debate key={`d3-${nonce}`} debate="d3" onEnd={() => setScreen('ending2b')} />;
@@ -514,7 +514,7 @@ export function App() {
         key={`e2true-b-${nonce}`}
         bgm="ending:true2"
         chapter="エンディング"
-        start={at('ending2b')}
+        start={at('ending2b') ?? (edPreview ? undefined : { page: 0, line: TRUE_RESUME_LINE })}
         pages={NEW_ENDINGS.true.slice(edPreview ? Math.max(TRUE_RESUME_AT, TRUE_ED_AT - ED_LEAD) : TRUE_RESUME_AT, TRUE_ED_AT)}
         onDone={() => {
           setEdPreview(false);

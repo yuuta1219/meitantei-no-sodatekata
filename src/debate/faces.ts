@@ -69,6 +69,9 @@ export const KIME = {
 // 氷室: think=考えこむ / offer=ものを差しだす / tense=あせり
 export const FACE_TABLE: Record<string, Record<string, string>> = {
   やにかわ: {
+    // 最後の討論（debate3.ts）
+    'それは、ぼくの名言だよ': 'point',
+    '窓から見たよ。死んでたね': 'glare',
     // 練習の討論「やにかわの推理」（debate0.ts）
     '初見さんのスーパーチャット。妙だね': 'point',
     'ミナトくんはね、太客の赤スパしか読まないんだよ！': 'point', // 本人「決めポーズ」
@@ -127,6 +130,9 @@ export const FACE_TABLE: Record<string, Record<string, string>> = {
     'スタッフさんが言うことなら、ぼくは、信じないよ': 'glare',
   },
   霧生: {
+    // 最後の討論（debate3.ts）。氷室が笑ったあと、霧生が立ち上がる
+    'それはどうですかね。まだ、本当に死んだか確認してませんよ': 'explain',
+    '見ただけです。さわった人は、いません': 'explain',
     // 練習の討論「やにかわの推理」
     'はじめての方に答えるのは、ふつうのことだと思いますけど……': 'think',
     '録画の中で、コメントを読んでいたということは……': 'think',

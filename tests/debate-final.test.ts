@@ -11,7 +11,7 @@ import { D3_END, D3_ROUNDS } from '../src/debate/debate3';
 import { FACES } from '../src/debate/faces';
 import { DEBATES, clickRed, current, lapEnd, newGame, type GState } from '../src/debate/rounds';
 import { FINAL_POOL, FINAL_STAGE_OF_ROUND } from '../src/debate/chat';
-import { NEW_ENDINGS, TRUE_DEBATE_AT, TRUE_RESUME_AT } from '../src/story';
+import { NEW_ENDINGS, TRUE_DEBATE_AT, TRUE_RESUME_AT, TRUE_RESUME_LINE } from '../src/story';
 
 const d3 = DEBATES.d3;
 const pub = (p: string) => new URL(`../public/${p}`, import.meta.url);
@@ -96,10 +96,20 @@ describe('最後の討論「三人の答え」', () => {
     expect(s.result).toBeNull();
   });
 
-  it('紙芝居は、やにかわ「……3人も、いるのかな。探偵が」まで → 討論 → 霧生「それはどうですかね」から', () => {
+  it('紙芝居は、やにかわ「……3人も、いるのかな。探偵が」まで → 討論（霧生「見ただけです。さわった人は、いません」まで）→「霧生さんは、もう、廊下へ歩きだしていた。」から', () => {
     const before = NEW_ENDINGS.true[TRUE_DEBATE_AT - 1];
     expect(before.lines.at(-1)?.text).toBe('……3人も、いるのかな。探偵が');
-    expect(NEW_ENDINGS.true[TRUE_RESUME_AT].lines.some((l) => l.text === 'それはどうですかね。まだ、本当に死んだか確認してませんよ')).toBe(true);
+    expect(D3_END.at(-1)).toMatchObject({ who: '霧生', text: '見ただけです。さわった人は、いません' });
+    expect(NEW_ENDINGS.true[TRUE_RESUME_AT].lines[TRUE_RESUME_LINE].text).toBe('霧生さんは、もう、廊下へ歩きだしていた。');
+    // 笑いだしてから霧生の「見ただけです」までのセリフは、全部、討論の中にそのまま入っている（声がそのまま鳴る）。
+    // その前（ページ47〜52 の問いつめるところ）は、討論で、氷室の言い訳と探偵の論破に組みなおした
+    const laughAt = NEW_ENDINGS.true.findIndex((p) => p.lines.some((l) => l.text === '……やっと、やっと、おわった'));
+    expect(laughAt).toBeGreaterThan(TRUE_DEBATE_AT);
+    const spoken = [...NEW_ENDINGS.true.slice(laughAt, TRUE_RESUME_AT).flatMap((p) => p.lines), ...NEW_ENDINGS.true[TRUE_RESUME_AT].lines.slice(0, TRUE_RESUME_LINE)].filter(
+      (l) => l.who && l.who !== 'ナレーション' && l.who !== 'コメント',
+    );
+    const all = [...D3_ROUNDS.flatMap((r) => [...r.intro, ...r.loop, ...(r.insightLines ?? []), ...r.after]), ...D3_END].map((l) => `${l.who}\u0000${l.text}`);
+    for (const l of spoken) expect(all, `${l.who}「${l.text}」`).toContain(`${l.who}\u0000${l.text}`);
     // あいだのページ（笑いだして、ぜんぶ話すところ）の氷室の文は、討論の中で、そのまま使う（声がそのまま鳴る）
     const mid = NEW_ENDINGS.true.slice(TRUE_DEBATE_AT, TRUE_RESUME_AT).flatMap((p) => p.lines).filter((l) => l.who === '氷室');
     const used = new Set([...D3_ROUNDS.flatMap((r) => [...r.intro, ...r.loop, ...(r.insightLines ?? []), ...r.after]), ...D3_END].filter((l) => l.who === '氷室').map((l) => l.text));
@@ -112,9 +122,17 @@ describe('最後の討論「三人の答え」', () => {
     for (const f of FACES.himuro) expect(existsSync(pub(`sprite/himuro-${f}.webp`))).toBe(true);
   });
 
-  it('コメントは、討論が進むと変わる（4つの段）。どの段にも、どのグループの文もある', () => {
+  it('コメントは、討論が進むと変わる（6つの段）。どの段にも、どのグループの文もある', () => {
     expect(FINAL_STAGE_OF_ROUND).toHaveLength(D3_ROUNDS.length);
-    expect(new Set(FINAL_STAGE_OF_ROUND).size).toBe(FINAL_POOL.length);
+    const lineStages = [...D3_ROUNDS.flatMap((r) => [...r.intro, ...r.after]), ...D3_END].flatMap((l) => (l.chat === undefined ? [] : [l.chat]));
+    expect(new Set([...FINAL_STAGE_OF_ROUND, ...lineStages]).size).toBe(FINAL_POOL.length);
     for (const pool of FINAL_POOL) for (const g of ['kuroda', 'fan', 'unsure', 'evidence', 'himuro', 'misc'] as const) expect(pool[g].length).toBeGreaterThan(0);
+  });
+
+  it('氷室の独白のあいだのコメントは、氷室への反応だけ（ほかの人の名前が出てこない）', () => {
+    const speech = D3_ROUNDS.find((r) => r.mode === 'speech')!;
+    const start = speech.intro.find((l) => l.chat !== undefined)!.chat!;
+    const scripted = [...speech.intro, ...speech.loop, D3_END[0]].flatMap((l) => l.comments ?? []);
+    for (const c of [...scripted, ...FINAL_POOL[start].himuro]) expect(c, c).not.toMatch(/ミナト|黒田|やにかわ|月城|雨宮|霧生|ひなの/);
   });
 });

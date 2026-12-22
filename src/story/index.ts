@@ -68,12 +68,14 @@ const endingOf = (name: string): StoryPage[] => EP1.chapters.find((c) => c.title
 export const NEW_ENDINGS = { kiryu: endingOf('霧生の答え'), kamishiro: endingOf('雨宮の答え'), tsukishiro: endingOf('月城の答え'), true: endingOf('三人の答え'), bad: endingOf('船') };
 /**
  * 真エンドの最後の討論（12/23 本人「霧生『3人で、話してもいいですか』やにかわ『……3人も、いるのかな。探偵が』ここまでは紙芝居、そのあと討論パート」
- * 「湊さんを見に行こうから紙芝居」）: 紙芝居は TRUE_DEBATE_AT ページ目まで → 最後の討論（src/debate/debate3.ts）→ TRUE_RESUME_AT ページ目（霧生「それはどうですかね」）から。
- * あいだのページ（ページ47〜60）の文は、討論の中でそのまま使っている
+ * 「討論パートは霧生『見ただけです。触った人は、いません』までね」）: 紙芝居は TRUE_DEBATE_AT ページ目まで → 最後の討論（src/debate/debate3.ts）→
+ * TRUE_RESUME_AT ページ目の TRUE_RESUME_LINE 行目（「霧生さんは、もう、廊下へ歩きだしていた。」）から。あいだの文（ページ47〜62 の霧生のセリフまで）は、討論の中でそのまま使っている
  */
 const pageHas = (pages: StoryPage[], text: string) => pages.findIndex((p) => p.lines.some((l) => l.text === text));
+const RESUME_AFTER = '見ただけです。さわった人は、いません';
 export const TRUE_DEBATE_AT = pageHas(NEW_ENDINGS.true, '……3人も、いるのかな。探偵が') + 1;
-export const TRUE_RESUME_AT = pageHas(NEW_ENDINGS.true, 'それはどうですかね。まだ、本当に死んだか確認してませんよ');
+export const TRUE_RESUME_AT = pageHas(NEW_ENDINGS.true, RESUME_AFTER);
+export const TRUE_RESUME_LINE = (NEW_ENDINGS.true[TRUE_RESUME_AT]?.lines.findIndex((l) => l.text === RESUME_AFTER) ?? -1) + 1;
 /**
  * 真エンドの ED（12/21 本人「ページ32と33の間で、この ED 流せるといいね」）: 真エンドの紙芝居の、船の一枚絵のページ（32ページ目）のあと、
  * 最後の「TRUE END」（33ページ目）の前で、ED の動画を流す（src/ui/EdMovie.tsx）。この数は、ED より前のページの数
