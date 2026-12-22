@@ -72,6 +72,8 @@ export const BGM_PLAN: Record<string, BgmPlan> = {
     cues: [
       { at: tone('live'), bgm: 'live-stream' },
       { at: says('いやー、おつかれ'), bgm: 'none' },
+      // 氷室が、ひなののことを話す（回想の写真）
+      { at: says('ケーキが、好きな子でした'), bgm: 'memory' },
       { at: img('c1/cg-himuro-head'), bgm: 'answer' },
       { at: bg('pier-dawn'), bgm: 'dawn' },
     ],
