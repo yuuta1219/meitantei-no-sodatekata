@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CAFE, CHAPTER1, COURT_AFTER_MID, COURT_MIDPOINT, NEW_ENDINGS, PROLOGUE, exploreScene } from '../src/story';
+import { CAFE, CHAPTER1, COURT_AFTER_MID, COURT_MIDPOINT, NEW_ENDINGS, OPENING, PROLOGUE, exploreScene } from '../src/story';
 import { transFor, type TransKind } from '../src/story/transitions';
 import type { StoryPage } from '../src/story/script';
 
@@ -27,10 +27,9 @@ describe('場面がかわるときの演出', () => {
     expect(into(PROLOGUE, '画面が、まっ黒になった')).toBe('crt');
   });
 
-  it('殺した夜の回想と、妹の回想に入るところは、赤い糸（thread）', () => {
-    // 1章: 物置のあと、20:30 の回想へ
-    const i = CHAPTER1.findIndex((p) => p.tone === 'memory');
-    expect(transFor(CHAPTER1[i - 1], CHAPTER1[i])).toBe('thread');
+  it('妹の回想に入るところは、赤い糸（thread）', () => {
+    // 殺した夜（20:30）は、12/22 からゲームの頭の開幕（回想ではない）。1章の回想は消した
+    expect(CHAPTER1.some((p) => p.tone === 'memory')).toBe(false);
     // 2章 カフェ: 章の札（黒）のあと、ひなのの写真へ
     expect(transFor(CAFE[0], CAFE[1])).toBe('thread');
     // ケーキの箱: 確定のあと、写真へ
@@ -38,10 +37,11 @@ describe('場面がかわるときの演出', () => {
     expect(transFor(COURT_AFTER_MID[j - 1], COURT_AFTER_MID[j])).toBe('thread');
   });
 
-  it('回想の途中の黒いページ（「ゴッ」）は、赤い糸にしない（黒く溶ける）', () => {
-    const black = CHAPTER1.findIndex((p) => p.tone === 'black' && p.lines.some((l) => l.text === 'ゴッ。'));
-    expect(transFor(CHAPTER1[black - 1], CHAPTER1[black])).toBe('fade');
-    expect(transFor(CHAPTER1[black], CHAPTER1[black + 1])).toBe('fade');
+  it('開幕の黒いページ（「ゴッ」）は、黒く溶ける', () => {
+    const black = OPENING.findIndex((p) => p.tone === 'black' && p.lines.some((l) => l.text === 'ゴッ。'));
+    expect(black).toBeGreaterThan(0);
+    expect(transFor(OPENING[black - 1], OPENING[black])).toBe('fade');
+    expect(transFor(OPENING[black], OPENING[black + 1])).toBe('fade');
   });
 
   it('黒田の話の回想（2章 ボタン）は、白く光る（flash）', () => {

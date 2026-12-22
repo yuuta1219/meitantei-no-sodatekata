@@ -47,10 +47,11 @@ export const BGM_PLAN: Record<string, BgmPlan> = {
       { at: bg('living-night'), bgm: 'night-calm' },
     ],
   },
-  // 討論のあと（1章 ページ61〜）: やにかわの推理の曲のまま → 氷室の回想
+  // 討論のあと（1章 ページ61〜）: やにかわの推理の曲のまま → 氷室が頭をかかえる（「ちがう。あの人を殴ったのは、わたしだ」）で氷室の曲。
+  // 20:30 の回想は、12/22 に消した（ゲームの頭の開幕と同じ話になるため。本人）
   chapter1b: {
     start: 'yanikawa-theory',
-    cues: [{ at: tone('memory'), bgm: 'himuro-theme' }],
+    cues: [{ at: img('c1/cg-himuro-head'), bgm: 'himuro-theme' }],
   },
   // 2章 カフェ（ひなのの思い出）
   cafe: { start: 'memory' },
