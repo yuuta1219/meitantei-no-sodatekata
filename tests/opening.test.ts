@@ -24,6 +24,8 @@ describe('なにもしないEND', () => {
     const lines = NOTHING_END.flatMap((p) => p.lines.map((l) => l.text));
     expect(lines).toContain('と、いうわけで、ぼくは引退します！');
     expect(lines).toContain('わたしは、声をあげて、泣いた。');
+    // ひなのが自分で頼んだことは、真エンドの資料でだけわかる。ここでは話さない（12/22 本人）
+    expect(lines.join('')).not.toMatch(/頼まれ|悪役のほうが/);
     expect(NOTHING_END.at(-1)!.title).toBe(true);
     expect(NOTHING_END.at(-1)!.lines[0].text).toBe('なにもしないEND');
   });
