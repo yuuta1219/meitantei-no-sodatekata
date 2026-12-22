@@ -418,15 +418,15 @@ export function App() {
         <img className="xp-bg" src="../story/bg/living-night.jpg" alt="" />
         <EdgeBlur />
         <GameFrame />
-        <Panel title="だれに、真実をまかせる？" sub="討論のあと">
+        <Panel title="誰に、真実を任せる？" sub="討論の後">
           <p className="hub-item-text">
-            自分の目で気づいた人に、まかせる。
-            {grown.length < 3 && <small className="xp-truth-note">（わたしが答えを言ってしまった人には、まかせられない）</small>}
+            自分の目で気づいた人に、任せる。
+            {grown.length < 3 && <small className="xp-truth-note">（私が答えを言ってしまった人には、任せられない）</small>}
           </p>
           <div className="hub-actions">
             {grown.length === 3 && (
               <button className="hub-btn primary" onClick={() => finishRaise('all')}>
-                3人に、まかせる
+                3人に、任せる
               </button>
             )}
             {grown.map((g) => (

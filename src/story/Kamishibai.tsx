@@ -19,6 +19,7 @@ import { useSaveWhere } from '../game/saves';
 import { isVideo, transFor, type TransKind } from './transitions';
 import { TransitionLayer, coverMs, revealMs, type TransState } from '../ui/Transition';
 import { voiceKey } from './voiceKey';
+import { toKanji } from './kanji';
 import voiceList from './voices.json';
 import { VOICE_CREDIT } from './credit';
 import { playBgm, stopBgm } from './bgm';
@@ -146,8 +147,10 @@ export function Kamishibai({
   }, [page]);
 
   const line = page.lines[lineIdx];
+  /** 画面に出す文（ひらがなに開いた言葉を漢字にもどす。12/22 本人。src/story/kanji.ts）。声・立ち絵の差分・ログ・セーブには、もとの line.text を使う */
+  const text = toKanji(line.text);
   const isComment = line.who === COMMENT_WHO;
-  const typing = !isComment && typed < line.text.length;
+  const typing = !isComment && typed < text.length;
 
   // ---- 記録: 一枚絵のページを出したら、見つけた CG にする（src/story/gallery.ts）
   useEffect(() => {
@@ -219,16 +222,16 @@ export function Kamishibai({
   const typeMs = TYPE_MS[settings.text];
   useEffect(() => {
     if (isComment) return setTyped(0);
-    if (typeMs <= 0) return setTyped(line.text.length);
+    if (typeMs <= 0) return setTyped(text.length);
     setTyped(0);
-    const t = setInterval(() => setTyped((n) => (n >= line.text.length ? n : n + 1)), typeMs);
+    const t = setInterval(() => setTyped((n) => (n >= text.length ? n : n + 1)), typeMs);
     return () => clearInterval(t);
-  }, [pageIdx, lineIdx, line.text, isComment, typeMs]);
+  }, [pageIdx, lineIdx, text, isComment, typeMs]);
 
   const next = () => {
     if (trRef.current) return; // 場面がかわる演出のあいだは進まない
     if (choosing) return; // 選択肢が出ているあいだは、えらぶまで進まない
-    if (typing) return setTyped(line.text.length);
+    if (typing) return setTyped(text.length);
     if (lineIdx + 1 < page.lines.length) return setLineIdx(lineIdx + 1);
     // 選択肢のあるページは、最後まで読んだら、選択肢を出す
     if (page.choices?.length) return setChoosing(true);
@@ -305,11 +308,11 @@ export function Kamishibai({
   useEffect(() => {
     if (!isComment) return;
     const now = performance.now() / 1000;
-    const items = splitComments(line.text).map((text, i) => {
+    const items = splitComments(line.text).map((c, i) => {
       const l = lane++ % LANES;
       const start = Math.max(now + i * 0.35, laneFree[l]);
       laneFree[l] = start + LANE_GAP_S;
-      return { id: ++flowId, text, top: 8 + l * 6.5, dur: 6 + ((flowId * 7) % 3), delay: start - now };
+      return { id: ++flowId, text: toKanji(c), top: 8 + l * 6.5, dur: 6 + ((flowId * 7) % 3), delay: start - now };
     });
     setFlows((f) => [...f.slice(-30), ...items]);
     const t = setTimeout(() => nextRef.current(), COMMENT_NEXT_MS);
@@ -349,7 +352,7 @@ export function Kamishibai({
         <IconLog />
         ログ
       </button>
-      <button type="button" className={settings.auto ? 'on' : ''} onClick={() => setSettings({ auto: !settings.auto })} title="声が終わったら、自動で次へ">
+      <button type="button" className={settings.auto ? 'on' : ''} data-sfx="toggle" onClick={() => setSettings({ auto: !settings.auto })} title="声が終わったら、自動で次へ">
         オート
       </button>
       <button type="button" onClick={skip} title="この場面を最後まで飛ばす（選択肢があれば、そこで止まる）">
@@ -365,7 +368,7 @@ export function Kamishibai({
       <button type="button" onClick={() => openPanel('memo')} title="人物と、手に入れた手がかり">
         メモ
       </button>
-      <button type="button" className="icon" onClick={toggleSound} title={soundOn ? '音あり（押すと、音を止める）' : '音なし（押すと、音を出す）'} aria-label={soundOn ? '音あり' : '音なし'}>
+      <button type="button" className="icon" data-sfx="toggle" onClick={toggleSound} title={soundOn ? '音あり（押すと、音を止める）' : '音なし（押すと、音を出す）'} aria-label={soundOn ? '音あり' : '音なし'}>
         <IconSound on={soundOn} />
       </button>
       <button type="button" onClick={() => openPanel('settings')} title="音量・文字の速さ">
@@ -421,7 +424,7 @@ export function Kamishibai({
         {page.title && (
           <div className="ks-title" key={`t-${pageIdx}`}>
             {page.lines.slice(0, lineIdx + 1).map((l, i) => (
-              <div key={i} className={i === 0 ? 'big' : 'small'}>{i === lineIdx ? l.text.slice(0, typed) : l.text}</div>
+              <div key={i} className={i === 0 ? 'big' : 'small'}>{i === lineIdx ? text.slice(0, typed) : toKanji(l.text)}</div>
             ))}
           </div>
         )}
@@ -440,7 +443,7 @@ export function Kamishibai({
         <div className={`ks-box ${shown.who === undefined || shown.who === 'ナレーション' ? 'narr' : ''}${shown.who === undefined ? ' center' : ''}`}>
           {shown.who && shown.who !== 'ナレーション' ? <div className="ks-who">{shown.who}</div> : null}
           <div className={`ks-text ${shown.who === '' ? 'sfx' : ''}`}>
-            {shown === line ? (choosing ? line.text : line.text.slice(0, typed)) : shown.text}
+            {shown === line ? (choosing ? text : text.slice(0, typed)) : toKanji(shown.text)}
             {!typing && !isComment && !choosing && <span className="ks-next">▼</span>}
           </div>
         </div>
@@ -456,8 +459,9 @@ export function Kamishibai({
         // 長い選択肢（探索のヒントの3択など）は、横に広く、字のあいだをつめる
         <div className={`ks-choices${choices.some((c) => c.length > 10) ? ' long' : ''}`} onClick={(e) => e.stopPropagation()}>
           {choices.map((c) => (
+            // 出すのは漢字にした文。えらんだときに渡すのは、もとの文（App.tsx の onChoice・showChoice が、もとの文でくらべる）
             <button key={c} className="ks-choice" onClick={() => choose(c)}>
-              {c}
+              {toKanji(c)}
             </button>
           ))}
         </div>

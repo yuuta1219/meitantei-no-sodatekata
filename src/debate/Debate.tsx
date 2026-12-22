@@ -24,6 +24,7 @@ import Stage3D, { type StageWho, type Tone } from './Stage3D';
 import { FACES, faceOf } from './faces';
 import RedThreads, { type Target, type ThreadMode } from './RedThreads';
 import { voiceKey } from '../story/voiceKey';
+import { splitKanji, toKanji } from '../story/kanji';
 import { playSfx as playSfxAt } from '../story/script';
 import { playBgm } from '../story/bgm';
 import { volOf } from '../ui/settings';
@@ -201,11 +202,12 @@ function Shards({ text, from }: { text: string; from: number }) {
 function FlyText({ f, onRed, frozenAt, shatter, plain, old }: { f: Fly; onRed: (id: string, rect: DOMRect) => void; frozenAt?: number; shatter?: boolean; plain?: boolean; old?: boolean }) {
   const { text, who } = f.stmt;
   const red = plain ? undefined : f.stmt.red;
-  const parts = red && text.includes(red.phrase) ? text.split(red.phrase) : [text];
+  // 画面に出す文は漢字にする（12/22 本人。src/story/kanji.ts）。parts = [前, 赤い言葉, 後ろ]（赤い言葉が無ければ [文]）
+  const parts = red && text.includes(red.phrase) ? splitKanji(text, red.phrase) : [toKanji(text)];
   const frozen = frozenAt !== undefined;
   if (shatter) {
     const head = parts[0];
-    const tail = parts.slice(1).join(red?.phrase ?? '');
+    const tail = parts[2] ?? '';
     return (
       <div
         className={`fl fl-${f.v} who-${WHO_ID[who] ?? 'x'} frozen shatter`}
@@ -219,7 +221,7 @@ function FlyText({ f, onRed, frozenAt, shatter, plain, old }: { f: Fly; onRed: (
           {red && parts.length > 1 && (
             <>
               <span className="fl-red">
-                <Shards text={red.phrase} from={300} />
+                <Shards text={parts[1]} from={300} />
               </span>
               <Shards text={tail} from={600} />
             </>
@@ -239,9 +241,9 @@ function FlyText({ f, onRed, frozenAt, shatter, plain, old }: { f: Fly; onRed: (
         {red && parts.length > 1 && (
           <>
             <button type="button" className="fl-red" onClick={(e) => onRed(red.id, e.currentTarget.getBoundingClientRect())}>
-              {red.phrase}
+              {parts[1]}
             </button>
-            {parts.slice(1).join(red.phrase)}
+            {parts[2]}
           </>
         )}
       </span>
@@ -641,7 +643,7 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
               </strong>
               {/* 練習の討論は、まちがえても終わらないので、まちがえてよい回数は出さない */}
               {!debateOf(shown).practice && (
-                <span className="dg-tries" title="この論点で、まちがえてよい回数">
+                <span className="dg-tries" title="この論点で、間違えてよい回数">
                   {Array.from({ length: MAX_MISS }, (_, i) => (
                     <i key={i} className={i < MAX_MISS - shown.misses ? 'on' : ''} />
                   ))}
@@ -675,7 +677,7 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
             ).map(([label, pct, k], _, all) => (
               <div key={k} className={`dg-poll-o ${k}${pct === Math.max(...all.map((x) => x[1])) ? ' top' : ''}`}>
                 <i style={{ width: `${pct}%` }} />
-                <span>{label}</span>
+                <span>{toKanji(label)}</span>
                 <strong>{pct}%</strong>
               </div>
             ))}
@@ -689,12 +691,12 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
                     <b>{c.user}</b>
                     <strong>¥{c.sc.yen.toLocaleString()}</strong>
                   </div>
-                  <span>{c.text}</span>
+                  <span>{toKanji(c.text)}</span>
                 </div>
               ) : (
                 <div key={c.id} className={`dg-m${c.burst ? ' burst' : ''}${c.praise ? ' praise' : ''}`}>
                   <b>{c.user}</b>
-                  <span>{c.text}</span>
+                  <span>{toKanji(c.text)}</span>
                 </div>
               ),
             )}
@@ -715,12 +717,12 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
               <div className="dg-give-q">
                 {claim && (
                   <p>
-                    <small>{claim.who}</small>「{claim.text}」
+                    <small>{claim.who}</small>「{toKanji(claim.text)}」
                   </p>
                 )}
                 {ask && (
                   <p>
-                    <small>{ask.who}</small>「{ask.text}」
+                    <small>{ask.who}</small>「{toKanji(ask.text)}」
                   </p>
                 )}
               </div>
@@ -728,7 +730,7 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
           })()}
           {!debateOf(ds).practice && (
             <p className="dg-give-tries">
-              まちがえてよいのは、あと <b>{MAX_MISS - ds.misses}</b> 回
+              間違えてよいのは、あと <b>{MAX_MISS - ds.misses}</b> 回
             </p>
           )}
           <div className="dg-give-items">
@@ -738,8 +740,8 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
                 <button type="button" key={id} className="dg-gi" onClick={() => onGive(id)}>
                   {c.img && <img src={A(c.img)} alt="" />}
                   <span>
-                    <b>{c.title}</b>
-                    <small>{c.text}</small>
+                    <b>{toKanji(c.title)}</b>
+                    <small>{toKanji(c.text)}</small>
                   </span>
                 </button>
               );
@@ -755,7 +757,7 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
           <span>
             <small>{retryOf(ds).who}</small>
             {retryOf(ds).text.map((t) => (
-              <b key={t}>{t}</b>
+              <b key={t}>{toKanji(t)}</b>
             ))}
             <em>押すと、討論をもう一度</em>
           </span>
@@ -768,7 +770,7 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
           <div className="dg-cutin-band" />
           <img src={A(`sprite/${cutWho}-cutin.webp`)} alt="" />
           <div className="dg-cutin-text">
-            <b style={{ ['--n' as string]: [...cur.text].length }}>{cur.text}</b>
+            <b style={{ ['--n' as string]: [...toKanji(cur.text)].length }}>{toKanji(cur.text)}</b>
           </div>
         </div>
       )}
@@ -794,7 +796,7 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
             <img src={A('sprite/himuro-tense.webp')} alt="" />
             <div className="dg-lost-text">
               <small>氷室</small>
-              {cur.text.split('。').map((t, i, a) => (
+              {toKanji(cur.text).split('。').map((t, i, a) => (
                 <b key={i} style={{ ['--i' as string]: i }}>
                   {t}
                   {i < a.length - 1 ? '。' : ''}
@@ -806,7 +808,7 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
       )}
       {cur?.kind === 'crack' && (
         <div className="dg-crack" key={`c${seq}`}>
-          <span>くずれた</span>
+          <span>崩れた</span>
         </div>
       )}
 
@@ -829,13 +831,18 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
           ) : null}
           <p className={`dg-text${!cur.who && cur.kind !== 'inner' ? ' narr' : ''}`}>
             {cur.hl && cur.text.includes(cur.hl) ? (
-              <>
-                {cur.text.split(cur.hl)[0]}
-                <em>{cur.hl}</em>
-                {cur.text.split(cur.hl).slice(1).join(cur.hl)}
-              </>
+              (() => {
+                const [a, b, c] = splitKanji(cur.text, cur.hl);
+                return (
+                  <>
+                    {a}
+                    <em>{b}</em>
+                    {c}
+                  </>
+                );
+              })()
             ) : (
-              cur.text
+              toKanji(cur.text)
             )}
             <span className="dg-next">▼</span>
           </p>
@@ -860,48 +867,48 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
       {(help || !started) && (
         <div className="db-modal">
           <div className="db-panel db-intro">
-            <small className="db-kicker">{debateOf(ds).kicker}</small>
-            <h2>{debateOf(ds).heading}</h2>
+            <small className="db-kicker">{toKanji(debateOf(ds).kicker)}</small>
+            <h2>{toKanji(debateOf(ds).heading)}</h2>
             {/* 12/22 本人「開始前の説明をわかりやすく」（テストの人: 赤い言葉は、まちがいを押すのか合っているのを押すのか／手がかりが無い論点で勝手に話が進むのがわからない） */}
             {debateOf(ds).practice ? (
               // 練習の討論（12/22 本人が文を直して、本編に入れた。プレイヤーは氷室のまま、やにかわの推理を手伝う）
               <ul>
                 <li>
-                  <b>みんなの話の「あやしい」赤い言葉を押す。</b>
-                  みんなの話が、画面に流れる。おかしいところ・気になるところを押す。本当のことを言っているだけの赤い言葉もまざっている。
+                  <b>みんなの話の「怪しい」赤い言葉を押す。</b>
+                  みんなの話が、画面に流れる。おかしいところ・気になるところを押す。本当のことを言っているだけの赤い言葉も混ざっている。
                 </li>
                 <li>
-                  <b>やにかわに記録をたのまれたら、手持ちから1つ見せる。</b>
-                  合う記録を見せると、やにかわが推理して、その話がくずれる。押すだけで、やにかわが自分で気づく論点もある。
+                  <b>やにかわに記録を頼まれたら、手持ちから1つ見せる。</b>
+                  合う記録を見せると、やにかわが推理して、その話が崩れる。押すだけで、やにかわが自分で気づく論点もある。
                 </li>
                 <li>
-                  <b>まちがえても、時間がすぎても、終わらない。</b>
-                  1周してわからなければ、右の窓を押すと、やにかわがもう一度話させる。
+                  <b>間違えても、時間が過ぎても、終わらない。</b>
+                  1周して分からなければ、右の窓を押すと、やにかわがもう一度話させる。
                 </li>
               </ul>
             ) : (
             <ul>
               <li>
                 <b>やにかわの話の「おかしい」赤い言葉を押す。</b>
-                手がかりと食いちがうところ・ヒントが使えそうなところ。正しければ、探偵が自分で気づいて言ってくれる。本当のことを言っているだけの赤い言葉もまざっている。
+                手がかりと食い違うところ・ヒントが使えそうなところ。正しければ、探偵が自分で気づいて言ってくれる。本当のことを言っているだけの赤い言葉も混ざっている。
               </li>
               <li>
                 <b>探偵は、探索で手に入れた手がかりで気づく。</b>
-                わたしが手持ちから渡すのは、最初の論点だけ。
+                私が手持ちから渡すのは、最初の論点だけ。
               </li>
               <li>
                 <b>手がかりを持っていない論点は、赤い言葉が出ない。</b>
-                会話が1周すると、わたしが答えを言ってしまう（その探偵は、自分で気づけなかったことになる）。
+                会話が1周すると、私が答えを言ってしまう（その探偵は、自分で気づけなかったことになる）。
               </li>
               <li>
-                <b>まちがえてよいのは、1つの論点につき{MAX_MISS - 1}回まで。</b>
-                {MAX_MISS}回目は、わたしが言ってしまう。1周しても気づけないときは、右の窓を押すと、もう一度話してもらえる。
+                <b>間違えてよいのは、1つの論点につき{MAX_MISS - 1}回まで。</b>
+                {MAX_MISS}回目は、私が言ってしまう。1周しても気づけないときは、右の窓を押すと、もう一度話してもらえる。
               </li>
             </ul>
             )}
-            <p className="db-intro-goal">{debateOf(ds).goal}</p>
+            <p className="db-intro-goal">{toKanji(debateOf(ds).goal)}</p>
             <button type="button" className="db-go" onClick={started ? () => setHelp(false) : begin}>
-              {started ? 'もどる' : 'はじめる'}
+              {started ? '戻る' : '始める'}
             </button>
           </div>
         </div>
@@ -941,19 +948,19 @@ function Result({ s, onRetry, onNext }: { s: GState; onRetry: () => void; onNext
   return (
     <div className="db-modal">
       <div className={`db-panel db-result ${win ? 'win' : 'lose'}`}>
-        <small className="db-kicker">{d.practice ? '練習おわり' : win ? '成功' : '失敗'}</small>
-        <h2>{title}</h2>
-        <p className="db-r-note">{note}</p>
+        <small className="db-kicker">{d.practice ? '練習終わり' : win ? '成功' : '失敗'}</small>
+        <h2>{toKanji(title)}</h2>
+        <p className="db-r-note">{toKanji(note)}</p>
         <ol className="db-r-chain">
           {d.rounds.map((r, i) => {
             const l = s.logs[i];
             const ok = l.via && l.via !== 'told';
             return (
               <li key={r.id} className={ok ? 'got' : 'miss'}>
-                <b>「{r.title}」</b>
+                <b>「{toKanji(r.title)}」</b>
                 <small>
-                  {ok ? `${NAME[r.by]}が気づいた：${r.label ?? insight(r.insight)?.label ?? ''}` : l.via === 'told' ? 'わたしが言ってしまった' : 'たどりつけなかった'}
-                  {l.misses > 0 && `（まちがい${l.misses}）`}
+                  {toKanji(ok ? `${NAME[r.by]}が気づいた：${r.label ?? insight(r.insight)?.label ?? ''}` : l.via === 'told' ? 'わたしが言ってしまった' : 'たどりつけなかった')}
+                  {l.misses > 0 && `（間違い${l.misses}）`}
                 </small>
               </li>
             );
@@ -961,7 +968,7 @@ function Result({ s, onRetry, onNext }: { s: GState; onRetry: () => void; onNext
         </ol>
         {onNext ? (
           <button type="button" className="db-go" onClick={onNext}>
-            つぎへ
+            次へ
           </button>
         ) : (
           <button type="button" className="db-go" onClick={onRetry}>

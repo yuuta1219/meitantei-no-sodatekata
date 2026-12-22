@@ -6,6 +6,7 @@
  * 出すのは App.tsx（真エンドを見た人だけ「なにもしない」が出る）
  */
 import { useState } from 'react';
+import { toKanji } from '../story/kanji';
 
 interface Step {
   text: string[];
@@ -30,15 +31,15 @@ export function NothingConfirm({ onHit, onGo }: { onHit: () => void; onGo: () =>
       <div className="nt-box" key={i}>
         <small className="nt-step">確認 {i + 1} / {STEPS.length}</small>
         {st.text.map((t) => (
-          <p key={t}>{t}</p>
+          <p key={t}>{toKanji(t)}</p>
         ))}
-        {st.note && <p className="nt-note">※ {st.note}</p>}
+        {st.note && <p className="nt-note">※ {toKanji(st.note)}</p>}
         <div className="nt-btns">
           <button type="button" onClick={onHit}>
             殴る
           </button>
           <button type="button" onClick={nothing}>
-            なにもしない
+            何もしない
           </button>
         </div>
       </div>
@@ -53,7 +54,7 @@ export function SecretNotice({ onClose }: { onClose: () => void }) {
       <div className="nt-box nt-notice">
         <small className="nt-step">TRUE END クリア</small>
         <p className="nt-big">特殊エンディングが、解放されました</p>
-        <p className="nt-note">プロローグで、選べることが、ひとつふえています</p>
+        <p className="nt-note">プロローグで、選べることが、一つ増えています</p>
         <div className="nt-btns">
           <button type="button" onClick={onClose}>
             OK

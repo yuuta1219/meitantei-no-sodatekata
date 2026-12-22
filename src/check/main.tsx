@@ -19,6 +19,7 @@ import { SFX_VOLUME, pageSfx, parseScript, sfxFor, splitComments, stageAt, type 
 import { VOICE_CREDIT } from '../story/credit';
 import { BaseEmblem, EdgeBlur, GameFrame, IconLog, IconSkip, IconSound } from '../ui/Frame';
 import { voiceKey } from '../story/voiceKey';
+import { splitKanji, toKanji } from '../story/kanji';
 import voiceList from '../story/voices.json';
 import '../ui/styles.css';
 import './check.css';
@@ -228,7 +229,7 @@ function Screen({ page, lineIdx, tall }: { page: StoryPage; lineIdx: number; tal
               <div className="ck-flows">
                 {splitComments(line.text).map((t, i) => (
                   <div key={i} className="ck-flow" style={{ top: `${14 + i * 9}%`, right: `${4 + (i % 3) * 12}%` }}>
-                    {t}
+                    {toKanji(t)}
                   </div>
                 ))}
               </div>
@@ -238,7 +239,7 @@ function Screen({ page, lineIdx, tall }: { page: StoryPage; lineIdx: number; tal
           {page.title && (
             <div className="ks-title">
               {page.lines.slice(0, lineIdx + 1).map((l, i) => (
-                <div key={i} className={i === 0 ? 'big' : 'small'}>{l.text}</div>
+                <div key={i} className={i === 0 ? 'big' : 'small'}>{toKanji(l.text)}</div>
               ))}
             </div>
           )}
@@ -257,7 +258,7 @@ function Screen({ page, lineIdx, tall }: { page: StoryPage; lineIdx: number; tal
               <span className="ks-tool icon"><IconSound on /></span>
               <span className="ks-tool"><IconSkip /><span>スキップ</span></span>
             </span>
-            <div className={`ks-text ${shown.who === '' ? 'sfx' : ''}`}>{shown.text}</div>
+            <div className={`ks-text ${shown.who === '' ? 'sfx' : ''}`}>{toKanji(shown.text)}</div>
           </div>
         ) : null}
         <GameFrame />
@@ -322,7 +323,8 @@ const PageCard = memo(function PageCard({ sec, p, first, curL, flags, spoken, on
           return (
             <button key={i} id={`r${first + i}`} className={`ck-line ${kind} ${i === curL ? 'cur' : ''} ${todo ? 'todo' : ''}`} onClick={() => onPick(first + i)}>
               {kind === 'say' || kind === 'comment' ? <span className="who">{l.who}</span> : kind === 'center' ? <span className="tag">中央</span> : kind === 'sfx' ? <span className="tag">効果音</span> : null}
-              <span className="tx">{kind === 'say' || kind === 'comment' ? `「${l.text}」` : l.text}</span>
+              {/* 出すのは、ゲームと同じ漢字の文。もとの台本の文（声の名前になる文）は、マウスをのせると出る（12/22） */}
+              <span className="tx" title={l.text}>{kind === 'say' || kind === 'comment' ? `「${toKanji(l.text)}」` : toKanji(l.text)}</span>
               {todo && <span className="badge">声がまだ無い</span>}
               {flags[flagId(sec.name, p, i)] !== undefined && <span className="flag">⚑</span>}
             </button>
@@ -332,9 +334,9 @@ const PageCard = memo(function PageCard({ sec, p, first, curL, flags, spoken, on
           <div className="ck-choices">
             選択肢（画面のまん中に出る）:{' '}
             {page.choices.map((c, i) => (
-              <span key={c} className={page.ok === i ? 'ok' : ''}>
+              <span key={c} className={page.ok === i ? 'ok' : ''} title={c}>
                 {i > 0 && ' ／ '}
-                {page.ok === i ? `【当たり】${c}` : c}
+                {page.ok === i ? `【当たり】${toKanji(c)}` : toKanji(c)}
               </span>
             ))}
           </div>
@@ -346,14 +348,14 @@ const PageCard = memo(function PageCard({ sec, p, first, curL, flags, spoken, on
 
 /** 赤い言葉（討論の会話）を、文の中で色づけする */
 function RedText({ line }: { line: TextLine }) {
-  if (!line.red || !line.text.includes(line.red.phrase)) return <>{line.text}</>;
-  const [a, ...b] = line.text.split(line.red.phrase);
+  if (!line.red || !line.text.includes(line.red.phrase)) return <span title={line.text}>{toKanji(line.text)}</span>;
+  const [a, m, b] = splitKanji(line.text, line.red.phrase);
   return (
-    <>
+    <span title={line.text}>
       {a}
-      <mark className={line.red.ok ? 'ok' : ''}>{line.red.phrase}</mark>
-      {b.join(line.red.phrase)}
-    </>
+      <mark className={line.red.ok ? 'ok' : ''}>{m}</mark>
+      {b}
+    </span>
   );
 }
 
@@ -501,8 +503,9 @@ function App() {
     const pageKey = `${pos.sec}:${row.p}`;
     if (story && lastPage.current !== pageKey) for (const k of pageSfx(story.page)) play(`${SFX}${k}.mp3`, SFX_VOLUME);
     lastPage.current = pageKey;
-    if (story?.line.who === '') {
-      const k = sfxFor(story.line.text);
+    // 【音】の行（文は出さずに、次の行といっしょに鳴らす）も、ゲームと同じに鳴らす
+    if (story && (story.line.who === '' || story.line.sfx)) {
+      const k = sfxFor(story.line.sfx ?? story.line.text);
       if (k) play(`${SFX}${k}.mp3`, SFX_VOLUME);
     }
     const key = keyAt(sec, row);
@@ -606,7 +609,7 @@ function App() {
 
   const key = keyAt(sec, row);
   const how = key ? howOf(spoken?.[key]) : null;
-  const sfxName = story?.line.who === '' ? sfxFor(story.line.text) : undefined;
+  const sfxName = story?.line.who === '' || story?.line.sfx ? sfxFor(story.line.sfx ?? story.line.text) : undefined;
   return (
     <div className="ck" style={{ ['--top' as string]: `${topH}px` }}>
       <header className="ck-top" ref={topRef}>

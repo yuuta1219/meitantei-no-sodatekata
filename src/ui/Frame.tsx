@@ -8,6 +8,8 @@
  */
 import { useEffect } from 'react';
 import type { StoryLine } from '../story/script';
+import { toKanji } from '../story/kanji';
+import { uiSound } from './uiSound';
 
 const NARRATOR = 'ナレーション';
 const COMMENT = 'コメント';
@@ -79,11 +81,15 @@ export function BaseEmblem() {
   );
 }
 
-/** わくのある箱。外がわを押すか、Esc で閉じる（onClose が無いときは、閉じられない） */
+/** わくのある箱。外がわを押すか、Esc で閉じる（onClose が無いときは、閉じられない）。閉じるときは「もどる」の音（src/ui/uiSound.ts） */
 export function Panel({ title, sub, wide, onClose, children }: { title: string; sub?: string; wide?: boolean; onClose?: () => void; children: React.ReactNode }) {
   useEffect(() => {
     if (!onClose) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      uiSound('back');
+      onClose();
+    };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
@@ -92,7 +98,9 @@ export function Panel({ title, sub, wide, onClose, children }: { title: string; 
       className="hub-veil"
       onClick={(e) => {
         e.stopPropagation(); // 紙芝居の上で開いたとき、うしろの「次へ」が押されないように
-        onClose?.();
+        if (!onClose) return;
+        uiSound('back');
+        onClose();
       }}
     >
       <section className={`hub-panel${wide ? ' wide' : ''}`} role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
@@ -104,7 +112,7 @@ export function Panel({ title, sub, wide, onClose, children }: { title: string; 
           {sub && <small>{sub}</small>}
           <h2>{title}</h2>
           {onClose && (
-            <button className="hub-close" onClick={onClose} aria-label="閉じる">
+            <button className="hub-close" data-sfx="back" onClick={onClose} aria-label="閉じる">
               ×
             </button>
           )}
@@ -115,15 +123,16 @@ export function Panel({ title, sub, wide, onClose, children }: { title: string; 
   );
 }
 
-/** ログの1行 */
+/** ログの1行（ログに残すのは、もとの文。出すときに漢字にする。src/story/kanji.ts） */
 export function LogLine({ l }: { l: StoryLine }) {
-  if (l.who === undefined) return <div className="hub-log-center">{l.text}</div>;
-  if (l.who === '') return <div className="hub-log-sfx">{l.text}</div>;
-  if (l.who === NARRATOR) return <div className="hub-log-narr">{l.text}</div>;
+  const text = toKanji(l.text);
+  if (l.who === undefined) return <div className="hub-log-center">{text}</div>;
+  if (l.who === '') return <div className="hub-log-sfx">{text}</div>;
+  if (l.who === NARRATOR) return <div className="hub-log-narr">{text}</div>;
   return (
     <div className={`hub-log-line${l.who === COMMENT ? ' comment' : ''}`}>
       <b>{l.who}</b>
-      <span>「{l.text}」</span>
+      <span>「{text}」</span>
     </div>
   );
 }

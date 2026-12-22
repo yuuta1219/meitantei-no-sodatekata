@@ -11,6 +11,7 @@
  * 決まりは src/game/explore.ts
  */
 import { useEffect, useState, type CSSProperties } from 'react';
+import { toKanji } from '../story/kanji';
 import { EXPLORE_NAME, EXPLORE_TIME, ITEM_NAME, MOVES, canGo, finished, left, missNo, newExplore, spotsOf, visit, type ExploreId, type ExploreState, type Floor, type Spot } from '../game/explore';
 import { exploreScene } from '../story';
 import { Kamishibai } from '../story/Kamishibai';
@@ -25,7 +26,7 @@ const FLOORS: { id: Floor; name: string }[] = [
   { id: 'f1', name: '1階' },
   { id: 'b1', name: '地下' },
 ];
-const NAME: Record<string, string> = { kiryu: '霧生', kamishiro: '雨宮', tsukishiro: '月城', himuro: 'わたし' };
+const NAME: Record<string, string> = { kiryu: '霧生', kamishiro: '雨宮', tsukishiro: '月城', himuro: '私' };
 /** 地図に立たせる、ちびキャラ（デフォルメ。public/chibi/<id>.webp。scripts/chibi.sh）。12/21 本人「小さくしただけじゃなくて、デフォルメした画像」 */
 const SPRITE = (sp: Spot) => `${PUB}chibi/${sp.with ?? 'himuro'}.webp`;
 const title = (sp: Spot) => `${EXPLORE_NAME[sp.x]} ${sp.place}`;
@@ -162,8 +163,8 @@ export function Explore({ x, onEnd, initial }: { x: ExploreId; onEnd: (s: Explor
                 <span className="xp-pin-ring" />
                 <img className="xp-pin-fig" src={SPRITE(sp)} alt="" draggable={false} />
                 <span className="xp-pin-tag">
-                  <b>{sp.place}</b>
-                  <small>{holder ? `${ITEM_NAME[sp.item]}（${NAME[holder]}）` : sp.with ? `${NAME[sp.with]}が、ついてくる` : 'ひとりで行く'}</small>
+                  <b>{toKanji(sp.place)}</b>
+                  <small>{toKanji(holder ? `${ITEM_NAME[sp.item]}（${NAME[holder]}）` : sp.with ? `${NAME[sp.with]}が、ついてくる` : 'ひとりで行く')}</small>
                 </span>
                 {mark && <span className={`xp-stamp ${mark}`} aria-label={mark === 'ok' ? '手に入れた' : 'だめだった'} />}
                 {mark === 'ng' && misses > 1 && <span className="xp-stamp-n">{misses}</span>}
@@ -173,7 +174,7 @@ export function Explore({ x, onEnd, initial }: { x: ExploreId; onEnd: (s: Explor
         </div>
         <nav className="xp-floors">
           {FLOORS.map((f) => (
-            <button key={f.id} className={floor === f.id ? 'on' : ''} onClick={() => setFloor(f.id)}>
+            <button key={f.id} className={floor === f.id ? 'on' : ''} data-sfx="toggle" onClick={() => setFloor(f.id)}>
               {f.name}
               {spots.some((sp) => sp.floor === f.id && canGo(st, sp)) && <em className="xp-dot" />}
             </button>
@@ -190,7 +191,7 @@ export function Explore({ x, onEnd, initial }: { x: ExploreId; onEnd: (s: Explor
             {got.map(([item, who]) => (
               <li key={item}>
                 <i />
-                <span>{ITEM_NAME[item]}</span>
+                <span>{toKanji(ITEM_NAME[item])}</span>
                 <small>{NAME[who]}</small>
               </li>
             ))}
@@ -199,13 +200,13 @@ export function Explore({ x, onEnd, initial }: { x: ExploreId; onEnd: (s: Explor
       </div>
 
       <button className="hub-option xp-back" onClick={() => (done ? onEnd(st) : setLeaving(true))}>
-        {done ? 'やにかわさんのところへ（討論へ）' : 'リビングにもどる'}
+        {done ? 'やにかわさんのところへ（討論へ）' : 'リビングに戻る'}
       </button>
       <GameFrame />
 
       {done && !leaving && left(st) <= 0 && (
         <Panel title="時間です" sub={EXPLORE_NAME[x]}>
-          <p className="hub-item-text">やにかわさんが、話しはじめる。</p>
+          <p className="hub-item-text">やにかわさんが、話し始める。</p>
           <div className="hub-actions">
             <button className="hub-btn primary" onClick={() => onEnd(st)}>
               リビングへ
@@ -214,14 +215,14 @@ export function Explore({ x, onEnd, initial }: { x: ExploreId; onEnd: (s: Explor
         </Panel>
       )}
       {leaving && (
-        <Panel title="リビングにもどる？" sub="確かめる" onClose={() => setLeaving(false)}>
-          <p className="hub-item-text">まだ、あと{left(st)}回、動けます。もどると、やにかわさんが話しはじめます（討論へ）。</p>
+        <Panel title="リビングに戻る？" sub="確かめる" onClose={() => setLeaving(false)}>
+          <p className="hub-item-text">まだ、あと{left(st)}回、動けます。戻ると、やにかわさんが話し始めます（討論へ）。</p>
           <div className="hub-actions">
-            <button className="hub-btn" onClick={() => setLeaving(false)}>
+            <button className="hub-btn" data-sfx="back" onClick={() => setLeaving(false)}>
               まだ歩く
             </button>
             <button className="hub-btn primary" onClick={() => onEnd(st)}>
-              もどる
+              戻る
             </button>
           </div>
         </Panel>

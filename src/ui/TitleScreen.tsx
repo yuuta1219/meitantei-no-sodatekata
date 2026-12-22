@@ -13,6 +13,7 @@ import { openPanel, getPanel } from './settings';
 import { useSlots } from '../game/saves';
 import { Records, type EndingRecord } from './Records';
 import { ALL_CG, backfillCg, useFoundCg } from '../story/gallery';
+import { uiSound, type UiKind } from './uiSound';
 
 const IMG_BASE = '../story/';
 /** このタブで、もう「クリックしてはじめる」を押したか（ゲームからタイトルにもどったときは、もう出さない） */
@@ -23,6 +24,8 @@ interface Item {
   label: string;
   sub?: string;
   disabled?: boolean;
+  /** 押したときの音（src/ui/uiSound.ts。ふつうは決定の音） */
+  sfx?: UiKind;
   run: () => void;
 }
 
@@ -61,8 +64,8 @@ export function TitleScreen({
     ...(resumeLabel ? [{ id: 'continue', label: 'つづきから', sub: `${resumeLabel}の頭から`, run: onContinue }] : []),
     { id: 'new', label: 'はじめから', sub: 'プロローグから', run: onNew },
     { id: 'load', label: 'ロード', sub: hasSave ? 'セーブしたところから' : 'セーブはまだありません', disabled: !hasSave, run: () => openPanel('load') },
-    ...(loops > 0 ? [{ id: 'x1', label: '探索1から', sub: 'プロローグ〜3章の頭をとばす', run: onFromX1 }] : []),
-    { id: 'records', label: '記録', sub: `エンディング ${endings.filter((s) => s.got).length} / ${endings.length}・見つけた CG ${found.filter((k) => ALL_CG.some((c) => c.key === k)).length} / ${ALL_CG.length}`, run: () => setRecords(true) },
+    ...(loops > 0 ? [{ id: 'x1', label: '探索1から', sub: 'プロローグ〜3章の頭を飛ばす', run: onFromX1 }] : []),
+    { id: 'records', label: '記録', sub: `エンディング ${endings.filter((s) => s.got).length} / ${endings.length}・見つけた CG ${found.filter((k) => ALL_CG.some((c) => c.key === k)).length} / ${ALL_CG.length}`, sfx: 'open', run: () => setRecords(true) },
     { id: 'settings', label: '設定', sub: '音量・文字の速さ', run: () => openPanel('settings') },
   ];
   const [sel, setSel] = useState(0);
@@ -74,6 +77,7 @@ export function TitleScreen({
   recordsRef.current = records;
 
   const start = () => {
+    if (!opened) uiSound('start'); // 「しゃらーん」（12/22 本人「タイトル画面、カーソルを合わせたら音。クリックも」）
     opened = true;
     setOpen(true);
   };
@@ -93,13 +97,17 @@ export function TitleScreen({
           i = (i + d + list.length) % list.length;
           if (!list[i].disabled) break;
         }
+        if (i !== selRef.current) uiSound('hover');
         setSel(i);
       };
       if (e.key === 'ArrowDown') (e.preventDefault(), step(1));
       else if (e.key === 'ArrowUp') (e.preventDefault(), step(-1));
       else if (e.key === 'Enter') {
         const it = list[selRef.current];
-        if (it && !it.disabled) it.run();
+        if (it && !it.disabled) {
+          uiSound(it.sfx ?? 'decide');
+          it.run();
+        }
       }
     };
     window.addEventListener('keydown', onKey);
@@ -133,6 +141,7 @@ export function TitleScreen({
               key={it.id}
               className={`tt-item${i === sel ? ' sel' : ''}`}
               disabled={it.disabled}
+              data-sfx={it.sfx}
               onMouseEnter={() => !it.disabled && setSel(i)}
               onFocus={() => setSel(i)}
               onClick={it.run}

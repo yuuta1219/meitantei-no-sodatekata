@@ -12,6 +12,8 @@ import { TEXT_NAME, openPanel, setSettings, useSettings, usePanel, type PanelNam
 import { SLOTS, currentWhere, useSlots, writeSlot, type SaveBase, type SaveData } from '../game/saves';
 import { lastChapter, useLog } from '../story/history';
 import { ITEM_NAME, SPOTS, type ExploreState, type Holder } from '../game/explore';
+import { uiSound } from './uiSound';
+import { toKanji } from '../story/kanji';
 
 const PUB = '../';
 
@@ -97,7 +99,7 @@ function SettingsPanel({ onClose }: { onClose: () => void }) {
           <span className="sys-label">文字の速さ</span>
           <span className="sys-seg">
             {(Object.keys(TEXT_NAME) as TextSpeed[]).map((k) => (
-              <button type="button" key={k} className={s.text === k ? 'on' : ''} onClick={() => setSettings({ text: k })}>
+              <button type="button" key={k} className={s.text === k ? 'on' : ''} data-sfx="toggle" onClick={() => setSettings({ text: k })}>
                 {TEXT_NAME[k]}
               </button>
             ))}
@@ -123,6 +125,7 @@ function SlotPanel({ mode, base, inGame, onLoad, onClose }: { mode: 'save' | 'lo
   const doSave = (i: number) => {
     if (!where) return;
     const ok = writeSlot(i, { ...base(), ...where, at: Date.now() });
+    uiSound(ok ? 'save' : 'buzz');
     setMsg(ok ? `${i + 1}番にセーブした` : 'セーブできなかった（ブラウザの保存領域がいっぱい）');
     setAsk(null);
   };
@@ -134,11 +137,12 @@ function SlotPanel({ mode, base, inGame, onLoad, onClose }: { mode: 'save' | 'lo
     }
     if (!s) return;
     if (inGame && ask !== i) return setAsk(i);
+    uiSound('save');
     onClose();
     onLoad(s);
   };
   return (
-    <Panel title={mode === 'save' ? 'セーブ' : 'ロード'} sub={mode === 'save' ? (where ? `いまの場所: ${where.where}` : 'ここではセーブできません') : 'どこから再開する？'} wide onClose={onClose}>
+    <Panel title={mode === 'save' ? 'セーブ' : 'ロード'} sub={mode === 'save' ? (where ? `今の場所: ${where.where}` : 'ここではセーブできません') : 'どこから再開する？'} wide onClose={onClose}>
       <div className="sys-slots">
         {Array.from({ length: SLOTS }, (_, i) => {
           const s = slots[i];
@@ -148,8 +152,8 @@ function SlotPanel({ mode, base, inGame, onLoad, onClose }: { mode: 'save' | 'lo
               <b className="sys-slot-n">{i + 1}</b>
               {s ? (
                 <span className="sys-slot-body">
-                  <span className="sys-slot-where">{s.where}</span>
-                  {s.text && <small className="sys-slot-text">{s.text}</small>}
+                  <span className="sys-slot-where">{toKanji(s.where)}</span>
+                  {s.text && <small className="sys-slot-text">{toKanji(s.text)}</small>}
                   <small className="sys-slot-at">{fmt(s.at)}</small>
                 </span>
               ) : (
@@ -157,7 +161,7 @@ function SlotPanel({ mode, base, inGame, onLoad, onClose }: { mode: 'save' | 'lo
                   <span className="sys-slot-where">（空き）</span>
                 </span>
               )}
-              {ask === i && <em className="sys-slot-ask">{mode === 'save' ? 'もう一度押すと上書き' : 'もう一度押すとロード（いまの進み具合は、残していなければ消えます）'}</em>}
+              {ask === i && <em className="sys-slot-ask">{mode === 'save' ? 'もう一度押すと上書き' : 'もう一度押すとロード（今の進み具合は、残していなければ消えます）'}</em>}
             </button>
           );
         })}
@@ -187,8 +191,8 @@ function LogPanel({ onClose }: { onClose: () => void }) {
         <>
           <div className="sys-tabs">
             {log.map((c, i) => (
-              <button type="button" key={i} className={i === sel ? 'on' : ''} onClick={() => setSel(i)}>
-                {c.name}
+              <button type="button" key={i} className={i === sel ? 'on' : ''} data-sfx="toggle" onClick={() => setSel(i)}>
+                {toKanji(c.name)}
               </button>
             ))}
           </div>
@@ -214,10 +218,10 @@ function MemoPanel({ base, onClose }: { base: () => SaveBase; onClose: () => voi
   return (
     <Panel title="メモ" sub={tab === 'people' ? '人物' : '手がかり'} wide onClose={onClose}>
       <div className="sys-tabs">
-        <button type="button" className={tab === 'people' ? 'on' : ''} onClick={() => setTab('people')}>
+        <button type="button" className={tab === 'people' ? 'on' : ''} data-sfx="toggle" onClick={() => setTab('people')}>
           人物
         </button>
-        <button type="button" className={tab === 'clues' ? 'on' : ''} onClick={() => setTab('clues')}>
+        <button type="button" className={tab === 'clues' ? 'on' : ''} data-sfx="toggle" onClick={() => setTab('clues')}>
           手がかり
         </button>
       </div>
@@ -228,8 +232,8 @@ function MemoPanel({ base, onClose }: { base: () => SaveBase; onClose: () => voi
               <img src={`${PUB}sprite/${p.id}.webp`} alt="" />
               <div>
                 <b>{p.name}</b>
-                <small>{p.role}</small>
-                <p>{p.text}</p>
+                <small>{toKanji(p.role)}</small>
+                <p>{toKanji(p.text)}</p>
               </div>
             </li>
           ))}
@@ -240,9 +244,9 @@ function MemoPanel({ base, onClose }: { base: () => SaveBase; onClose: () => voi
         <ul className="sys-clues">
           {clues.map((sp) => (
             <li key={sp.id}>
-              <b>{ITEM_NAME[sp.item]}</b>
+              <b>{toKanji(ITEM_NAME[sp.item])}</b>
               <small>
-                {sp.x === 'x1' ? '探索1' : '探索2'}・{sp.place} ／ 持っている人: {HOLDER[got[sp.item]]}
+                {sp.x === 'x1' ? '探索1' : '探索2'}・{toKanji(sp.place)} ／ 持っている人: {toKanji(HOLDER[got[sp.item]])}
               </small>
             </li>
           ))}

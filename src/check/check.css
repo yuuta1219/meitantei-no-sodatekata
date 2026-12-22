@@ -72,7 +72,8 @@
 .ck .ck-line.cur { background: rgba(192, 57, 79, 0.32); }
 .ck-line .who { flex: none; color: var(--gold); font-weight: 700; }
 .ck-line .tag { flex: none; padding: 0 6px; border: 1px solid var(--line); border-radius: 4px; font-size: 11px; color: var(--muted); }
-.ck-line .tx { min-width: 0; }
+/* styles.css の場面の切りかえ（.tx = 画面いっぱいの層）と名前がかぶるので、行の文は、ふつうの文にもどす（12/22。文が見えなくなっていた） */
+.ck-line .tx { position: static; inset: auto; z-index: auto; overflow: visible; cursor: inherit; min-width: 0; }
 .ck-line.narr .tx { color: #cfc8e0; }
 .ck-line.comment .tx, .ck-line.comment .who { color: var(--muted); font-weight: 400; }
 .ck-line .badge { flex: none; margin-left: auto; padding: 0 6px; border-radius: 4px; background: #7a1420; color: #fff; font-size: 11px; }
