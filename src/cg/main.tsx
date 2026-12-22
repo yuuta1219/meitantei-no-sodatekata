@@ -1,7 +1,7 @@
 /**
  * 一枚絵の一覧（作る人用）。開発サーバーの /cg/ で開く（本番には出ない。vite.config.ts の入力に入れていない）。
  * 12/21 本人「すごい一枚絵だけ一覧で、動いてるの含めて見れる画面」
- * - 台本（story/ep1.txt・story/explore.txt）で使っている一枚絵を、出てくる順にならべる
+ * - 台本（story/opening.txt・story/ep1.txt・story/explore.txt・story/nothing.txt）で使っている一枚絵を、出てくる順にならべる
  * - レイヤー分けした絵（src/story/layers.json）は、紙芝居と同じ CSS（.ks-layered）で動かして見せる
  * - 押すと大きく出る。「重ねる／奥だけ／手前だけ／もとの絵」を切りかえられる（← → で前後、Esc で閉じる）
  * レイヤーは scripts/layers.sh で作りなおす（layers.json が変わると、このページもすぐ変わる）
@@ -10,6 +10,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import ep1 from '../../story/ep1.txt?raw';
 import explore from '../../story/explore.txt?raw';
+import opening from '../../story/opening.txt?raw';
+import nothing from '../../story/nothing.txt?raw';
 import { CgPicture, cgKind, cgMoves } from '../story/CgPicture';
 import { parseScript } from '../story/script';
 import '../ui/styles.css';
@@ -40,8 +42,11 @@ function collect(): Cg[] {
     sc.prologue.forEach((p, i) => add(p.img, `${name} プロローグ ページ${i + 1}`, p.lines[0]?.text ?? ''));
     for (const c of sc.chapters) [...c.before, ...c.after].forEach((p, i) => add(p.img, `${c.title} ページ${i + 1}`, p.lines[0]?.text ?? ''));
   };
+  // 開幕（story/opening.txt）と、なにもしないEND（story/nothing.txt）の絵も出す（12/22。一枚絵を足したとき）
+  scan('開幕', opening);
   scan('', ep1);
   scan('探索', explore);
+  scan('なにもしないEND', nothing);
   return [...map.values()];
 }
 

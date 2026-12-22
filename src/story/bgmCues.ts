@@ -88,7 +88,7 @@ export const BGM_PLAN: Record<string, BgmPlan> = {
   'ending:kiryu': { start: 'answer', cues: [{ at: bg('pier-dawn'), bgm: 'dawn' }] },
   'ending:kamishiro': { start: 'answer', cues: [{ at: bg('pier-dawn'), bgm: 'dawn' }] },
   'ending:tsukishiro': { start: 'answer', cues: [{ at: bg('pier-dawn'), bgm: 'dawn' }] },
-  // 真エンド: 答え合わせ → 氷室が笑いだす（52〜61ページ。本人が作った「The Laughing Waltz」）→ ミナトが生きていた（answer と同じ曲）→ 朝の桟橋。このあと ED の動画
+  // 真エンド: 答え合わせ → 氷室が笑いだす（53〜62ページ。本人が作った「The Laughing Waltz」）→ ミナトが生きていた（answer と同じ曲）→ 朝の桟橋。このあと ED の動画
   // 12/21 本人「氷室が笑うシーン、こわい BGM」
   'ending:true': {
     start: 'answer',
