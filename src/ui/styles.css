@@ -837,7 +837,6 @@ body:has(.ks) .sys-bar { display: none; }
 .tt-item:focus-visible { outline: none; }
 .tt-link .tt-label { font-size: 0.85rem; letter-spacing: 0.24em; }
 .tt-link:hover { color: #fff; }
-.tt-corner { position: absolute; left: 26px; top: 22px; z-index: 3; padding: 2px 12px 3px; font-family: 'Noto Serif JP', serif; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.3em; text-indent: 0.3em; color: #ecd39a; background: rgba(10, 8, 18, 0.6); border: 1px solid rgba(217, 181, 106, 0.6); }
 .tt-loops { position: absolute; right: 26px; top: 24px; z-index: 3; font-size: 0.74rem; letter-spacing: 0.12em; color: rgba(233, 226, 242, 0.62); text-shadow: 0 1px 4px #000; }
 .tt-foot { position: absolute; left: 0; right: 0; bottom: 18px; z-index: 3; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 22px; padding: 0 20px; font-size: 0.68rem; letter-spacing: 0.08em; color: rgba(233, 226, 242, 0.5); text-align: center; text-shadow: 0 1px 4px #000; }
 .tt-pc { width: 100%; color: #f0c987; }

@@ -158,7 +158,6 @@ export function TitleScreen({
         </nav>
       )}
 
-      <div className="tt-corner">β版</div>
       <footer className="tt-foot">
         {touch && <span className="tt-pc">PC でのプレイがおすすめです（討論のパートは、マウスでの操作が前提です）</span>}
         <span>© 名探偵の育てかた</span>

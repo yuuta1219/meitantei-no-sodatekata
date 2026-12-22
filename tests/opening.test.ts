@@ -1,6 +1,7 @@
 /** プロローグ（開幕）と、なにもしないEND（12/22 本人「しょうもない END」） */
 import { describe, expect, it } from 'vitest';
-import { NOTHING_END, OPENING } from '../src/story';
+import { NOTHING_END, OPENING, OPENING_AFTER, OPENING_BEFORE } from '../src/story';
+import { SPOTS, newExplore, shown, visit } from '../src/game/explore';
 import { STEPS } from '../src/ui/NothingConfirm';
 
 describe('プロローグ（開幕）', () => {
@@ -10,6 +11,33 @@ describe('プロローグ（開幕）', () => {
     expect(p.lines.some((l) => l.text === 'ミナトさんは、まだ背中を向けている。')).toBe(true);
     // 殴るは、そのまま次のページ（ふり向きかけるミナト）
     expect(OPENING[OPENING.indexOf(p) + 1].img).toBe('op/cg-minato-turn');
+  });
+});
+
+describe('開幕の流れ（12/23 本人「20時30分に部屋を出る → 探索で自分の部屋 → 鍵を取る → 離れ → 殺して出る → リビングに戻った」）', () => {
+  it('リビングを出たところで、紙芝居がいったん止まる。企画会議の回想は、もう無い', () => {
+    expect(OPENING_BEFORE.at(-1)!.lines.some((l) => l.text === '機材を見てきます、と言って、わたしはリビングを出た。')).toBe(true);
+    expect(OPENING.some((p) => p.img === 'op/cg-meeting')).toBe(false);
+  });
+  it('探索: 控室で合鍵を取ると、離れが地図に出る。はずれは選びなおせる。離れを選ぶと、つづきの紙芝居', () => {
+    const room = SPOTS.find((s) => s.id === 'opn-room')!;
+    const annex = SPOTS.find((s) => s.id === 'opn-annex')!;
+    let st = newExplore('opn');
+    expect(shown(st, annex)).toBe(false);
+    st = visit(st, room, 0).state; // 窓の外を見る（はずれ）
+    expect(shown(st, annex)).toBe(false);
+    st = visit(st, room, room.ok).state; // 合鍵をポケットに
+    expect(st.got.spare).toBe('himuro');
+    expect(shown(st, annex)).toBe(true);
+    expect(annex.ends).toBe(true);
+  });
+  it('つづき: 合鍵で離れを開けて入る → 殴る → 合鍵で閉める → リビングにもどる → タイトルロゴへ', () => {
+    const texts = OPENING_AFTER.flatMap((p) => p.lines.map((l) => l.text));
+    const at = (t: string) => texts.indexOf(t);
+    expect(at('離れのドアの鍵を、合鍵で開けた。')).toBeGreaterThan(-1);
+    expect(at('ミナトさんは、声も出さずに、その場に倒れた。')).toBeGreaterThan(at('離れのドアの鍵を、合鍵で開けた。'));
+    expect(at('わたしは、リビングにもどった。')).toBeGreaterThan(at('ドアを閉めて、合鍵を回す。'));
+    expect(texts.at(-1)).toBe('わたしは、そのために、この島に来た。');
   });
 });
 

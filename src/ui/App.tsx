@@ -20,7 +20,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Kamishibai } from '../story/Kamishibai';
-import { AFTER_MID, CAFE, CHAPTER1, CHAPTER1_AFTER, CHAPTER1_SEARCH_AFTER, CHAPTER1_SEARCH_BEFORE, COURT_AFTER_MID, PROLOGUE_AFTER, PROLOGUE_BEFORE, NOTHING_END, OPENING, COURT_MIDPOINT, ENDINGS, HOWTO, MAD_END, MIDPOINT, ENDING_SPLIT, MAD_CHOICE, NEW_ENDINGS, NIGHT, PROLOGUE, TRUE_ED_AT, exploreScene } from '../story';
+import { AFTER_MID, CAFE, CHAPTER1, CHAPTER1_AFTER, CHAPTER1_SEARCH_AFTER, CHAPTER1_SEARCH_BEFORE, COURT_AFTER_MID, PROLOGUE_AFTER, PROLOGUE_BEFORE, NOTHING_END, OPENING_AFTER, OPENING_BEFORE, COURT_MIDPOINT, ENDINGS, HOWTO, MAD_END, MIDPOINT, ENDING_SPLIT, MAD_CHOICE, NEW_ENDINGS, NIGHT, PROLOGUE, TRUE_ED_AT, exploreScene } from '../story';
 import { Debate } from '../debate/Debate';
 import { DEBATES, toldDets, type GState } from '../debate/rounds';
 import type { Det } from '../debate/data';
@@ -43,7 +43,7 @@ import type { SaveBase, SaveData } from '../game/saves';
 import { playBgm } from '../story/bgm';
 
 
-type Screen = 'title' | 'opening' | 'nothing' | 'prologue' | 'free' | 'prologue2' | 'chapter1' | 'search' | 'chapter1m' | 'd0' | 'chapter1b' | 'titledrop' | 'cafe' | 'x1in' | 'x1' | 'd1' | 'x2in' | 'x2' | 'd2' | 'truth' | 'hub' | 'midpoint' | 'madend' | 'aftermid' | 'ending2' | 'd3' | 'ending2b' | 'ed' | 'trueend' | 'howto' | 'night' | 'turn' | 'ending';
+type Screen = 'title' | 'opening' | 'opx' | 'opening2' | 'nothing' | 'prologue' | 'free' | 'prologue2' | 'chapter1' | 'search' | 'chapter1m' | 'd0' | 'chapter1b' | 'titledrop' | 'cafe' | 'x1in' | 'x1' | 'd1' | 'x2in' | 'x2' | 'd2' | 'truth' | 'hub' | 'midpoint' | 'madend' | 'aftermid' | 'ending2' | 'd3' | 'ending2b' | 'ed' | 'trueend' | 'howto' | 'night' | 'turn' | 'ending';
 const DET_NAME: Record<Det, string> = { kiryu: '霧生', kamishiro: '雨宮', tsukishiro: '月城' };
 /** リビングの画面の「ログ」に出す、これまでに読んだ話 */
 const HUB_LOG = [
@@ -315,16 +315,20 @@ export function App() {
 
   const view = ((): ReactNode => {
   // 開幕（12/22 本人「殺すパートを、プロローグの開幕すぐに」）→ タイトルロゴ → プロローグ
+  // 12/23 本人: 20:30 にリビングを出たら、探索（opn。自分の控室で合鍵を取る → 離れが地図に出る）→ 離れを選ぶと、つづきの紙芝居（合鍵で開けて入る → 殴る → もどる）
   // 盾を取ったところで「殴る／なにもしない」。なにもしないは、真エンドを見た人だけ（12/22 本人「しょうもない END」）。選ぶと、4回の確認
   if (screen === 'opening')
+    return <Kamishibai key={`opening-${nonce}`} bgm="opening" chapter="プロローグ" start={at('opening')} pages={OPENING_BEFORE} onDone={() => setScreen('opx')} />;
+  if (screen === 'opx') return <Explore key={`opx-${nonce}`} x="opn" initial={startAt?.screen === 'opx' ? startAt.explore : undefined} onEnd={() => setScreen('opening2')} />;
+  if (screen === 'opening2')
     return (
       <>
         <Kamishibai
-          key={`opening-${nonce}`}
+          key={`opening2-${nonce}`}
           bgm="opening"
           chapter="プロローグ"
-          start={at('opening')}
-          pages={OPENING}
+          start={at('opening2')}
+          pages={OPENING_AFTER}
           showChoice={(c) => c !== 'なにもしない' || progress.endings.includes('true')}
           goOnChoices={['殴る']}
           pickRef={pickOpening}

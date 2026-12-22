@@ -41,7 +41,8 @@ export function Explore({ x, onEnd, initial }: { x: ExploreId; onEnd: (s: Explor
   const [st, setSt] = useState<ExploreState>(() => (initial?.x === x ? initial : newExplore(x)));
   // セーブは、地図から（行った場所・手に入れたものごと）。場所ごとの紙芝居の途中でセーブしても、その場所に行く前の地図から
   useSaveWhere(() => ({ where: unlimited(x) ? `${EXPLORE_NAME[x]}の地図` : `${EXPLORE_NAME[x]}の地図（あと${left(st)}回動ける）`, explore: st }));
-  const [floor, setFloor] = useState<Floor>(x === 'x1' ? 'b1' : 'f1');
+  // 開幕（opn）は、自分の控室がある2階から
+  const [floor, setFloor] = useState<Floor>(x === 'x1' ? 'b1' : x === 'opn' ? 'f2' : 'f1');
   /** 入ったときの遊び方のモーダル（12/23 本人「討論みたいにモーダルで探索方法の説明」。全部の探索で） */
   const [help, setHelp] = useState(true);
   /** 地図に新しい場所が出たときの知らせ（ミナトさがしで、やにかわと話したあと） */
@@ -117,8 +118,14 @@ export function Explore({ x, onEnd, initial }: { x: ExploreId; onEnd: (s: Explor
           onChoice={(c) => {
             const i = choices.indexOf(c);
             const r = visit(st, sp, i);
+            const opened = spots.filter((p) => !(st.open ?? []).includes(p.id) && (r.state.open ?? []).includes(p.id));
             setSt(r.state);
             setLast(sp.id);
+            // 当てて地図に新しい場所が出たら（開幕の控室で合鍵を取る → 離れ）、知らせて、その階を見せる
+            if (opened.length) {
+              setNotice(`${opened.map((p) => p.place).join('と')}が、地図に出た。`);
+              setFloor(opened[0].floor);
+            }
             // 当たりで探索がおわる場所（ミナトさがしの厨房）: そのまま紙芝居へ（12/23 本人「見つけるとそのまま紙芝居始まる」）
             if (r.ok && sp.ends) return onEnd(r.state);
             setScene({ spot: sp, step: 'result', title: `${title(sp)} ${r.ok ? '気づいた' : `だめ${missNo(sp, i)}`}` });
@@ -188,6 +195,8 @@ export function Explore({ x, onEnd, initial }: { x: ExploreId; onEnd: (s: Explor
             const who = (sp.people ?? []).map((p) => NAME[p]);
             const tag = sp.sealed
               ? sp.sealed
+              : sp.tag && !fin
+                ? sp.tag
               : sp.talk
                 ? fin
                   ? '話した'
@@ -206,7 +215,11 @@ export function Explore({ x, onEnd, initial }: { x: ExploreId; onEnd: (s: Explor
                 className={`xp-pin${go ? ' go' : ''}${mark ? ` ${mark}` : ''}${last === sp.id ? ' new' : ''}${sp.sealed ? ' sealed' : ''}`}
                 style={{ left: `${sp.at[0]}%`, top: `${sp.at[1]}%`, zIndex: Math.round(sp.at[1]) } as CSSProperties}
                 disabled={!go}
-                onClick={() => setScene({ spot: sp, step: 'talk' })}
+                onClick={() => {
+                  // 紙芝居のない「おわりの場所」（開幕の離れ）: 選ぶと、そのまま次の紙芝居へ
+                  if (sp.ends && sp.talk && exploreScene(title(sp)).length === 0) return onEnd(visit(st, sp).state);
+                  setScene({ spot: sp, step: 'talk' });
+                }}
               >
                 <span className="xp-pin-ring" />
                 {figs.map((f, k) => (
@@ -239,7 +252,7 @@ export function Explore({ x, onEnd, initial }: { x: ExploreId; onEnd: (s: Explor
         </nav>
       </main>
 
-      {free ? (
+      {free && x !== 'opn' ? (
         <div className="xp-got">
           <h3>話した</h3>
           {talked.length === 0 ? (
@@ -258,7 +271,7 @@ export function Explore({ x, onEnd, initial }: { x: ExploreId; onEnd: (s: Explor
         </div>
       ) : (
       <div className="xp-got">
-        <h3>手がかり</h3>
+        <h3>{x === 'opn' ? '持ちもの' : '手がかり'}</h3>
         {got.length === 0 ? (
           <p className="xp-none">まだ、何もない</p>
         ) : (
@@ -267,7 +280,7 @@ export function Explore({ x, onEnd, initial }: { x: ExploreId; onEnd: (s: Explor
               <li key={item}>
                 <i />
                 <span>{toKanji(ITEM_NAME[item])}</span>
-                <small>{NAME[who]}</small>
+                {who !== 'himuro' && <small>{NAME[who]}</small>}
               </li>
             ))}
           </ul>
