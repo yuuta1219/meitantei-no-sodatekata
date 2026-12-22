@@ -1,8 +1,9 @@
 /**
  * 一枚絵の描きなおしの見くらべ（作る人用）。開発サーバーの /remake/ で開く（本番には出ない。vite.config.ts の入力に入れていない）。
  * 12/23 本人「一枚絵とか CG 系を全部作り直して、ブラッシュアップ。確認できる画面で、今の絵と新しい絵を見比べて、新しい絵にするかどうかは自分で見て決める」
- * - 一枚絵を、ゲームに出てくる順（src/story/gallery.ts の ALL_CG）にならべる。いまの絵は public/story/<key>.jpg
- * - 新しい絵は art/remake/<dir>-<name>[.<案>].png（例: op-cg-minato-turn.r3.png ＝3回目、.r3b ＝3回目のB案）。1枚に案がいくつかあれば、全部ならべる
+ * - タブで「一枚絵／背景／立ち絵」（12/23 本人「背景・立ち絵ともに」）。一枚絵は、ゲームに出てくる順（src/story/gallery.ts の ALL_CG）。
+ *   いまの絵は public/story/<key>.jpg・public/story/bg/<name>.jpg・public/sprite/<name>.webp。key は cg なら <dir>/cg-<name>、背景は bg/<name>、立ち絵は sprite/<name>
+ * - 新しい絵は art/remake/<key の / を - に>[.<案>].png（例: op-cg-minato-turn.r3.png ＝3回目、.r3b ＝3回目のB案）。1枚に案がいくつかあれば、全部ならべる
  * - 押すと大きく出る。スライダー（重ねて、線の左がいま・右が新しい）／左右にならべる／いまだけ／新しいだけ。文字の箱の位置も重ねられる。↑↓ で案を切りかえ
  * - 「この案にする／今のまま／描き直し」とメモは、art/remake/choices.json に残る（vite.config.ts の remake()。この案＝file）。本人が選んだ案だけ、あとで public/ に差しかえる
  * 新しい絵の頼み方は art/remake/PROMPT*.md、描くのは art/remake/gen.sh
@@ -25,6 +26,17 @@ interface Choice {
   at?: string;
 }
 type Mode = 'slider' | 'side' | 'now' | 'new';
+type Tab = 'cg' | 'bg' | 'sprite';
+interface Entry {
+  key: string;
+  where: string;
+  lines: { who?: string; text: string }[];
+  no: number;
+  /** いまの絵 */
+  now: string;
+  kind: Tab;
+}
+const TAB_NAME: Record<Tab, string> = { cg: '一枚絵', bg: '背景', sprite: '立ち絵' };
 type Filter = 'all' | 'drawn' | 'todo';
 interface Cand {
   file: string;
@@ -33,7 +45,6 @@ interface Cand {
 }
 
 const baseOf = (key: string) => key.replace('/', '-');
-const nowSrc = (key: string) => `/story/${key}.jpg`;
 const candSrc = (c: Cand) => `/art/remake/${c.file}?t=${c.t}`;
 /** 案の名前（r3 → 3回目、r3b → 3回目B、なし → 案） */
 const labelOf = (v: string) => (v ? v.replace(/^r(\d+)/, '$1回目').replace(/([a-z])$/, (m) => m.toUpperCase()) : '案');
@@ -44,6 +55,9 @@ const line = (l: { who?: string; text: string }) => toKanji(l.who ? `${l.who}「
 
 function App() {
   const [files, setFiles] = useState<{ name: string; t: number }[]>([]);
+  const [bgs, setBgs] = useState<string[]>([]);
+  const [sprites, setSprites] = useState<string[]>([]);
+  const [tab, setTab] = useState<Tab>('cg');
   const [choices, setChoices] = useState<Record<string, Choice>>({});
   const [filter, setFilter] = useState<Filter>('all');
   const [view, setView] = useState<number | null>(null);
@@ -56,9 +70,11 @@ function App() {
   const load = useCallback(() => {
     fetch('/__remake')
       .then((r) => r.json())
-      .then((d: { files: { name: string; t: number }[]; choices: Record<string, Choice> }) => {
+      .then((d: { files: { name: string; t: number }[]; choices: Record<string, Choice>; bgs: string[]; sprites: string[] }) => {
         setFiles(d.files);
         setChoices(d.choices);
+        setBgs(d.bgs);
+        setSprites(d.sprites);
       })
       .catch(() => {});
   }, []);
@@ -93,15 +109,18 @@ function App() {
     save(key, { ...c, pick: same ? '' : pick, file: same ? '' : file });
   };
 
+  /** いまのタブの絵（出てくる順・名前順） */
+  const entries = useMemo((): Entry[] => {
+    if (tab === 'bg') return bgs.map((b, i) => ({ key: `bg/${b}`, where: '背景', lines: [], no: i + 1, now: `/story/bg/${b}.jpg`, kind: 'bg' }));
+    if (tab === 'sprite') return sprites.map((b, i) => ({ key: `sprite/${b}`, where: '立ち絵', lines: [], no: i + 1, now: `/sprite/${b}.webp`, kind: 'sprite' }));
+    return ALL_CG.map((c, i) => ({ key: c.key, where: c.where, lines: c.lines, no: i + 1, now: `/story/${c.key}.jpg`, kind: 'cg' }));
+  }, [tab, bgs, sprites]);
   const list = useMemo(
-    () =>
-      ALL_CG.map((c, i) => ({ ...c, no: i + 1 })).filter((c) =>
-        filter === 'drawn' ? cands(c.key).length > 0 : filter === 'todo' ? cands(c.key).length > 0 && !choices[c.key]?.pick : true,
-      ),
-    [filter, cands, choices],
+    () => entries.filter((c) => (filter === 'drawn' ? cands(c.key).length > 0 : filter === 'todo' ? cands(c.key).length > 0 && !choices[c.key]?.pick : true)),
+    [entries, filter, cands, choices],
   );
-  const drawn = ALL_CG.filter((c) => cands(c.key).length > 0).length;
-  const count = (p: Pick) => ALL_CG.filter((c) => choices[c.key]?.pick === p).length;
+  const drawn = entries.filter((c) => cands(c.key).length > 0).length;
+  const count = (p: Pick) => entries.filter((c) => choices[c.key]?.pick === p).length;
   const cur = view === null ? null : list[view];
   const curCands = cur ? cands(cur.key) : [];
   const curCand = curCands[Math.min(cand, curCands.length - 1)];
@@ -153,9 +172,23 @@ function App() {
   return (
     <div className="cg rm">
       <header className="cg-top">
-        <h1>一枚絵の見くらべ</h1>
+        <h1>絵の見くらべ</h1>
+        <nav className="rm-tabs">
+          {(Object.keys(TAB_NAME) as Tab[]).map((t) => (
+            <button
+              key={t}
+              className={tab === t ? 'on' : ''}
+              onClick={() => {
+                setTab(t);
+                setView(null);
+              }}
+            >
+              {TAB_NAME[t]}
+            </button>
+          ))}
+        </nav>
         <span className="cg-count">
-          全部で {ALL_CG.length} 枚・新しい絵がある {drawn} 枚 ／ 新しい絵にする {count('new')}・今のまま {count('keep')}・描き直し {count('redo')}
+          {TAB_NAME[tab]}は全部で {entries.length} 枚・新しい絵がある {drawn} 枚 ／ 新しい絵にする {count('new')}・今のまま {count('keep')}・描き直し {count('redo')}
         </span>
         <nav>
           {(
@@ -178,10 +211,10 @@ function App() {
         {list.map((c, i) => {
           const ch = choices[c.key];
           const cs = cands(c.key);
-          const mv = moveNote(c.key);
+          const mv = c.kind === 'cg' ? moveNote(c.key) : '';
           const picked = ch?.pick === 'new' ? `${cs.find((k) => k.file === ch.file)?.label ?? '新しい絵'}にする` : ch?.pick === 'keep' ? '今のまま' : ch?.pick === 'redo' ? '描き直し' : '';
           return (
-            <article key={c.key} className={`rm-card${ch?.pick ? ` picked-${ch.pick}` : ''}${cs.length > 1 ? ' wide' : ''}`}>
+            <article key={c.key} className={`rm-card kind-${c.kind}${ch?.pick ? ` picked-${ch.pick}` : ''}${cs.length > 1 ? ' wide' : ''}`}>
               <header className="rm-head">
                 <span className="rm-no">{c.no}</span>
                 <b>{c.key}</b>
@@ -191,7 +224,7 @@ function App() {
               </header>
               <div className="rm-pair" style={{ gridTemplateColumns: `repeat(${Math.max(2, cs.length + 1)}, 1fr)` } as CSSProperties}>
                 <button className="rm-fig" onClick={() => open(i, 'now')}>
-                  <img src={nowSrc(c.key)} alt="" loading="lazy" />
+                  <img src={c.now} alt="" loading="lazy" />
                   <span>いま</span>
                 </button>
                 {cs.length === 0 ? (
@@ -226,7 +259,7 @@ function App() {
       </div>
 
       {cur && (
-        <div className="rm-view" onClick={() => setView(null)}>
+        <div className={`rm-view kind-${cur.kind}`} onClick={() => setView(null)}>
           <div className="rm-view-bar" onClick={(e) => e.stopPropagation()}>
             <button onClick={() => open(Math.max(0, view! - 1), mode)}>← 前</button>
             <b>
@@ -262,7 +295,7 @@ function App() {
           <div className={`rm-stage ${curCand ? mode : 'now'}`} onClick={(e) => e.stopPropagation()}>
             {(!curCand || mode === 'now' || mode === 'side') && (
               <figure className="rm-frame">
-                <img src={nowSrc(cur.key)} alt="" />
+                <img src={cur.now} alt="" />
                 {box && <i className="rm-textbox" />}
                 <figcaption>いま</figcaption>
               </figure>
@@ -282,7 +315,7 @@ function App() {
                   setX(Math.max(0, Math.min(100, ((e.clientX - r.left) / r.width) * 100)));
                 }}
               >
-                <img src={nowSrc(cur.key)} alt="" />
+                <img src={cur.now} alt="" />
                 <img src={candSrc(curCand)} alt="" style={{ clipPath: `inset(0 0 0 ${x}%)` } as CSSProperties} />
                 <i className="rm-line-v" style={{ left: `${x}%` }} />
                 {box && <i className="rm-textbox" />}
@@ -292,7 +325,7 @@ function App() {
           </div>
           <div className="rm-view-foot" onClick={(e) => e.stopPropagation()}>
             {cur.lines.length > 0 && <p className="rm-line">{cur.lines.map(line).join('　')}</p>}
-            {moveNote(cur.key) && <span className="cg-badge parts">{moveNote(cur.key)}</span>}
+            {cur.kind === 'cg' && moveNote(cur.key) && <span className="cg-badge parts">{moveNote(cur.key)}</span>}
             {curCand && picks(cur.key, curCands, curCand)}
           </div>
         </div>

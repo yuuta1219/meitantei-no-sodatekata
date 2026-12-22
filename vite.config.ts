@@ -25,8 +25,8 @@ function remake(): Plugin {
             try {
               // cand = 「新しい絵にする」で選んだ案（art/remake のファイル名。2回目・3回目など、案がいくつかあるので）
               const { key, pick, memo, file: cand = '' } = JSON.parse(body || '{}');
-              const okCand = typeof cand === 'string' && (cand === '' || /^[a-z0-9]+-cg-[a-z0-9-]+(\.[a-z0-9]+)?\.png$/.test(cand));
-              if (typeof key !== 'string' || !/^[a-z0-9]+\/cg-[a-z0-9-]+$/.test(key) || !PICKS.includes(pick) || typeof memo !== 'string' || !okCand) {
+              const okCand = typeof cand === 'string' && (cand === '' || /^[a-z0-9-]+(\.[a-z0-9]+)?\.png$/.test(cand));
+              if (typeof key !== 'string' || !/^(?:[a-z0-9]+\/cg-[a-z0-9-]+|bg\/[a-z0-9-]+|sprite\/[a-z0-9-]+)$/.test(key) || !PICKS.includes(pick) || typeof memo !== 'string' || !okCand) {
                 res.statusCode = 400;
                 res.end('{}');
                 return;
@@ -49,7 +49,9 @@ function remake(): Plugin {
               .filter((f) => f.endsWith('.png') && !f.startsWith('ref-') && !f.startsWith('old-'))
               .map((f) => ({ name: f, t: Math.round(statSync(resolve(dir, f)).mtimeMs) }))
           : [];
-        res.end(JSON.stringify({ files, choices: read() }));
+        // 背景（public/story/bg）と立ち絵（public/sprite）の一覧も（一枚絵の一覧は、ゲームのコードの ALL_CG から）
+        const names = (d: string, ext: string) => readdirSync(resolve(import.meta.dirname, d)).filter((f) => f.endsWith(ext)).map((f) => f.slice(0, -ext.length)).sort();
+        res.end(JSON.stringify({ files, choices: read(), bgs: names('public/story/bg', '.jpg'), sprites: names('public/sprite', '.webp') }));
       });
     },
   };

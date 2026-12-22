@@ -46,3 +46,11 @@
 /* 案が2つ以上ある絵は、カードを横いっぱいに */
 .rm-card.wide { grid-column: 1 / -1; }
 .rm .rm-fig.chosen { border-color: #6fae7c; box-shadow: 0 0 0 2px rgba(111, 174, 124, 0.6); }
+/* タブ（一枚絵・背景・立ち絵） */
+.rm-tabs { display: flex; gap: 6px; }
+/* 立ち絵は縦長・透明。市松もようの上に、切らずに出す */
+.rm-card.kind-sprite .rm-fig, .rm-view.kind-sprite .rm-frame { aspect-ratio: 2 / 3; background: repeating-conic-gradient(#2a2a35 0% 25%, #3a3a48 0% 50%) 50% / 24px 24px; }
+.rm-card.kind-sprite .rm-fig img, .rm-view.kind-sprite .rm-frame img { object-fit: contain; }
+.rm-list:has(.kind-sprite) { grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); }
+.rm-view.kind-sprite .rm-frame { width: min(46vw, calc((100vh - 200px) * 0.667)); }
+.rm-view.kind-sprite .rm-stage.side .rm-frame { width: min(40vw, calc((100vh - 200px) * 0.667)); }
