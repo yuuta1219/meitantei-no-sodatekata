@@ -120,11 +120,11 @@
 ミナト「恨むなら、ぼくでいいよ。慣れてるから」
 ミナトさんは、笑ったまま、リビングを出ていった。
 
---- ページ22（背景:bg/living-night / 絵:c1/cg-himuro-head / 色:night）
+--- ページ22（背景:bg/living-night / 絵:nt/cg-comfort / 色:night）
 わたしは、その場に、すわりこんだ。
 月城さんが、となりにすわって、何も言わずに、背中をさすってくれた。
 
---- ページ23（背景:bg/living-night / 絵:c1/cg-himuro-head / 色:night）
+--- ページ23（背景:bg/living-night / 絵:nt/cg-comfort / 色:night）
 氷室「……ケーキが、好きな子でした」
 月城「……はい」
 
@@ -150,12 +150,12 @@
 氷室「まばたきのとこ、もっと早く切ってって。こまかいのが、大事なのって」
 氷室「……あの子が、人を見捨てるわけ、ないんです」
 
---- ページ28（背景:bg/living-night / 絵:c1/cg-himuro-head / 色:night）
+--- ページ28（背景:bg/living-night / 絵:nt/cg-comfort / 色:night）
 月城「……いい子だったんですね」
 月城「だから、悪いこと、しなくてよかったんですよ」
 月城「ひなのさんだって、そんなこと、願ってないですよ」
 
---- ページ29（背景:bg/living-night / 絵:c1/cg-himuro-head / 色:night）
+--- ページ29（背景:bg/living-night / 絵:nt/cg-comfort / 色:night）
 わたしは、月城さんの肩に、顔をうずめた。
 わたしは、声をあげて、泣いた。
 あの日から、一度も、泣いていなかった。

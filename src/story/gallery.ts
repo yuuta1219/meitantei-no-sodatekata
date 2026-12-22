@@ -6,7 +6,7 @@
  * 画面は src/ui/Records.tsx
  */
 import { useSyncExternalStore } from 'react';
-import { CAFE, CHAPTER1_AFTER, CHAPTER1_BEFORE, COURT_AFTER_MID, COURT_MIDPOINT, MAD_END, NEW_ENDINGS, OPENING, PROLOGUE, exploreScene } from './index';
+import { CAFE, CHAPTER1_AFTER, CHAPTER1_BEFORE, COURT_AFTER_MID, COURT_MIDPOINT, MAD_END, NEW_ENDINGS, NOTHING_END, OPENING, PROLOGUE, exploreScene } from './index';
 import { SPOTS, EXPLORE_NAME } from '../game/explore';
 import { D0_ROUNDS } from '../debate/debate0';
 import type { StoryPage } from './script';
@@ -52,6 +52,8 @@ const SECTIONS: { name: string; group: string; pages: StoryPage[] }[] = [
   { name: '月城の答え', group: 'end:tsukishiro', pages: NEW_ENDINGS.tsukishiro },
   { name: '三人の答え', group: 'end:true', pages: NEW_ENDINGS.true },
   { name: '船', group: 'end:bad', pages: NEW_ENDINGS.bad },
+  // なにもしないEND（12/22。なぐさめの場面の絵 nt/cg-comfort）
+  { name: 'なにもしないEND', group: 'end:nothing', pages: NOTHING_END },
 ];
 
 const isCg = (img?: string): img is string => !!img && !img.startsWith('bg/');

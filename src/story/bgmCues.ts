@@ -73,7 +73,7 @@ export const BGM_PLAN: Record<string, BgmPlan> = {
       { at: tone('live'), bgm: 'live-stream' },
       { at: says('いやー、おつかれ'), bgm: 'none' },
       // 泣きくずれる → 月城に背中をさすってもらいながら、氷室が ひなの のことを話しだす（回想の写真）
-      { at: img('c1/cg-himuro-head'), bgm: 'answer' },
+      { at: img('nt/cg-comfort'), bgm: 'answer' },
       { at: says('ケーキが、好きな子でした'), bgm: 'memory' },
       // 月城「悪いこと、しなくてよかったんですよ」で、氷室が泣く
       { at: says('悪いこと、しなくてよかったんですよ'), bgm: 'answer' },
