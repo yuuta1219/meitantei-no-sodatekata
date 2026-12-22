@@ -364,8 +364,9 @@ export const DEBATES: Record<DebateId, Debate> = {
     practice: true,
     retry: D0_RETRY,
     decoy: D0_DECOY,
-    opStart: { kuroda: 5, fan: 5, unsure: 72, evidence: 14, himuro: 4 },
-    opOnClear: { kuroda: 18, fan: 6, unsure: -14, evidence: -4 },
+    // アンケート「思う」= kuroda + fan。はじめは、やにかわをうたがう人（evidence）が多く、ファン（fan）は少し。当てるたびにファンがふえる（12/22 本人）
+    opStart: { kuroda: 4, fan: 7, unsure: 50, evidence: 35, himuro: 4 },
+    opOnClear: { fan: 26, kuroda: 10, evidence: -20, unsure: -12 },
     end: D0_END,
     cast: ['kiryu', 'yanikawa', 'kamishiro', 'tsukishiro', 'kuroda'],
   },

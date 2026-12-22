@@ -41,6 +41,8 @@ interface Chat {
   text: string;
   user: string;
   burst?: boolean;
+  /** 練習の討論で、やにかわが当てた瞬間のほめコメント（太字で大きく） */
+  praise?: boolean;
   /** スパチャ（金額と色の段） */
   sc?: { yen: number; tier: string };
 }
@@ -300,6 +302,9 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
   /** アンケートの票の数（コメントが流れるたびに、少しずつふえる） */
   const votes = useRef(21000 + Math.floor(Math.random() * 3000));
   const pushChat = useCallback((items: Chat[]) => setChat((c) => [...c, ...items].slice(-60)), []);
+  /** ほめコメントを流すタイマー（画面を出るときに止める） */
+  const praiseTimers = useRef<number[]>([]);
+  useEffect(() => () => praiseTimers.current.forEach((t) => window.clearTimeout(t)), []);
 
   const cur = queue[0];
   const busy = queue.length > 0;
@@ -349,6 +354,19 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
         setThreads((t) => (t.cue === threadsCue.current && t.mode === 'unbind' ? { ...t, mode: 'off' } : t));
         setPinned((p) => (seqAtPin.current <= c ? null : p));
       }, 1100);
+    }
+    // 練習の討論: やにかわが当てた瞬間、太字のほめコメントが20個くらいと、赤スパが5個、どっと流れる（12/22 本人）
+    if (cur.kind === 'cutin' && debateOf(dsRef.current).practice) {
+      const round = debateOf(dsRef.current).rounds.findIndex((r) => r.cutin === cur.text);
+      for (let i = 0; i < 20; i++)
+        praiseTimers.current.push(window.setTimeout(() => pushChat([{ id: ++chatId, text: maker.praise(round), user: maker.user(), praise: true }]), 150 + i * 110 + Math.random() * 60));
+      for (let j = 0; j < 5; j++)
+        praiseTimers.current.push(
+          window.setTimeout(() => {
+            const sc = maker.praiseSc();
+            pushChat([{ id: ++chatId, text: sc.text, user: maker.user(), sc: { yen: sc.yen, tier: sc.tier } }]);
+          }, 350 + j * 430 + Math.random() * 120),
+        );
     }
     // 立ち絵の差分。カットインのときは、まわりも反応する（やにかわは動揺、ほかの探偵はおどろく）
     if (cur.kind === 'cutin') {
@@ -646,7 +664,7 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
                   <span>{c.text}</span>
                 </div>
               ) : (
-                <div key={c.id} className={`dg-m${c.burst ? ' burst' : ''}`}>
+                <div key={c.id} className={`dg-m${c.burst ? ' burst' : ''}${c.praise ? ' praise' : ''}`}>
                   <b>{c.user}</b>
                   <span>{c.text}</span>
                 </div>

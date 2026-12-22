@@ -325,3 +325,7 @@ button:disabled { cursor: default; }
 @keyframes dg-lost-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes dg-lost-line { to { transform: scaleX(1); } }
 @keyframes dg-lost-txt { to { opacity: 1; transform: none; } }
+/* 練習の討論: やにかわが当てた瞬間のほめコメント（太字で大きく。金色） */
+.dg-m.praise span { font-weight: 900; font-size: 1.18em; color: #ffe39a; text-shadow: 0 0 10px rgba(255, 200, 90, 0.55), 0 1px 3px #000; }
+.dg-m.praise { animation: dg-praise-in 0.35s ease-out both; }
+@keyframes dg-praise-in { from { transform: translateX(14px) scale(1.08); opacity: 0; } to { transform: none; opacity: 1; } }
