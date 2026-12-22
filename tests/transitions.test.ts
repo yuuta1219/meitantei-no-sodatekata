@@ -45,10 +45,12 @@ describe('場面がかわるときの演出', () => {
     expect(transFor(OPENING[j], OPENING[j + 1])).toBe('flash');
   });
 
-  it('開幕の黒いページ（「ゴッ」）は、黒く溶ける。開幕はそこで終わって、タイトルロゴへ', () => {
+  it('開幕の黒いページ（「ゴッ」）は、黒く溶ける。開幕は「わたしは、そのために、この島に来た。」で終わって、タイトルロゴへ', () => {
     const black = OPENING.findIndex((p) => p.tone === 'black' && p.lines.some((l) => l.text === 'ゴッ。'));
-    expect(black).toBe(OPENING.length - 1);
+    expect(black).toBeGreaterThan(0);
     expect(transFor(OPENING[black - 1], OPENING[black])).toBe('fade');
+    expect(transFor(OPENING[black], OPENING[black + 1])).toBe('fade');
+    expect(OPENING.at(-1)!.lines.at(-1)!.text).toBe('わたしは、そのために、この島に来た。');
   });
 
   it('黒田の話の回想（2章 ボタン）は、白く光る（flash）', () => {
