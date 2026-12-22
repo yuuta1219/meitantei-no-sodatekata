@@ -135,10 +135,13 @@ function saveProgress(p: Progress) {
  * 開発用: /play/?go=ed で、真エンドの ED の少し前（船が来るページ）から流す（12/21 本人「ed どうやってながれるかみたい。とばす url とかない？」）。
  * 紙芝居 → ED の動画 → TRUE END → タイトル。本番では効かない
  * /play/?go=true で、真エンド「三人の答え」の頭（1ページ目）から（12/21 本人「ED じゃなくて、最後の真エンディングルートにとぶ URL」）
- * /play/?go=all で、エンディングと CG を全部開放して、タイトルから（12/22 本人「CG・ED 全解放の URL」）
  */
 const DEV_GO = import.meta.env.DEV ? new URLSearchParams(location.search).get('go') : null;
-if (DEV_GO === 'all') {
+/**
+ * /play/?go=all で、エンディングと CG を全部開放して、タイトルから（12/22 本人「CG・ED 全解放の URL」「本番でも使えるように」）。
+ * これだけは本番でも効く
+ */
+if (new URLSearchParams(location.search).get('go') === 'all') {
   const p = loadProgress();
   // 1回クリアしたことにもする（タイトルに「探索1から」が出る）
   saveProgress({ loops: Math.max(1, p.loops), endings: [...new Set([...p.endings, ...ALL_SEEN])] });
