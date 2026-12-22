@@ -37,11 +37,10 @@ describe('場面がかわるときの演出', () => {
     expect(transFor(COURT_AFTER_MID[j - 1], COURT_AFTER_MID[j])).toBe('thread');
   });
 
-  it('開幕の黒いページ（「ゴッ」）は、黒く溶ける', () => {
+  it('開幕の黒いページ（「ゴッ」）は、黒く溶ける。開幕はそこで終わって、タイトルロゴへ', () => {
     const black = OPENING.findIndex((p) => p.tone === 'black' && p.lines.some((l) => l.text === 'ゴッ。'));
-    expect(black).toBeGreaterThan(0);
+    expect(black).toBe(OPENING.length - 1);
     expect(transFor(OPENING[black - 1], OPENING[black])).toBe('fade');
-    expect(transFor(OPENING[black], OPENING[black + 1])).toBe('fade');
   });
 
   it('黒田の話の回想（2章 ボタン）は、白く光る（flash）', () => {
