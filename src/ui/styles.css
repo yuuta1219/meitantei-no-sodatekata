@@ -803,3 +803,45 @@ body:has(.ks) .sys-bar { display: none; }
 .tr-thread canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* 昔の動画: 回想と同じ色で、札は「▶ 動画」 */
 .ks-memory-badge.video { letter-spacing: 0.3em; text-indent: 0.3em; }
+
+/* ================================================================ タイトル画面（12/22。src/ui/TitleScreen.tsx）
+   テラスの一枚絵（氷室とやにかわ）。上に題字、まん中より下にメニュー（金のひし形と線で、選んでいるものを示す） */
+.tt { position: fixed; inset: 0; z-index: 60; overflow: hidden; background: #05040a; color: #f3e6c4; user-select: none; animation: ks-in 0.8s ease-out; }
+.tt:not(.open) { cursor: pointer; }
+.tt-bg { position: absolute; inset: 0; }
+.tt-bg .ks-img { animation: tt-zoom 32s ease-in-out infinite alternate, ks-in 1.2s ease-out; }
+@keyframes tt-zoom { from { transform: scale(1.02); } to { transform: scale(1.09) translateY(-1%); } }
+.tt-shade { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 42% 34% at 78% 18%, rgba(5, 4, 10, 0.55), rgba(5, 4, 10, 0) 100%), linear-gradient(90deg, rgba(5, 4, 10, 0.82) 0%, rgba(5, 4, 10, 0.5) 22%, rgba(5, 4, 10, 0) 38%), linear-gradient(180deg, rgba(5, 4, 10, 0.35) 0%, rgba(5, 4, 10, 0) 30%, rgba(5, 4, 10, 0) 62%, rgba(5, 4, 10, 0.8) 100%); }
+.tt-logo { position: absolute; right: 6vw; top: 7vh; z-index: 3; width: max-content; max-width: 60vw; text-align: right; animation: tt-logo-in 1.4s ease-out both; }
+.tt-kicker { font-family: 'Noto Serif JP', serif; font-weight: 700; font-size: clamp(0.78rem, 1.5vw, 1rem); letter-spacing: 0.5em; color: #e9b7bf; text-shadow: 0 2px 10px #000; }
+.tt-logo h1 { margin: 8px 0 8px; font-family: 'Noto Serif JP', serif; font-weight: 900; font-size: clamp(2.2rem, 5.4vw, 4.4rem); line-height: 1.15; letter-spacing: 0.12em; background: linear-gradient(180deg, #ffffff, #f0d9b0); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 18px rgba(192, 57, 79, 0.65)) drop-shadow(0 4px 14px rgba(0, 0, 0, 0.85)); }
+.tt-en { font-family: 'Noto Serif JP', serif; font-size: clamp(0.56rem, 1vw, 0.72rem); letter-spacing: 0.46em; color: rgba(217, 181, 106, 0.8); }
+@keyframes tt-logo-in { from { opacity: 0; transform: translateY(-8px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+.tt-press { position: absolute; left: 50%; bottom: 13vh; z-index: 3; transform: translateX(-50%); font-family: 'Noto Serif JP', serif; font-weight: 700; font-size: clamp(0.9rem, 1.8vw, 1.1rem); letter-spacing: 0.55em; text-indent: 0.55em; white-space: nowrap; color: #f6efe0; text-shadow: 0 0 14px rgba(192, 57, 79, 0.8), 0 2px 8px #000; animation: tt-pulse 2.4s ease-in-out infinite; }
+@keyframes tt-pulse { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }
+.tt-menu { position: absolute; left: 4vw; bottom: 10vh; z-index: 3; display: flex; flex-direction: column; gap: 1px; width: min(340px, 88vw); animation: tt-menu-in 0.55s ease-out both; }
+@keyframes tt-menu-in { from { opacity: 0; transform: translateX(-12px); } to { opacity: 1; transform: none; } }
+.tt-item { position: relative; display: grid; grid-template-columns: 18px 1fr; align-items: center; column-gap: 12px; padding: 7px 20px 8px; text-align: left; font-family: 'Noto Serif JP', serif; color: rgba(243, 230, 196, 0.7); background: none; border: 0; border-radius: 0; text-decoration: none; cursor: pointer; transition: color 0.18s ease, background 0.25s ease; }
+.tt-item::after { content: ''; position: absolute; left: 20px; right: 20px; bottom: 1px; height: 1px; background: linear-gradient(90deg, rgba(236, 211, 154, 0.9), rgba(236, 211, 154, 0)); transform: scaleX(0); transform-origin: left; transition: transform 0.28s ease; }
+.tt-label { font-size: clamp(1rem, 1.9vw, 1.2rem); font-weight: 700; letter-spacing: 0.32em; text-shadow: 0 2px 8px #000; }
+.tt-sub { grid-column: 2; font-family: 'Noto Sans JP', sans-serif; font-size: 0.7rem; letter-spacing: 0.08em; color: rgba(233, 226, 242, 0.45); text-shadow: 0 1px 4px #000; }
+.tt-mark { grid-row: 1; width: 9px; height: 9px; justify-self: center; transform: rotate(45deg) scale(0.35); background: #c0394f; border: 1px solid #ecd39a; box-shadow: 0 0 10px rgba(192, 57, 79, 0.9); opacity: 0; transition: opacity 0.18s ease, transform 0.25s ease; }
+.tt-item.sel { color: #fff; background: linear-gradient(90deg, rgba(192, 57, 79, 0.32), rgba(192, 57, 79, 0) 85%); }
+.tt-item.sel::after { transform: scaleX(1); }
+.tt-item.sel .tt-mark { opacity: 1; transform: rotate(45deg) scale(1); }
+.tt-item.sel .tt-sub { color: rgba(236, 211, 154, 0.85); }
+.tt-item:disabled { opacity: 0.38; cursor: default; }
+.tt-item:focus-visible { outline: none; }
+.tt-link .tt-label { font-size: 0.85rem; letter-spacing: 0.24em; }
+.tt-link:hover { color: #fff; }
+.tt-corner { position: absolute; left: 26px; top: 22px; z-index: 3; padding: 2px 12px 3px; font-family: 'Noto Serif JP', serif; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.3em; text-indent: 0.3em; color: #ecd39a; background: rgba(10, 8, 18, 0.6); border: 1px solid rgba(217, 181, 106, 0.6); }
+.tt-loops { position: absolute; right: 26px; top: 24px; z-index: 3; font-size: 0.74rem; letter-spacing: 0.12em; color: rgba(233, 226, 242, 0.62); text-shadow: 0 1px 4px #000; }
+.tt-foot { position: absolute; left: 0; right: 0; bottom: 18px; z-index: 3; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 22px; padding: 0 20px; font-size: 0.68rem; letter-spacing: 0.08em; color: rgba(233, 226, 242, 0.5); text-align: center; text-shadow: 0 1px 4px #000; }
+.tt-pc { width: 100%; color: #f0c987; }
+.tt-records { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.tt-records li { display: flex; align-items: center; gap: 12px; padding: 10px 14px; font-family: 'Noto Serif JP', serif; letter-spacing: 0.12em; color: rgba(233, 226, 242, 0.38); border: 1px solid rgba(217, 181, 106, 0.18); background: rgba(255, 255, 255, 0.02); }
+.tt-records li i { flex: none; width: 8px; height: 8px; transform: rotate(45deg); border: 1px solid rgba(217, 181, 106, 0.5); }
+.tt-records li.got { color: #f6efe0; border-color: rgba(217, 181, 106, 0.5); }
+.tt-records li.got i { background: #c0394f; border-color: #ecd39a; }
+@media (max-height: 620px) { .tt-logo { top: 4vh; } .tt-menu { bottom: 7vh; } .tt-item { padding-top: 4px; padding-bottom: 5px; } }
+@media (max-width: 760px) { .tt-logo { right: 50%; transform: translateX(50%); text-align: center; max-width: 92vw; animation: none; } .tt-menu { left: 50%; transform: translateX(-50%); animation: none; } }

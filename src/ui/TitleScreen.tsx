@@ -1,0 +1,166 @@
+/**
+ * タイトル画面（/play/ のはじめの画面。LP の / ではない）。12/22 本人「ゲーム画面みたいに、テラスの一枚絵と、設定とかセーブから進めるとか、まじでゲームの UI っぽく」。
+ * - うしろは、テラスの一枚絵（ep1/cg-terrace-two。氷室とやにかわ。煙と雲が動く）
+ * - はじめて開いたときは「クリックしてはじめる」（ここで押してもらうと、BGM が鳴らせる。ブラウザは、押す前の音を止めるため）
+ * - メニュー: つづきから・はじめから・ロード・探索1から（1回クリアしたら）・記録・設定・紹介ページ。↑↓ と Enter でも選べる
+ * パネル（ロード・設定）は SystemHost.tsx。記録（見たエンディング）は、この画面の中のパネル
+ */
+import { useEffect, useRef, useState } from 'react';
+import { CgPicture } from '../story/CgPicture';
+import { EdgeBlur, GameFrame, Panel } from './Frame';
+import { TitleText } from './TitleDrop';
+import { openPanel, getPanel } from './settings';
+import { useSlots } from '../game/saves';
+
+const IMG_BASE = '../story/';
+/** このタブで、もう「クリックしてはじめる」を押したか（ゲームからタイトルにもどったときは、もう出さない） */
+let opened = false;
+
+interface Item {
+  id: string;
+  label: string;
+  sub?: string;
+  disabled?: boolean;
+  run: () => void;
+}
+
+export function TitleScreen({
+  resumeLabel,
+  loops,
+  seen,
+  touch,
+  onContinue,
+  onNew,
+  onFromX1,
+}: {
+  /** 「つづきから」で始まる章（無ければ出さない） */
+  resumeLabel: string | null;
+  loops: number;
+  /** 見たエンディング（名前と、見たか） */
+  seen: { name: string; got: boolean }[];
+  touch: boolean;
+  onContinue: () => void;
+  onNew: () => void;
+  onFromX1: () => void;
+}) {
+  const [open, setOpen] = useState(opened);
+  const [records, setRecords] = useState(false);
+  const slots = useSlots();
+  const hasSave = slots.some(Boolean);
+  const items: Item[] = [
+    ...(resumeLabel ? [{ id: 'continue', label: 'つづきから', sub: `${resumeLabel}の頭から`, run: onContinue }] : []),
+    { id: 'new', label: 'はじめから', sub: 'プロローグから', run: onNew },
+    { id: 'load', label: 'ロード', sub: hasSave ? 'セーブしたところから' : 'セーブはまだありません', disabled: !hasSave, run: () => openPanel('load') },
+    ...(loops > 0 ? [{ id: 'x1', label: '探索1から', sub: 'プロローグ〜2章の頭をとばす', run: onFromX1 }] : []),
+    { id: 'records', label: '記録', sub: loops > 0 ? `見たエンディング ${seen.filter((s) => s.got).length} / ${seen.length}` : 'まだ、どのエンディングも見ていない', run: () => setRecords(true) },
+    { id: 'settings', label: '設定', sub: '音量・文字の速さ', run: () => openPanel('settings') },
+  ];
+  const [sel, setSel] = useState(0);
+  const selRef = useRef(sel);
+  selRef.current = sel;
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
+  const recordsRef = useRef(records);
+  recordsRef.current = records;
+
+  const start = () => {
+    opened = true;
+    setOpen(true);
+  };
+
+  // キーボード: ↑↓ で選ぶ・Enter で決める（パネルを開いているあいだは、パネルにまかせる）
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (getPanel() || recordsRef.current) return;
+      if (!opened) {
+        if (e.key === 'Enter' || e.key === ' ') start();
+        return;
+      }
+      const list = itemsRef.current;
+      const step = (d: number) => {
+        let i = selRef.current;
+        for (let k = 0; k < list.length; k++) {
+          i = (i + d + list.length) % list.length;
+          if (!list[i].disabled) break;
+        }
+        setSel(i);
+      };
+      if (e.key === 'ArrowDown') (e.preventDefault(), step(1));
+      else if (e.key === 'ArrowUp') (e.preventDefault(), step(-1));
+      else if (e.key === 'Enter') {
+        const it = list[selRef.current];
+        if (it && !it.disabled) it.run();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  return (
+    <div className={`tt${open ? ' open' : ''}`} onClick={open ? undefined : start}>
+      <div className="tt-bg">
+        <CgPicture base={IMG_BASE} k="ep1/cg-terrace-two" />
+      </div>
+      <div className="tt-shade" />
+      <EdgeBlur />
+      <GameFrame />
+
+      <header className="tt-logo">
+        <div className="tt-kicker">犯人が、探偵を育てる。</div>
+        <h1>
+          <TitleText />
+        </h1>
+        <div className="tt-en">HOW TO RAISE A GREAT DETECTIVE</div>
+      </header>
+
+      {!open ? (
+        <div className="tt-press">クリックして はじめる</div>
+      ) : (
+        <nav className="tt-menu" aria-label="タイトルメニュー">
+          {items.map((it, i) => (
+            <button
+              type="button"
+              key={it.id}
+              className={`tt-item${i === sel ? ' sel' : ''}`}
+              disabled={it.disabled}
+              onMouseEnter={() => !it.disabled && setSel(i)}
+              onFocus={() => setSel(i)}
+              onClick={it.run}
+            >
+              <i className="tt-mark" aria-hidden="true" />
+              <span className="tt-label">{it.label}</span>
+              {it.sub && <small className="tt-sub">{it.sub}</small>}
+            </button>
+          ))}
+          <a className="tt-item tt-link" href="../">
+            <i className="tt-mark" aria-hidden="true" />
+            <span className="tt-label">紹介ページ</span>
+          </a>
+        </nav>
+      )}
+
+      <div className="tt-corner">β版</div>
+      {loops > 0 && <div className="tt-loops">{loops}回、あの夜をくり返した</div>}
+      <footer className="tt-foot">
+        {touch && <span className="tt-pc">PC でのプレイがおすすめです（討論のパートは、マウスでの操作が前提です）</span>}
+        <span>音が出ます。フルボイス（地の文は声なし）</span>
+        <span>© 名探偵の育てかた</span>
+      </footer>
+
+      {records && (
+        <div className="sys-layer">
+          <Panel title="記録" sub={`${loops}回、あの夜をくり返した`} onClose={() => setRecords(false)}>
+            <ul className="tt-records">
+              {seen.map((s) => (
+                <li key={s.name} className={s.got ? 'got' : ''}>
+                  <i aria-hidden="true" />
+                  {s.got ? s.name : '？？？'}
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        </div>
+      )}
+    </div>
+  );
+}

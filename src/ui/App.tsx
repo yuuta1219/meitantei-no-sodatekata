@@ -31,7 +31,8 @@ import { ENDING_CHAPTER, ending, newGame, type Ending, type GameState } from '..
 import { newRaise, type RaiseState, type Truth } from '../game/raise';
 import { Hub } from './Hub';
 import { Investigate } from './Investigate';
-import { TitleDrop, TitleText } from './TitleDrop';
+import { TitleDrop } from './TitleDrop';
+import { TitleScreen } from './TitleScreen';
 import { EdMovie } from './EdMovie';
 import { SystemBar, SystemHost } from './SystemHost';
 import { clearLog } from '../story/history';
@@ -422,56 +423,18 @@ export function App() {
   if (screen === 'ending') return <Kamishibai key={`e${end}`} pages={ENDINGS[ENDING_CHAPTER[end] - 1]} onDone={() => setScreen('title')} />;
 
   return (
-    <div className="title">
-      <div className="title-bg" />
-      <div className="title-box">
-        <div className="title-sub">犯人が、探偵を育てる</div>
-        <h1>
-          <TitleText />
-        </h1>
-        <div className="title-btns">
-          {resume && resume.screen !== 'prologue' && (
-            <button onClick={() => startFrom(resume)}>
-              つづきから<small>{CHECKPOINT[resume.screen]}の頭から</small>
-            </button>
-          )}
-          <button className={resume && resume.screen !== 'prologue' ? 'sub' : ''} onClick={() => startNight(true)}>
-            はじめから
-          </button>
-          {/* 1回クリアしたら、話をとばして探索1から（ほかのエンディングを見るため） */}
-          {progress.loops > 0 && (
-            <button
-              className="sub"
-              onClick={() => {
-                clearLog();
-                startFrom({ screen: 'x1in', x1: null, x2: null, d1: null });
-              }}
-            >
-              探索1から<small>プロローグ〜2章の頭をとばす</small>
-            </button>
-          )}
-        </div>
-        <div className="title-note">
-          {isTouch() && <div className="title-pc">PC でのプレイがおすすめです（討論のパートは、マウスでの操作を前提にしています）</div>}
-          <div>音が出ます。フルボイス（地の文は声なし）</div>
-          <div>進み具合は、このブラウザに残ります（章の頭で自動で残る「つづきから」と、好きなところで残せるセーブ10個。右下の「ロード」から）</div>
-        </div>
-        {progress.loops > 0 && (
-          <div className="title-rec">
-            <div>{progress.loops}回、あの夜をくり返した</div>
-            <div>
-              見たエンディング:{' '}
-              {(['kamishiro', 'kiryu', 'tsukishiro', 'true', 'bad', 'mad'] as Seen[]).map((e) => (
-                <span key={e} className={progress.endings.includes(e) ? 'got' : 'not'}>
-                  {progress.endings.includes(e) ? ENDING_NAME[e] : '？？？'}
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
-        <a className="title-lp" href="../">紹介ページへ</a>
-      </div>
-    </div>
+    <TitleScreen
+      resumeLabel={resume && resume.screen !== 'prologue' ? (CHECKPOINT[resume.screen] ?? null) : null}
+      loops={progress.loops}
+      seen={(['true', 'kiryu', 'kamishiro', 'tsukishiro', 'bad', 'mad'] as Seen[]).map((e) => ({ name: ENDING_NAME[e], got: progress.endings.includes(e) }))}
+      touch={isTouch()}
+      onContinue={() => resume && startFrom(resume)}
+      onNew={() => startNight(true)}
+      onFromX1={() => {
+        clearLog();
+        startFrom({ screen: 'x1in', x1: null, x2: null, d1: null });
+      }}
+    />
   );
   })();
 
@@ -479,7 +442,7 @@ export function App() {
     <>
       {view}
       {/* 右下のメニュー（紙芝居の画面では、紙芝居のフッターに入っているので出さない。styles.css の :has） */}
-      {screen !== 'ed' && screen !== 'titledrop' && <SystemBar save={screen !== 'title'} />}
+      {screen !== 'ed' && screen !== 'titledrop' && screen !== 'title' && <SystemBar save />}
       <SystemHost base={base} inGame={screen !== 'title'} onLoad={loadSave} />
     </>
   );
