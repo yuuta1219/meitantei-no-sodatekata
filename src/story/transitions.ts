@@ -6,7 +6,8 @@
  * - wipe  : 時間がとぶ（「21:56」「朝 7:00」などの時刻の札で始まるページ）。黒が右から左へ1枚で通りすぎる
  * - iris  : 章の始まりと終わり。黒い丸が、まん中へしぼんで（アイリスアウト）、ひらく（アイリスイン）
  * - crt   : 配信（YouTube）に入る・配信から出る（配信が切れる）・昔の動画（ひなのの3年前の動画）に入る・出る。ブラウン管を消すように、上下からつぶれて横線 → 点になって消える。出るときは逆
- * - thread: 妹（ひなの）の回想・殺した夜の回想に入る・出る。赤い糸がまん中からぐるぐる渦をまいて広がり、画面ぜんぶを塗りかためて、ほどけると場面がかわっている（12/22 本人）
+ * - thread: 妹（ひなの）の回想に入る・出る。赤い糸が画面の外から外へシュッ、シュッと何本も走って画面を切り、切られた画面がかけらになって、
+ *           回りながらはじけ飛ぶ（討論でセリフが砕け散るのと同じ。12/22 本人「討論シーンみたいにバッラバラに切り刻まれる感じ」）。絵は src/ui/ThreadShatter.tsx
  * - flash : そのほかの回想（2章 ボタンの、黒田の話の回想）に入る・出る。白く光って、かわる
  * - fade  : 黒いページ（「画面が、まっ黒になった」など）・回想の中の写真どうし。黒く溶けて、かわる
  * - cut   : 演出なし（同じ場面・ゆれる衝撃のページ・配信の中の切りかえ）
@@ -17,8 +18,8 @@ import type { StoryPage } from './script';
 export type TransKind = 'zaza' | 'wipe' | 'iris' | 'crt' | 'thread' | 'flash' | 'fade' | 'cut';
 
 /** 隠すまでの時間・あらわすまでの時間（ミリ秒）。隠しきったところで、ページを切りかえる */
-export const COVER_MS: Record<TransKind, number> = { zaza: 300, wipe: 360, iris: 560, crt: 460, thread: 1150, flash: 160, fade: 320, cut: 0 };
-export const REVEAL_MS: Record<TransKind, number> = { zaza: 340, wipe: 380, iris: 600, crt: 420, thread: 950, flash: 480, fade: 360, cut: 0 };
+export const COVER_MS: Record<TransKind, number> = { zaza: 300, wipe: 360, iris: 560, crt: 460, thread: 560, flash: 160, fade: 320, cut: 0 };
+export const REVEAL_MS: Record<TransKind, number> = { zaza: 340, wipe: 380, iris: 600, crt: 420, thread: 900, flash: 480, fade: 360, cut: 0 };
 
 /** 昔の動画の絵（回想の色にして、札は「回想」ではなく「動画」。探索1のリビングの機械・エンディングの3年前の映像）。12/22 本人 */
 export const VIDEO_IMGS = new Set(['x/cg-clip', 'end/cg-footage']);

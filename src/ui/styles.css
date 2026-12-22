@@ -802,12 +802,19 @@ body:has(.ks) .sys-bar { display: none; }
 .tx-fade.reveal { animation: tr-hide var(--reveal) ease-out both; }
 @keyframes tr-show { from { opacity: 0; } to { opacity: 1; } }
 @keyframes tr-hide { from { opacity: 1; } to { opacity: 0; } }
-/* thread: 赤い糸が集まるあいだに、うしろを暗くして（隠しきったら場面をかえる）、ほどけるときに明るくもどす */
-.tx-thread .tx-dark { position: absolute; inset: 0; background: #000; }
-.tx-thread.cover .tx-dark { animation: tr-thread-dark var(--cover) ease-in both; }
-.tx-thread.reveal .tx-dark { animation: tr-hide calc(var(--reveal) * 0.5) ease-out both; }
-@keyframes tr-thread-dark { 0%, 45% { opacity: 0; } 100% { opacity: 1; } }
-.tx-thread canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* thread: 赤い糸が画面を切って、かけらがはじけ飛ぶ（src/ui/ThreadShatter.tsx・shatter.ts）。
+   かけら = 切る前の画面を写して clip-path で切りぬいたもの。写せたら .on で見せる。.open（reveal）で、うしろの黒をなくして新しい場面を見せる */
+.tx-slash-wrap { position: absolute; inset: 0; }
+.tx-shards { position: absolute; inset: 0; visibility: hidden; perspective: 1400px; perspective-origin: 50% 50%; }
+.tx-shards.on { visibility: visible; }
+.tx-shards-back { position: absolute; inset: 0; background: #050307; }
+.tx-shards.open .tx-shards-back { display: none; }
+.tx-shard { position: absolute; inset: 0; will-change: transform, opacity; }
+.tx-shard-root { position: absolute !important; inset: 0 !important; z-index: 0 !important; animation: none !important; pointer-events: none !important; }
+.tx-shard-edge { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
+.tx-shards .tx-shards-blur { z-index: 1; transition: opacity calc(var(--reveal) * 0.4) ease-out; }
+.tx-shards.open .tx-shards-blur { opacity: 0; }
+.tx-slash { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 /* 昔の動画: 回想と同じ色で、札は「▶ 動画」 */
 .ks-memory-badge.video { letter-spacing: 0.3em; text-indent: 0.3em; }
 
@@ -881,10 +888,6 @@ body:has(.ks) .sys-bar { display: none; }
 .rec-view-nav span { min-width: 5em; text-align: center; font-size: 0.8rem; color: rgba(233, 226, 242, 0.6); }
 .rec-view-nav button { padding: 5px 14px; font-size: 0.8rem; color: #f3e6c4; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(217, 181, 106, 0.4); border-radius: 0; cursor: pointer; }
 .rec-view-nav button:hover { border-color: #d9b56a; color: #fff; }
-/* 赤い糸の渦（ThreadWeave.tsx）と、ほどけるときの白い光 */
-.tx-weave { position: absolute; inset: 0; width: 100%; height: 100%; }
-.tx-thread-flash { position: absolute; inset: 0; background: #fff6ee; animation: tx-thread-flash 0.5s ease-out both; }
-@keyframes tx-thread-flash { 0% { opacity: 0; } 18% { opacity: 0.75; } 100% { opacity: 0; } }
 
 /* ---- なにもしないEND の確認（4回）と、真エンドのあとの「特殊エンディングが、解放されました」（src/ui/NothingConfirm.tsx） */
 .nt-modal { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(4, 3, 9, 0.72); animation: ks-in 0.3s ease-out; }
