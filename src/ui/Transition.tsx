@@ -2,7 +2,7 @@
  * 場面がかわるときの演出の絵（どれを使うかは src/story/transitions.ts）。紙芝居（Kamishibai.tsx）と討論（Debate.tsx）で使う。
  * cover = 隠していくところ（隠しきったら、うしろでページを切りかえる）、reveal = あらわしていくところ。
  * 動きは styles.css の .tx-*（.tr は枠の右上の角 gf-corner tr とかぶるので使わない）。
- * 赤い糸（thread）だけは canvas（ThreadWeave.tsx。赤い糸が集まって画面をうめる → その糸が切り刻まれて、かけらがはじけ飛ぶ）。
+ * 赤い糸（thread）だけは canvas（ThreadWeave.tsx。赤い糸が集まって画面をうめる → 糸がばらばらに切れて、ほどけながら散って消える）。
  */
 import type { CSSProperties } from 'react';
 import { ThreadWeave } from './ThreadWeave';
@@ -27,8 +27,8 @@ export function TransitionLayer({ t }: { t: TransState | null }) {
   const kind = kindOf(t.kind);
   const style = { '--cover': `${coverMs(kind)}ms`, '--reveal': `${revealMs(kind)}ms` } as CSSProperties;
   if (kind === 'thread') {
-    // 赤い糸が集まって画面をうめる（cover。前のまま）→ その糸が切り刻まれて、かけらがはじけ飛ぶ（reveal）。12/22・12/23 本人
-    // cover と reveal で同じ層を使いつづける（key をつけない。うめた画面のまま、切りはじめるため）
+    // 赤い糸が集まって画面をうめる（cover）→ 糸がばらばらに切れて、ほどけながら散って消える（reveal）。12/22・12/23 本人
+    // cover と reveal で同じ層を使いつづける（key をつけない）
     return (
       <div className={`tx tx-thread ${t.phase}`} style={style} aria-hidden="true">
         <ThreadWeave phase={t.phase} id={t.id} coverMs={coverMs(kind)} revealMs={revealMs(kind)} />

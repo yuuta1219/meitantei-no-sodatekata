@@ -802,7 +802,7 @@ body:has(.ks) .sys-bar { display: none; }
 .tx-fade.reveal { animation: tr-hide var(--reveal) ease-out both; }
 @keyframes tr-show { from { opacity: 0; } to { opacity: 1; } }
 @keyframes tr-hide { from { opacity: 1; } to { opacity: 0; } }
-/* thread: 赤い糸が集まって画面をうめ、その糸が切り刻まれて、かけらがはじけ飛ぶ（src/ui/ThreadWeave.tsx・shatter.ts。全部 canvas に描く） */
+/* thread: 赤い糸が集まって画面をうめ、糸がばらばらに切れて、ほどけながら散って消える（src/ui/ThreadWeave.tsx。全部 canvas に描く） */
 .tx-weave { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 /* 昔の動画: 回想と同じ色で、札は「▶ 動画」 */
 .ks-memory-badge.video { letter-spacing: 0.3em; text-indent: 0.3em; }
