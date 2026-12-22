@@ -115,12 +115,12 @@ function route(): string {
       })
       .join('');
   return `<ol class="route">
-<li><b>プロローグ・1章</b>（読むだけ）</li>
-<li><b>練習の討論「${esc(DEBATES.d0.heading)}」</b>（1章のまん中。まちがえても終わらない）<ul>${dbt('d0')}</ul></li>
-<li><b>1章のつづき・2章 カフェ</b>（読むだけ）</li>
+<li><b>プロローグ・1章・2章</b>（読むだけ）</li>
+<li><b>練習の討論「${esc(DEBATES.d0.heading)}」</b>（2章のまん中。まちがえても終わらない）<ul>${dbt('d0')}</ul></li>
+<li><b>2章のつづき・3章 カフェ</b>（読むだけ）</li>
 <li><b>探索1</b><ul>${x('x1')}</ul></li>
 <li><b>討論1「${esc(DEBATES.d1.heading)}」</b><ul>${dbt('d1')}</ul></li>
-<li><b>2章 ボタン</b> → 最後の選択で「<b>なにもしない</b>」</li>
+<li><b>3章 ボタン</b> → 最後の選択で「<b>なにもしない</b>」</li>
 <li><b>探索2</b>（全部の場所で当たりを選ぶ）<ul>${x('x2')}</ul></li>
 <li><b>討論2「${esc(DEBATES.d2.heading)}」</b><ul>${dbt('d2')}</ul></li>
 <li><b>だれに、真実をまかせる？</b> → 「<b>3人に、まかせる</b>」で TRUE END（ED の動画が流れる）。ひとりを選ぶと、その人のエンディング</li>
@@ -200,7 +200,7 @@ footer { margin-top: 40px; color: var(--muted); font-size: 12px; text-align: cen
   <div class="body">
     <ul class="rules">
       <li>PC で遊ぶのがおすすめです（討論は PC 向け）。音が出ます。</li>
-      <li>流れ: プロローグ → 1章（まん中に<b>練習の討論</b>）→ 2章 カフェ → <b>探索1</b> → <b>討論1</b> → 2章 → <b>探索2</b> → <b>討論2</b> → エンディング</li>
+      <li>流れ: プロローグ → 1章 → 2章（まん中に<b>練習の討論</b>）→ 3章 カフェ → <b>探索1</b> → <b>討論1</b> → 3章 → <b>探索2</b> → <b>討論2</b> → エンディング</li>
       <li>途中でやめても、タイトルの「つづきから」で章の頭からやりなおせます。好きなところで残すなら、画面の下（紙芝居）か右下の「セーブ」（10個）。1回クリアすると「探索1から」も出ます。</li>
       <li>画面の下・右下のメニュー: ログ（章ごと）・オート・セーブ・ロード・メモ（人物と手がかり）・設定（音量・文字の速さ）。</li>
       <li><b>探索</b>: 地図で場所を選ぶと、探偵がついてきます。最後に、氷室がかけることばを3つから選びます。<b>相手が自分で気づけるヒント</b>が当たり（言いすぎ・関係ない話ははずれ）。当たると、その探偵が手がかりを持ちます。</li>
@@ -217,7 +217,7 @@ footer { margin-top: 40px; color: var(--muted); font-size: 12px; text-align: cen
 </details>
 
 <details>
-  <summary>練習の討論の正解<small>「${esc(DEBATES.d0.heading)}」1章のまん中</small></summary>
+  <summary>練習の討論の正解<small>「${esc(DEBATES.d0.heading)}」2章のまん中</small></summary>
   <div class="body">${debateSection('d0')}</div>
 </details>
 
@@ -232,7 +232,7 @@ footer { margin-top: 40px; color: var(--muted); font-size: 12px; text-align: cen
 </details>
 
 <details>
-  <summary>2章の選択<small>分かれ道</small></summary>
+  <summary>3章の選択<small>分かれ道</small></summary>
   <div class="body">
     <p class="ans">「<b>なにもしない</b>」→ 物語がつづく（確定 → ケーキの箱 → 探索2）</p>
     <p class="use">「自供する」→ 狂人END（そこで終わり。タイトルにもどる）</p>
@@ -258,7 +258,7 @@ footer { margin-top: 40px; color: var(--muted); font-size: 12px; text-align: cen
       <tr><td>3人</td><td>「だれに、真実をまかせる？」で<b>「3人に、まかせる」→ TRUE END「三人の答え」</b>（途中で ED の動画が流れます）。ひとりを選ぶと、その人のエンディング</td></tr>
       <tr><td>1〜2人</td><td>「だれに、真実をまかせる？」で選んだ人のエンディング（<b>霧生の答え</b>／<b>雨宮の答え</b>／<b>月城の答え</b>）。真の探偵になれなかった人は、選べません</td></tr>
       <tr><td>0人・討論で時間切れ</td><td><b>BAD END「船」</b></td></tr>
-      <tr><td>2章で「自供する」</td><td><b>狂人END</b></td></tr>
+      <tr><td>3章で「自供する」</td><td><b>狂人END</b></td></tr>
     </table>
     <h3>真の探偵になる条件</h3>
     <p class="lead">次の全部を満たした探偵が「真の探偵」です。どれか1つでも、氷室が言ってしまったり（まちがい${MAX_MISS}回・手がかりを持っていない）、手がかりを持っていなかったりすると、なれません。</p>

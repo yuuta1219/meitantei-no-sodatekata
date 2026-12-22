@@ -61,7 +61,7 @@ export function TitleScreen({
     ...(resumeLabel ? [{ id: 'continue', label: 'つづきから', sub: `${resumeLabel}の頭から`, run: onContinue }] : []),
     { id: 'new', label: 'はじめから', sub: 'プロローグから', run: onNew },
     { id: 'load', label: 'ロード', sub: hasSave ? 'セーブしたところから' : 'セーブはまだありません', disabled: !hasSave, run: () => openPanel('load') },
-    ...(loops > 0 ? [{ id: 'x1', label: '探索1から', sub: 'プロローグ〜2章の頭をとばす', run: onFromX1 }] : []),
+    ...(loops > 0 ? [{ id: 'x1', label: '探索1から', sub: 'プロローグ〜3章の頭をとばす', run: onFromX1 }] : []),
     { id: 'records', label: '記録', sub: `エンディング ${endings.filter((s) => s.got).length} / ${endings.length}・見つけた CG ${found.filter((k) => ALL_CG.some((c) => c.key === k)).length} / ${ALL_CG.length}`, run: () => setRecords(true) },
     { id: 'settings', label: '設定', sub: '音量・文字の速さ', run: () => openPanel('settings') },
   ];

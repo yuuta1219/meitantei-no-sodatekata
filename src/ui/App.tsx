@@ -56,19 +56,21 @@ const ENDING_TEXT: Record<Seen, string> = {
   kamishiro: '「だれが」を見ぬいた雨宮くんに、真実をまかせた。',
   tsukishiro: '「なぜ」を見ぬいた月城さんに、真実をまかせた。',
   bad: 'だれも真実にとどかないまま、朝の船が来た。',
-  mad: '2章で、わたしは自分から名乗り出た。',
+  mad: '3章で、わたしは自分から名乗り出た。',
 };
 const ENDING_NAME: Record<Seen, string> = { kamishiro: '雨宮の答え', kiryu: '霧生の答え', tsukishiro: '月城の答え', true: 'TRUE END　三人の答え', bad: 'BAD END', mad: '狂人END' };
 
 /** 章の頭（「つづきから」でもどれるところ）と、タイトルに出す名前。法廷パロの流れだけ */
 const CHECKPOINT: Partial<Record<Screen, string>> = {
-  prologue: 'プロローグ',
-  chapter1: '1章',
-  cafe: '2章',
+  // 12/22 本人: 開幕をプロローグにして、ep1 のプロローグから先を1章ずつずらす（画面の名前だけ。台本の見出しはそのまま）
+  opening: 'プロローグ',
+  prologue: '1章',
+  chapter1: '2章',
+  cafe: '3章',
   x1in: '探索1',
   d1: '討論1「地下の密室」',
-  midpoint: '2章　ボタン',
-  aftermid: '2章　確定',
+  midpoint: '3章　ボタン',
+  aftermid: '3章　確定',
   x2in: '探索2',
   d2: '討論2「やにかわの説を崩す」',
 };
@@ -272,14 +274,14 @@ export function App() {
   const view = ((): ReactNode => {
   // 開幕（12/22 本人「殺すパートを、プロローグの開幕すぐに」）→ タイトルロゴ → プロローグ
   if (screen === 'opening') return <Kamishibai key={`opening-${nonce}`} bgm="opening" chapter="プロローグ" start={at('opening')} pages={OPENING} onDone={() => setScreen('titledrop')} />;
-  if (screen === 'prologue') return <Kamishibai key={`prologue-${nonce}`} bgm="prologue" chapter="プロローグ" start={at('prologue')} pages={PROLOGUE} onDone={() => setScreen(CHAPTER1.length ? 'chapter1' : CAFE.length ? 'cafe' : 'x1in')} />;
+  if (screen === 'prologue') return <Kamishibai key={`prologue-${nonce}`} bgm="prologue" chapter="1章" start={at('prologue')} pages={PROLOGUE} onDone={() => setScreen(CHAPTER1.length ? 'chapter1' : CAFE.length ? 'cafe' : 'x1in')} />;
   // 1章は、やにかわの推理（ページ44〜60）を練習の討論「やにかわの推理」で遊ぶ（12/22 本人「本編に入れて」）。討論の前 → 討論 → 討論のあと（ページ61〜）
-  if (screen === 'chapter1') return <Kamishibai key={`chapter1-${nonce}`} bgm="chapter1" chapter="1章" start={at('chapter1')} pages={CHAPTER1_BEFORE} onDone={() => setScreen('d0')} />;
+  if (screen === 'chapter1') return <Kamishibai key={`chapter1-${nonce}`} bgm="chapter1" chapter="2章" start={at('chapter1')} pages={CHAPTER1_BEFORE} onDone={() => setScreen('d0')} />;
   if (screen === 'd0') return <Debate key={`d0-${nonce}`} debate="d0" onEnd={() => setScreen('chapter1b')} />;
-  if (screen === 'chapter1b') return <Kamishibai key={`chapter1b-${nonce}`} bgm="chapter1b" chapter="1章" start={at('chapter1b')} pages={CHAPTER1_AFTER} onDone={() => setScreen(CAFE.length ? 'cafe' : 'x1in')} />;
+  if (screen === 'chapter1b') return <Kamishibai key={`chapter1b-${nonce}`} bgm="chapter1b" chapter="2章" start={at('chapter1b')} pages={CHAPTER1_AFTER} onDone={() => setScreen(CAFE.length ? 'cafe' : 'x1in')} />;
   // タイトルロゴは、開幕のあと（12/22。前は1章のあと）
   if (screen === 'titledrop') return <TitleDrop onDone={() => setScreen('prologue')} />;
-  if (screen === 'cafe') return <Kamishibai key={`cafe-${nonce}`} bgm="cafe" chapter="2章 カフェ" start={at('cafe')} pages={CAFE} onDone={() => setScreen('x1in')} />;
+  if (screen === 'cafe') return <Kamishibai key={`cafe-${nonce}`} bgm="cafe" chapter="3章 カフェ" start={at('cafe')} pages={CAFE} onDone={() => setScreen('x1in')} />;
   // ---- 法廷パロ: 探索1 → 討論1
   if (screen === 'x1in') return <Kamishibai key={`x1in-${nonce}`} bgm="x1in" chapter="探索1" start={at('x1in')} pages={exploreScene('探索1 入り')} onDone={() => setScreen('x1')} />;
   if (screen === 'x1')
@@ -367,7 +369,7 @@ export function App() {
   if (screen === 'hub') return <Hub log={raise.mid ? [...HUB_LOG, { name: '2章（つづき）', pages: [...MIDPOINT, ...AFTER_MID] }] : HUB_LOG} raise={raise} setRaise={setRaise} onMidpoint={() => setScreen('midpoint')} onEnding={finishRaise} />;
   // ミッドポイントの話。最後に、選択肢「自供する／なにもしない」が、画面のまん中に出る（12/7 本人）
   // 法廷パロ: 討論1のあと。ボタンの頭とページ22は、直す案（story/court-fix.txt）で差しかえてある。前の流れ（リビングの画面から来たとき）は MIDPOINT
-  if (screen === 'midpoint') return <Kamishibai key={`midpoint-${nonce}`} bgm="midpoint" chapter="2章 ボタン" start={at('midpoint')} pages={raise.turn > 0 ? MIDPOINT : COURT_MIDPOINT} onDone={() => setScreen('aftermid')} onChoice={(c) => setScreen(c === '自供する' ? 'madend' : 'aftermid')} />;
+  if (screen === 'midpoint') return <Kamishibai key={`midpoint-${nonce}`} bgm="midpoint" chapter="3章 ボタン" start={at('midpoint')} pages={raise.turn > 0 ? MIDPOINT : COURT_MIDPOINT} onDone={() => setScreen('aftermid')} onChoice={(c) => setScreen(c === '自供する' ? 'madend' : 'aftermid')} />;
   // 自供する → 狂人END → タイトルへ
   if (screen === 'madend')
     return (
@@ -390,7 +392,7 @@ export function App() {
       <Kamishibai
         key={`aftermid-${nonce}`}
         bgm="aftermid"
-        chapter="2章 確定"
+        chapter="3章 確定"
         start={at('aftermid')}
         pages={raise.turn > 0 ? AFTER_MID : COURT_AFTER_MID}
         onDone={() => {
@@ -439,7 +441,7 @@ export function App() {
 
   return (
     <TitleScreen
-      resumeLabel={resume && resume.screen !== 'prologue' ? (CHECKPOINT[resume.screen] ?? null) : null}
+      resumeLabel={resume && resume.screen !== 'opening' ? (CHECKPOINT[resume.screen] ?? null) : null}
       loops={progress.loops}
       endings={(['true', 'kiryu', 'kamishiro', 'tsukishiro', 'bad', 'mad'] as Seen[]).map((e) => ({ key: e, name: ENDING_NAME[e], got: progress.endings.includes(e), text: ENDING_TEXT[e] }))}
       onPlayEnding={(e) => {
