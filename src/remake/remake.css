@@ -1,0 +1,45 @@
+/* 一枚絵の見くらべ（/remake/）。/cg/ の cg.css のあとに、このページのぶんを足す */
+.rm-help { flex-basis: 100%; margin: 0; color: var(--muted); font-size: 12px; }
+.rm-empty { padding: 40px 0; color: var(--muted); text-align: center; }
+.rm-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(560px, 1fr)); gap: 18px; padding-top: 16px; }
+.rm-card { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px 12px; background: rgba(255, 255, 255, 0.02); border: 1px solid var(--line); border-radius: 10px; }
+.rm-card.picked-new { border-color: rgba(111, 174, 124, 0.7); }
+.rm-card.picked-keep { border-color: rgba(160, 160, 180, 0.6); }
+.rm-card.picked-redo { border-color: rgba(214, 96, 96, 0.7); }
+.rm-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
+.rm-head b { font-family: ui-monospace, monospace; font-size: 13px; color: #f3e6c4; }
+.rm-no { min-width: 1.8em; color: var(--gold); font-family: ui-monospace, monospace; font-size: 13px; }
+.rm-where { color: var(--muted); font-size: 12px; }
+.rm-picked { margin-left: auto; padding: 0 8px; border-radius: 4px; font-size: 11.5px; }
+.rm-picked.new { color: #c8f0d0; background: rgba(111, 174, 124, 0.25); }
+.rm-picked.keep { color: #ddd; background: rgba(160, 160, 180, 0.2); }
+.rm-picked.redo { color: #ffd0d0; background: rgba(214, 96, 96, 0.25); }
+.rm-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rm .rm-fig { position: relative; display: block; padding: 0; aspect-ratio: 3 / 2; overflow: hidden; background: #000; border: 1px solid var(--line); border-radius: 6px; cursor: zoom-in; }
+.rm .rm-fig:hover:not(:disabled) { border-color: var(--gold); }
+.rm .rm-fig:disabled { cursor: default; opacity: 1; }
+.rm-fig img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.rm-fig span { position: absolute; left: 6px; top: 6px; padding: 0 7px; border-radius: 4px; font-size: 11px; color: #fff; background: rgba(0, 0, 0, 0.6); }
+.rm-none { display: grid; place-items: center; height: 100%; color: var(--muted); font-size: 12.5px; font-style: normal; background: repeating-linear-gradient(45deg, #15131d 0 10px, #1a1824 10px 20px); }
+.rm-line { margin: 0; color: #cfc8e0; font-size: 12.5px; line-height: 1.6; }
+.rm-picks { display: flex; flex-wrap: wrap; gap: 6px; }
+.rm .rm-pick.on.new { background: rgba(111, 174, 124, 0.55); border-color: #6fae7c; }
+.rm .rm-pick.on.keep { background: rgba(160, 160, 180, 0.4); border-color: #a0a0b4; }
+.rm .rm-pick.on.redo { background: rgba(214, 96, 96, 0.5); border-color: #d66060; }
+.rm-memo { width: 100%; min-height: 44px; padding: 6px 8px; resize: vertical; color: #eee; font: inherit; font-size: 12.5px; background: rgba(0, 0, 0, 0.35); border: 1px solid var(--line); border-radius: 6px; box-sizing: border-box; }
+
+/* ---- 大きく見る */
+.rm-view { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 14px; background: rgba(5, 4, 10, 0.95); cursor: zoom-out; }
+.rm-view-bar, .rm-view-foot { display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: min(1500px, 96vw); cursor: default; }
+.rm-view-bar b { margin: 0 6px; font-family: ui-monospace, monospace; color: #f3e6c4; }
+.rm-sep { width: 14px; }
+.rm-box-toggle { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 12.5px; }
+.rm-stage { display: flex; gap: 10px; justify-content: center; cursor: default; }
+.rm-frame { position: relative; margin: 0; width: min(1360px, 94vw, calc((100vh - 200px) * 1.5)); aspect-ratio: 3 / 2; overflow: hidden; background: #000; border-radius: 8px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6); }
+.rm-stage.side .rm-frame { width: min(47vw, calc((100vh - 200px) * 1.5)); }
+.rm-frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.rm-frame figcaption { position: absolute; left: 8px; top: 8px; padding: 1px 8px; border-radius: 4px; font-size: 12px; color: #fff; background: rgba(0, 0, 0, 0.6); }
+.rm-slider { cursor: ew-resize; }
+.rm-line-v { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #f3e6c4; box-shadow: 0 0 6px rgba(0, 0, 0, 0.8); pointer-events: none; }
+/* ゲームの紙芝居で、文字の箱が重なるところ（1280×800 の画面で、左右 14%・上から 78%〜94%） */
+.rm-textbox { position: absolute; left: 14%; right: 14%; top: 78%; bottom: 6%; border: 1px solid rgba(217, 181, 106, 0.8); background: rgba(10, 8, 18, 0.72); pointer-events: none; }

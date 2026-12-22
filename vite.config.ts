@@ -1,9 +1,54 @@
+import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
+/**
+ * 一枚絵の描きなおしの見くらべ（12/23 本人「今の絵と新しい絵を見比べられるように。新しい絵にするかは、その画面で見て決める」）。
+ * 開発サーバーの /remake/ だけで使う（本番には出ない）。art/remake/ の新しい絵の一覧と、本人が選んだ結果（art/remake/choices.json）を読み書きする
+ */
+function remake(): Plugin {
+  const dir = resolve(import.meta.dirname, 'art/remake');
+  const file = resolve(dir, 'choices.json');
+  const read = (): Record<string, unknown> => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {});
+  const PICKS = ['new', 'keep', 'redo', ''];
+  return {
+    name: 'remake-choices',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use('/__remake', (req, res) => {
+        res.setHeader('content-type', 'application/json');
+        if (req.method === 'POST') {
+          let body = '';
+          req.on('data', (c) => (body += c));
+          req.on('end', () => {
+            const { key, pick, memo } = JSON.parse(body || '{}');
+            if (typeof key !== 'string' || !/^[a-z0-9]+\/cg-[a-z0-9-]+$/.test(key) || !PICKS.includes(pick) || typeof memo !== 'string') {
+              res.statusCode = 400;
+              res.end('{}');
+              return;
+            }
+            const all = read();
+            if (!pick && !memo) delete all[key];
+            else all[key] = { pick, memo, at: new Date().toISOString() };
+            writeFileSync(file, `${JSON.stringify(all, null, 2)}\n`);
+            res.end(JSON.stringify(all));
+          });
+          return;
+        }
+        const files = existsSync(dir)
+          ? readdirSync(dir)
+              .filter((f) => f.endsWith('.png') && !f.startsWith('ref-') && !f.startsWith('old-'))
+              .map((f) => ({ name: f, t: Math.round(statSync(resolve(dir, f)).mtimeMs) }))
+          : [];
+        res.end(JSON.stringify({ files, choices: read() }));
+      });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), remake()],
   // 相対パスで出力して、dist/ をどこに置いても（静的ホスティングでも）動くようにする
   base: './',
   server: { port: 5173 },
