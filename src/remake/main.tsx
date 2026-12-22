@@ -1,10 +1,11 @@
 /**
  * 一枚絵の描きなおしの見くらべ（作る人用）。開発サーバーの /remake/ で開く（本番には出ない。vite.config.ts の入力に入れていない）。
  * 12/23 本人「一枚絵とか CG 系を全部作り直して、ブラッシュアップ。確認できる画面で、今の絵と新しい絵を見比べて、新しい絵にするかどうかは自分で見て決める」
- * - 一枚絵を、ゲームに出てくる順（src/story/gallery.ts の ALL_CG）にならべる。いまの絵は public/story/<key>.jpg、新しい絵は art/remake/<dir>-<name>.png
- * - 押すと大きく出る。スライダー（重ねて、線の左がいま・右が新しい）／左右にならべる／いまだけ／新しいだけ。文字の箱の位置も重ねられる
- * - 「新しい絵にする／今のまま／描き直し」とメモは、art/remake/choices.json に残る（vite.config.ts の remake()）。本人が「新しい」を選んだ絵だけ、あとで public/ に差しかえる
- * 新しい絵の頼み方は art/remake/PROMPT.md、描くのは art/remake/gen.sh
+ * - 一枚絵を、ゲームに出てくる順（src/story/gallery.ts の ALL_CG）にならべる。いまの絵は public/story/<key>.jpg
+ * - 新しい絵は art/remake/<dir>-<name>[.<案>].png（例: op-cg-minato-turn.r3.png ＝3回目、.r3b ＝3回目のB案）。1枚に案がいくつかあれば、全部ならべる
+ * - 押すと大きく出る。スライダー（重ねて、線の左がいま・右が新しい）／左右にならべる／いまだけ／新しいだけ。文字の箱の位置も重ねられる。↑↓ で案を切りかえ
+ * - 「この案にする／今のまま／描き直し」とメモは、art/remake/choices.json に残る（vite.config.ts の remake()。この案＝file）。本人が選んだ案だけ、あとで public/ に差しかえる
+ * 新しい絵の頼み方は art/remake/PROMPT*.md、描くのは art/remake/gen.sh
  */
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -18,25 +19,35 @@ import './remake.css';
 type Pick = 'new' | 'keep' | 'redo' | '';
 interface Choice {
   pick: Pick;
+  /** 「この案にする」で選んだ案のファイル名 */
+  file?: string;
   memo: string;
   at?: string;
 }
 type Mode = 'slider' | 'side' | 'now' | 'new';
 type Filter = 'all' | 'drawn' | 'todo';
+interface Cand {
+  file: string;
+  t: number;
+  label: string;
+}
 
-const fileOf = (key: string) => `${key.replace('/', '-')}.png`;
+const baseOf = (key: string) => key.replace('/', '-');
 const nowSrc = (key: string) => `/story/${key}.jpg`;
-const PICK_NAME: Record<Exclude<Pick, ''>, string> = { new: '新しい絵にする', keep: '今のまま', redo: '描き直し' };
-const PICKS = Object.keys(PICK_NAME) as Exclude<Pick, ''>[];
+const candSrc = (c: Cand) => `/art/remake/${c.file}?t=${c.t}`;
+/** 案の名前（r3 → 3回目、r3b → 3回目B、なし → 案） */
+const labelOf = (v: string) => (v ? v.replace(/^r(\d+)/, '$1回目').replace(/([a-z])$/, (m) => m.toUpperCase()) : '案');
 /** 動かしている絵の印（新しくすると、動かすための部品やレイヤーも作りなおしになる） */
 const moveNote = (k: string): string =>
   cgKind(k) === 'parts' ? '部品ごとに動く（新しくすると部品も作りなおし）' : cgKind(k) === 'layers' ? '奥と手前で動く（新しくすると2枚に分けなおし）' : cgMoves(k) ? '光などを重ねて動く（位置の合わせなおしが要るかも）' : '';
+const line = (l: { who?: string; text: string }) => toKanji(l.who ? `${l.who}「${l.text}」` : l.text);
 
 function App() {
-  const [files, setFiles] = useState<Record<string, number>>({});
+  const [files, setFiles] = useState<{ name: string; t: number }[]>([]);
   const [choices, setChoices] = useState<Record<string, Choice>>({});
   const [filter, setFilter] = useState<Filter>('all');
   const [view, setView] = useState<number | null>(null);
+  const [cand, setCand] = useState(0);
   const [mode, setMode] = useState<Mode>('slider');
   const [box, setBox] = useState(false);
   const [x, setX] = useState(50);
@@ -46,7 +57,7 @@ function App() {
     fetch('/__remake')
       .then((r) => r.json())
       .then((d: { files: { name: string; t: number }[]; choices: Record<string, Choice> }) => {
-        setFiles(Object.fromEntries(d.files.map((f) => [f.name, f.t])));
+        setFiles(d.files);
         setChoices(d.choices);
       })
       .catch(() => {});
@@ -57,52 +68,94 @@ function App() {
     return () => window.clearInterval(t);
   }, [load]);
 
+  /** その絵の案（新しいものから） */
+  const cands = useCallback(
+    (key: string): Cand[] => {
+      const b = baseOf(key);
+      return files
+        .filter((f) => f.name === `${b}.png` || (f.name.startsWith(`${b}.`) && f.name.endsWith('.png')))
+        .map((f) => ({ file: f.name, t: f.t, label: labelOf(f.name.slice(b.length + 1, -4).replace(/^png$/, '')) }))
+        .sort((a, b2) => b2.file.localeCompare(a.file));
+    },
+    [files],
+  );
+
   const save = (key: string, c: Choice) => {
     setChoices((all) => ({ ...all, [key]: c }));
-    fetch('/__remake', { method: 'POST', body: JSON.stringify({ key, pick: c.pick, memo: c.memo }) })
+    fetch('/__remake', { method: 'POST', body: JSON.stringify({ key, pick: c.pick, memo: c.memo, file: c.file ?? '' }) })
       .then((r) => r.json())
       .then(setChoices)
       .catch(() => {});
   };
-  const pick = (key: string, p: Exclude<Pick, ''>) => {
+  const choose = (key: string, pick: Exclude<Pick, ''>, file = '') => {
     const c = choices[key] ?? { pick: '', memo: '' };
-    save(key, { ...c, pick: c.pick === p ? '' : p });
+    const same = c.pick === pick && (pick !== 'new' || c.file === file);
+    save(key, { ...c, pick: same ? '' : pick, file: same ? '' : file });
   };
 
-  const has = (key: string) => files[fileOf(key)] !== undefined;
-  const newSrc = (key: string) => `/art/remake/${fileOf(key)}?t=${files[fileOf(key)]}`;
   const list = useMemo(
     () =>
       ALL_CG.map((c, i) => ({ ...c, no: i + 1 })).filter((c) =>
-        filter === 'drawn' ? files[fileOf(c.key)] !== undefined : filter === 'todo' ? files[fileOf(c.key)] !== undefined && !choices[c.key]?.pick : true,
+        filter === 'drawn' ? cands(c.key).length > 0 : filter === 'todo' ? cands(c.key).length > 0 && !choices[c.key]?.pick : true,
       ),
-    [filter, files, choices],
+    [filter, cands, choices],
   );
-  const drawn = ALL_CG.filter((c) => has(c.key)).length;
+  const drawn = ALL_CG.filter((c) => cands(c.key).length > 0).length;
   const count = (p: Pick) => ALL_CG.filter((c) => choices[c.key]?.pick === p).length;
   const cur = view === null ? null : list[view];
+  const curCands = cur ? cands(cur.key) : [];
+  const curCand = curCands[Math.min(cand, curCands.length - 1)];
+  const open = (i: number, m: Mode, k = 0) => {
+    setMode(m);
+    setCand(k);
+    setView(i);
+  };
 
-  // 大きく見ているとき: ← → で前後、1 2 3 で選ぶ、Esc で閉じる
+  // 大きく見ているとき: ← → で前後、↑↓ で案、1 この案にする・2 今のまま・3 描き直し、Esc で閉じる
   useEffect(() => {
     if (view === null) return;
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).tagName === 'TEXTAREA') return;
       if (e.key === 'Escape') setView(null);
-      if (e.key === 'ArrowRight') setView((v) => (v === null ? v : Math.min(list.length - 1, v + 1)));
-      if (e.key === 'ArrowLeft') setView((v) => (v === null ? v : Math.max(0, v - 1)));
-      const n = Number(e.key);
-      if (cur && has(cur.key) && n >= 1 && n <= 3) pick(cur.key, PICKS[n - 1]);
+      if (e.key === 'ArrowRight') open(Math.min(list.length - 1, view + 1), mode);
+      if (e.key === 'ArrowLeft') open(Math.max(0, view - 1), mode);
+      if (e.key === 'ArrowDown') setCand((k) => Math.min(curCands.length - 1, k + 1));
+      if (e.key === 'ArrowUp') setCand((k) => Math.max(0, k - 1));
+      if (!cur || !curCand) return;
+      if (e.key === '1') choose(cur.key, 'new', curCand.file);
+      if (e.key === '2') choose(cur.key, 'keep');
+      if (e.key === '3') choose(cur.key, 'redo');
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
+
+  const picks = (key: string, cs: Cand[], only?: Cand) => {
+    const ch = choices[key];
+    return (
+      <div className="rm-picks">
+        {(only ? [only] : cs).map((c) => (
+          <button key={c.file} className={`rm-pick new${ch?.pick === 'new' && ch.file === c.file ? ' on' : ''}`} onClick={() => choose(key, 'new', c.file)}>
+            {only ? '1. ' : ''}
+            {cs.length > 1 || only ? `${c.label}にする` : '新しい絵にする'}
+          </button>
+        ))}
+        <button className={`rm-pick keep${ch?.pick === 'keep' ? ' on' : ''}`} disabled={cs.length === 0} onClick={() => choose(key, 'keep')}>
+          {only ? '2. ' : ''}今のまま
+        </button>
+        <button className={`rm-pick redo${ch?.pick === 'redo' ? ' on' : ''}`} disabled={cs.length === 0} onClick={() => choose(key, 'redo')}>
+          {only ? '3. ' : ''}描き直し
+        </button>
+      </div>
+    );
+  };
 
   return (
     <div className="cg rm">
       <header className="cg-top">
         <h1>一枚絵の見くらべ</h1>
         <span className="cg-count">
-          全部で {ALL_CG.length} 枚・新しい絵 {drawn} 枚 ／ 新しい絵にする {count('new')}・今のまま {count('keep')}・描き直し {count('redo')}
+          全部で {ALL_CG.length} 枚・新しい絵がある {drawn} 枚 ／ 新しい絵にする {count('new')}・今のまま {count('keep')}・描き直し {count('redo')}
         </span>
         <nav>
           {(
@@ -117,41 +170,46 @@ function App() {
             </button>
           ))}
         </nav>
-        <p className="rm-help">選んだ結果とメモは art/remake/choices.json に残ります。「新しい絵にする」を選んだ絵だけ、あとでゲームの絵に差しかえます。</p>
+        <p className="rm-help">選んだ結果とメモは art/remake/choices.json に残ります。選んだ案だけ、あとでゲームの絵に差しかえます。案が2つ以上あるときは、どれにするかを選べます。</p>
       </header>
 
       {list.length === 0 && <p className="rm-empty">ここに出す絵は、まだありません。</p>}
       <div className="rm-list">
         {list.map((c, i) => {
           const ch = choices[c.key];
+          const cs = cands(c.key);
           const mv = moveNote(c.key);
+          const picked = ch?.pick === 'new' ? `${cs.find((k) => k.file === ch.file)?.label ?? '新しい絵'}にする` : ch?.pick === 'keep' ? '今のまま' : ch?.pick === 'redo' ? '描き直し' : '';
           return (
-            <article key={c.key} className={`rm-card${ch?.pick ? ` picked-${ch.pick}` : ''}`}>
+            <article key={c.key} className={`rm-card${ch?.pick ? ` picked-${ch.pick}` : ''}${cs.length > 1 ? ' wide' : ''}`}>
               <header className="rm-head">
                 <span className="rm-no">{c.no}</span>
                 <b>{c.key}</b>
                 <span className="rm-where">{c.where}</span>
                 {mv && <span className="cg-badge parts">{mv}</span>}
-                {ch?.pick && <span className={`rm-picked ${ch.pick}`}>{PICK_NAME[ch.pick as Exclude<Pick, ''>]}</span>}
+                {picked && <span className={`rm-picked ${ch!.pick}`}>{picked}</span>}
               </header>
-              <div className="rm-pair">
-                <button className="rm-fig" onClick={() => { setMode('side'); setView(i); }}>
+              <div className="rm-pair" style={{ gridTemplateColumns: `repeat(${Math.max(2, cs.length + 1)}, 1fr)` } as CSSProperties}>
+                <button className="rm-fig" onClick={() => open(i, 'now')}>
                   <img src={nowSrc(c.key)} alt="" loading="lazy" />
                   <span>いま</span>
                 </button>
-                <button className="rm-fig" disabled={!has(c.key)} onClick={() => { setMode('slider'); setView(i); }}>
-                  {has(c.key) ? <img src={newSrc(c.key)} alt="" loading="lazy" /> : <i className="rm-none">まだ描いていない</i>}
-                  <span>新しい</span>
-                </button>
-              </div>
-              {c.lines[0] && <p className="rm-line">{toKanji(c.lines[0].who ? `${c.lines[0].who}「${c.lines[0].text}」` : c.lines[0].text)}</p>}
-              <div className="rm-picks">
-                {PICKS.map((p) => (
-                  <button key={p} className={`rm-pick ${p}${ch?.pick === p ? ' on' : ''}`} disabled={!has(c.key)} onClick={() => pick(c.key, p)}>
-                    {PICK_NAME[p]}
+                {cs.length === 0 ? (
+                  <button className="rm-fig" disabled>
+                    <i className="rm-none">まだ描いていない</i>
+                    <span>新しい</span>
                   </button>
-                ))}
+                ) : (
+                  cs.map((k, n) => (
+                    <button key={k.file} className={`rm-fig${ch?.pick === 'new' && ch.file === k.file ? ' chosen' : ''}`} onClick={() => open(i, 'slider', n)}>
+                      <img src={candSrc(k)} alt="" loading="lazy" />
+                      <span>{k.label}</span>
+                    </button>
+                  ))
+                )}
               </div>
+              {c.lines[0] && <p className="rm-line">{line(c.lines[0])}</p>}
+              {picks(c.key, cs)}
               <textarea
                 className="rm-memo"
                 placeholder="メモ（描き直すところ・気になるところ）"
@@ -159,7 +217,7 @@ function App() {
                 key={`${c.key}-${ch?.at ?? ''}`}
                 onBlur={(e) => {
                   const memo = e.target.value;
-                  if (memo !== (ch?.memo ?? '')) save(c.key, { pick: ch?.pick ?? '', memo });
+                  if (memo !== (ch?.memo ?? '')) save(c.key, { pick: ch?.pick ?? '', file: ch?.file, memo });
                 }}
               />
             </article>
@@ -170,13 +228,20 @@ function App() {
       {cur && (
         <div className="rm-view" onClick={() => setView(null)}>
           <div className="rm-view-bar" onClick={(e) => e.stopPropagation()}>
-            <button onClick={() => setView(Math.max(0, view! - 1))}>← 前</button>
+            <button onClick={() => open(Math.max(0, view! - 1), mode)}>← 前</button>
             <b>
               {cur.no}. {cur.key}
             </b>
             <span className="rm-where">{cur.where}</span>
-            <button onClick={() => setView(Math.min(list.length - 1, view! + 1))}>次 →</button>
+            <button onClick={() => open(Math.min(list.length - 1, view! + 1), mode)}>次 →</button>
             <span className="rm-sep" />
+            {curCands.length > 1 &&
+              curCands.map((k, n) => (
+                <button key={k.file} className={curCand === k ? 'on' : ''} onClick={() => setCand(n)}>
+                  {k.label}
+                </button>
+              ))}
+            {curCands.length > 1 && <span className="rm-sep" />}
             {(
               [
                 ['slider', 'スライダー'],
@@ -185,7 +250,7 @@ function App() {
                 ['new', '新しいだけ'],
               ] as [Mode, string][]
             ).map(([m, name]) => (
-              <button key={m} className={mode === m ? 'on' : ''} disabled={m !== 'now' && !has(cur.key)} onClick={() => setMode(m)}>
+              <button key={m} className={mode === m ? 'on' : ''} disabled={m !== 'now' && !curCand} onClick={() => setMode(m)}>
                 {name}
               </button>
             ))}
@@ -194,22 +259,22 @@ function App() {
               文字の箱を重ねる
             </label>
           </div>
-          <div className={`rm-stage ${has(cur.key) ? mode : 'now'}`} onClick={(e) => e.stopPropagation()}>
-            {(!has(cur.key) || mode === 'now' || mode === 'side') && (
+          <div className={`rm-stage ${curCand ? mode : 'now'}`} onClick={(e) => e.stopPropagation()}>
+            {(!curCand || mode === 'now' || mode === 'side') && (
               <figure className="rm-frame">
                 <img src={nowSrc(cur.key)} alt="" />
                 {box && <i className="rm-textbox" />}
                 <figcaption>いま</figcaption>
               </figure>
             )}
-            {has(cur.key) && (mode === 'new' || mode === 'side') && (
+            {curCand && (mode === 'new' || mode === 'side') && (
               <figure className="rm-frame">
-                <img src={newSrc(cur.key)} alt="" />
+                <img src={candSrc(curCand)} alt="" />
                 {box && <i className="rm-textbox" />}
-                <figcaption>新しい</figcaption>
+                <figcaption>{curCand.label}</figcaption>
               </figure>
             )}
-            {has(cur.key) && mode === 'slider' && (
+            {curCand && mode === 'slider' && (
               <figure
                 className="rm-frame rm-slider"
                 onPointerMove={(e) => {
@@ -218,23 +283,17 @@ function App() {
                 }}
               >
                 <img src={nowSrc(cur.key)} alt="" />
-                <img src={newSrc(cur.key)} alt="" style={{ clipPath: `inset(0 0 0 ${x}%)` } as CSSProperties} />
+                <img src={candSrc(curCand)} alt="" style={{ clipPath: `inset(0 0 0 ${x}%)` } as CSSProperties} />
                 <i className="rm-line-v" style={{ left: `${x}%` }} />
                 {box && <i className="rm-textbox" />}
-                <figcaption>左＝いま ／ 右＝新しい（マウスを横に動かす）</figcaption>
+                <figcaption>左＝いま ／ 右＝{curCand.label}（マウスを横に動かす）</figcaption>
               </figure>
             )}
           </div>
           <div className="rm-view-foot" onClick={(e) => e.stopPropagation()}>
-            {cur.lines.length > 0 && <p className="rm-line">{cur.lines.map((l) => toKanji(l.who ? `${l.who}「${l.text}」` : l.text)).join('　')}</p>}
+            {cur.lines.length > 0 && <p className="rm-line">{cur.lines.map(line).join('　')}</p>}
             {moveNote(cur.key) && <span className="cg-badge parts">{moveNote(cur.key)}</span>}
-            <div className="rm-picks">
-              {PICKS.map((p, n) => (
-                <button key={p} className={`rm-pick ${p}${choices[cur.key]?.pick === p ? ' on' : ''}`} disabled={!has(cur.key)} onClick={() => pick(cur.key, p)}>
-                  {n + 1}. {PICK_NAME[p]}
-                </button>
-              ))}
-            </div>
+            {curCand && picks(cur.key, curCands, curCand)}
           </div>
         </div>
       )}

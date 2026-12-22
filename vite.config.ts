@@ -22,17 +22,25 @@ function remake(): Plugin {
           let body = '';
           req.on('data', (c) => (body += c));
           req.on('end', () => {
-            const { key, pick, memo } = JSON.parse(body || '{}');
-            if (typeof key !== 'string' || !/^[a-z0-9]+\/cg-[a-z0-9-]+$/.test(key) || !PICKS.includes(pick) || typeof memo !== 'string') {
-              res.statusCode = 400;
-              res.end('{}');
-              return;
+            try {
+              // cand = 「新しい絵にする」で選んだ案（art/remake のファイル名。2回目・3回目など、案がいくつかあるので）
+              const { key, pick, memo, file: cand = '' } = JSON.parse(body || '{}');
+              const okCand = typeof cand === 'string' && (cand === '' || /^[a-z0-9]+-cg-[a-z0-9-]+(\.[a-z0-9]+)?\.png$/.test(cand));
+              if (typeof key !== 'string' || !/^[a-z0-9]+\/cg-[a-z0-9-]+$/.test(key) || !PICKS.includes(pick) || typeof memo !== 'string' || !okCand) {
+                res.statusCode = 400;
+                res.end('{}');
+                return;
+              }
+              const all = read();
+              if (!pick && !memo) delete all[key];
+              else all[key] = { pick, file: pick === 'new' ? cand : '', memo, at: new Date().toISOString() };
+              writeFileSync(file, `${JSON.stringify(all, null, 2)}\n`);
+              res.end(JSON.stringify(all));
+            } catch (e) {
+              // 書けなくても、開発サーバーは落とさない
+              res.statusCode = 500;
+              res.end(JSON.stringify({ error: String(e) }));
             }
-            const all = read();
-            if (!pick && !memo) delete all[key];
-            else all[key] = { pick, memo, at: new Date().toISOString() };
-            writeFileSync(file, `${JSON.stringify(all, null, 2)}\n`);
-            res.end(JSON.stringify(all));
           });
           return;
         }
