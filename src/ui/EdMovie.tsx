@@ -8,6 +8,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { stopBgm } from '../story/bgm';
+import { stopAllSfx } from '../story/script';
 import { useSettings, volOf } from '../ui/settings';
 
 const SRC = '../ed/meitantei-ed.mp4';
@@ -33,6 +34,7 @@ export function EdMovie({ onDone }: { onDone: () => void }) {
 
   useEffect(() => {
     stopBgm(); // ED の動画には歌が入っているので、紙芝居の曲は止める
+    stopAllSfx(); // 直前のページの効果音（船のエンジン）も止める
     ref.current?.play().catch(() => setBlocked(true));
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && finish();
     window.addEventListener('keydown', onKey);

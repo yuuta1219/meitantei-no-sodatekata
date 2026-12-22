@@ -72,7 +72,8 @@ export function openPanel(p: PanelName | null): void {
   panel = p;
   panelListeners.forEach((f) => f());
 }
-const subscribePanel = (f: () => void) => {
+/** パネルが開いた・閉じたら呼ぶ（画面の操作の音。src/ui/uiSound.ts） */
+export const subscribePanel = (f: () => void) => {
   panelListeners.add(f);
   return () => panelListeners.delete(f);
 };
