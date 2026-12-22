@@ -34,6 +34,10 @@ for (const d of Object.values(DEBATES)) {
   }
   Object.values(d.wrong).forEach(add);
   add(d.lose);
+  // 練習の討論（d0）: まちがえたときの返事・全部くずしたあと・1周したときのやにかわの窓
+  (d.decoy ?? []).forEach(add);
+  add(d.end ?? []);
+  if (d.retry) add(d.retry.text.map((text) => ({ who: d.retry!.who, text })));
 }
 DECOY.forEach(add);
 add(YANI_WIN);
@@ -90,6 +94,8 @@ run(['wrongs', 'force', 'force', 'solve', 'solve']);
 run(['solve', 'force', 'force', 'force', 'solve']);
 run(['solve', 'solve', 'solve', 'solve', 'solve'], 'd2', ['kiryu']);
 run(['solve', 'solve'], 'd1');
+// 練習の討論（やにかわの推理）: カットインのひとこと
+run(['solve', 'solve', 'solve'], 'd0');
 run(['force', 'force'], 'd1');
 run(['wrongs', 'solve'], 'd1');
 

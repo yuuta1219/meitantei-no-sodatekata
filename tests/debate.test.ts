@@ -1,7 +1,7 @@
 /** 討論パートの試作（src/debate/rounds.ts）の決まりを確かめる */
 import { FACES, FACE_TABLE, KIME, faceOf } from '../src/debate/faces';
 import { describe, expect, it } from 'vitest';
-import { CARDS, INSIGHTS } from '../src/debate/data';
+import { CARDS, INSIGHTS, type Det } from '../src/debate/data';
 import { D1_END } from '../src/debate/debate1';
 import { DEADLINE, DEBATES, HAND, HELD, LOST_OPEN, MAX_MISS, ROUNDS, clickRed, current, give, isLost, lapEnd, newGame, solvedBy, toldDets, type GState } from '../src/debate/rounds';
 
@@ -30,7 +30,7 @@ describe('会話', () => {
     for (const r of ROUNDS) {
       expect(ids.has(r.insight)).toBe(true);
       for (const a of r.answers) expect(CARDS[a]).toBeTruthy();
-      if (r.mode === 'held') expect(r.answers.some((a) => HELD[r.by].includes(a))).toBe(true);
+      if (r.mode === 'held' && r.by !== 'yanikawa') expect(r.answers.some((a) => HELD[r.by as Det].includes(a))).toBe(true);
       else expect(r.answers.every((a) => HAND.includes(a))).toBe(true);
     }
   });

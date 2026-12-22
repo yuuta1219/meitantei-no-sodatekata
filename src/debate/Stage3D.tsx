@@ -10,7 +10,7 @@ import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { FACES, spriteName } from './faces';
 
-export type StageWho = 'himuro' | 'kiryu' | 'kamishiro' | 'tsukishiro' | 'yanikawa';
+export type StageWho = 'himuro' | 'kiryu' | 'kamishiro' | 'tsukishiro' | 'yanikawa' | 'kuroda';
 export type Tone = 'say' | 'good' | 'claim' | 'crack' | 'inner' | 'sys' | 'record' | 'idle' | 'cutin';
 interface Props {
   speaker: StageWho | null;
@@ -19,6 +19,8 @@ interface Props {
   tone: Tone;
   /** 人ごとの、いまの立ち絵の差分（faces.ts。'' か、ないときは、ふだんの立ち絵） */
   faces?: Partial<Record<StageWho, string>>;
+  /** 円卓に立つ人（氷室は、いつも手前）。ないときは DEFAULT_CAST */
+  cast?: string[];
 }
 
 interface Seat {
@@ -40,7 +42,11 @@ const SEATS: Seat[] = [
   { who: 'kamishiro', name: '雨宮', deg: 198, h: 3.4, face: 0.86, sink: 0, r: 5.4 },
   { who: 'tsukishiro', name: '月城', deg: 234, h: 3.05, face: 0.85, sink: 0, r: 5.4 },
   { who: 'himuro', name: '氷室', deg: 0, h: 3.3, face: 0.86, sink: 0, r: 8.0 },
+  // 練習の討論（やにかわの推理）だけ、黒田も円卓に立つ（cast に kuroda があるとき）
+  { who: 'kuroda', name: '黒田', deg: 270, h: 3.5, face: 0.86, sink: 0, r: 5.6 },
 ];
+/** ふだん円卓に立つ人（討論1・2。黒田は物置にいる） */
+const DEFAULT_CAST = ['kiryu', 'yanikawa', 'kamishiro', 'tsukishiro'];
 const TABLE_R = 4.4;
 const TABLE_Y = 1.45;
 const A = (p: string) => `../${p}`;
@@ -225,7 +231,9 @@ export default function Stage3D(props: Props) {
     const cupGeo = keep(new THREE.CylinderGeometry(0.085, 0.065, 0.1, 20));
     const saucerGeo = keep(new THREE.CylinderGeometry(0.16, 0.16, 0.02, 24));
     const teaGeo = keep(new THREE.CircleGeometry(0.078, 20));
-    for (const c of SEATS.filter((x) => x.who !== 'himuro')) {
+    const cast = new Set(props.cast ?? DEFAULT_CAST);
+    const seats = SEATS.filter((x) => x.who === 'himuro' || cast.has(x.who));
+    for (const c of seats.filter((x) => x.who !== 'himuro')) {
       const p = seatPos(c, TABLE_R - 0.5);
       const saucer = new THREE.Mesh(saucerGeo, cupMat);
       saucer.position.set(p.x, TABLE_Y + 0.01, p.z);
@@ -246,7 +254,7 @@ export default function Stage3D(props: Props) {
       tex?: Record<string, THREE.Texture>;
     }
     const actors: Actor[] = [];
-    for (const c of SEATS) {
+    for (const c of seats) {
       const base = seatPos(c);
       const a: Actor = { c, base, bob: Math.random() * 10 };
       if (c.h > 0) {

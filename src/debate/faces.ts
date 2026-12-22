@@ -12,6 +12,7 @@ export const FACES: Record<StageWho, string[]> = {
   kamishiro: ['nervous', 'explain', 'surprise', 'cutin'],
   tsukishiro: ['sharp', 'ask', 'cutin'],
   himuro: ['think', 'offer', 'tense'],
+  kuroda: ['angry', 'panic', 'down'],
 };
 
 /**

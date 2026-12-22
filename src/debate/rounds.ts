@@ -35,6 +35,7 @@
 import { KIME } from './faces';
 import { CARDS, DETS, INSIGHTS, LOSE_TIME, NAME, WIN_BASE, WIN_LED, WIN_OWN, type Ctx, type Det, type Insight, type Line, type Op, type Phase } from './data';
 import { D1_END, D1_LOSE, D1_ROUNDS, D1_WRONG } from './debate1';
+import { D0_DECOY, D0_END, D0_RETRY, D0_ROUNDS } from './debate0';
 
 export const DEADLINE = 120;
 export const MAX_MISS = 3;
@@ -45,7 +46,9 @@ export const HAND = ['E1', 'E6', 'E7', 'E8'];
 export const HELD: Record<Det, string[]> = { kiryu: ['E3'], kamishiro: ['E2', 'E4'], tsukishiro: ['E5'] };
 
 export type Via = 'hand' | 'relay' | 'told';
-export type DebateId = 'd1' | 'd2';
+export type DebateId = 'd0' | 'd1' | 'd2';
+/** 論点で気づく人。やにかわは、練習の討論（d0）だけ（プレイヤーがやにかわになる） */
+export type Noticer = Det | 'yanikawa';
 export type Result = 'win' | 'time' | 'weak';
 
 export interface Red {
@@ -63,14 +66,14 @@ export interface Round {
   id: string;
   phase: Phase;
   title: string;
-  /** himuro = 氷室がヒントを出して、手持ちを渡す／held = 探偵が、持っているアイテムで自分で気づく */
-  mode: 'himuro' | 'held';
+  /** himuro = 氷室がヒントを出して、手持ちを渡す／held = 探偵が、持っているアイテムで自分で気づく／self = 練習の討論で、やにかわ（プレイヤー）が自分の手がかりで気づく */
+  mode: 'himuro' | 'held' | 'self';
   intro: Line[];
   loop: Stmt[];
   /** 正しいアイテム（どれか1つ）。himuro なら氷室の手持ちから、held なら探偵が持っているもの */
   answers: string[];
-  /** 気づく探偵 */
-  by: Det;
+  /** 気づく探偵（練習の討論だけ、やにかわ） */
+  by: Noticer;
   insight: string;
   /** 結果の画面に出す、気づいたこと（無ければ INSIGHTS の label） */
   label?: string;
@@ -109,7 +112,7 @@ export interface GState {
   /** 氷室の論点で、渡すものを選んでいるところ */
   awaiting: boolean;
   table: string[];
-  got: Record<string, { by: Det; via: Via }>;
+  got: Record<string, { by: Noticer; via: Via }>;
   op: Op;
   logs: RoundLog[];
 }
@@ -331,8 +334,41 @@ export interface Debate {
   wrong: Record<string, Line[]>;
   /** 時間切れ */
   lose: Line[];
+  /**
+   * 練習の討論（d0。12/22 本人「ゲームオーバーなし」）: まちがいの上限も時間切れもない。
+   * retry = 1周したときの窓（だれが・立ち絵・ことば）、decoy = まちがえたときの返事、opStart / opOnClear = アンケートのはじめと、くずすたびの動き、end = 全部くずしたあと
+   */
+  practice?: boolean;
+  retry?: { who: string; sprite: string; text: string[] };
+  decoy?: Line[][];
+  opStart?: Op;
+  opOnClear?: Partial<Op>;
+  end?: Line[];
+  /** 円卓に立つ人（ないときは、霧生・やにかわ・雨宮・月城） */
+  cast?: string[];
 }
 export const DEBATES: Record<DebateId, Debate> = {
+  d0: {
+    id: 'd0',
+    start: 22 * 60 + 10,
+    deadline: 9999,
+    until: '',
+    kicker: '練習の討論',
+    heading: 'やにかわの推理',
+    goal: 'これは練習。まちがえても、時間がすぎても、終わらない。本番の討論では、氷室として、この推理をくずしていく。',
+    hand: [],
+    held: { kiryu: [], kamishiro: [], tsukishiro: [] },
+    rounds: D0_ROUNDS,
+    wrong: {},
+    lose: [],
+    practice: true,
+    retry: D0_RETRY,
+    decoy: D0_DECOY,
+    opStart: { kuroda: 5, fan: 5, unsure: 72, evidence: 14, himuro: 4 },
+    opOnClear: { kuroda: 18, fan: 6, unsure: -14, evidence: -4 },
+    end: D0_END,
+    cast: ['kiryu', 'yanikawa', 'kamishiro', 'tsukishiro', 'kuroda'],
+  },
   d1: {
     id: 'd1',
     start: 22 * 60 + 45,
@@ -406,7 +442,7 @@ export function newGame(lack: string[] = [], debate: DebateId = 'd2', out: Det[]
     awaiting: false,
     table: [],
     got: {},
-    op: { kuroda: 56, fan: 16, unsure: 16, evidence: 8, himuro: 4 },
+    op: d.opStart ?? { kuroda: 56, fan: 16, unsure: 16, evidence: 8, himuro: 4 },
     logs: d.rounds.map(() => ({ misses: 0, hints: 0 })),
   };
   return { s, lines: introOf(s) };
@@ -421,7 +457,7 @@ export const current = (s: GState): Round => roundsOf(s)[Math.min(s.round, round
 export const isLost = (s: GState): boolean => {
   if (s.result) return false;
   const r = current(s);
-  return r.mode === 'held' && !r.answers.some((c) => s.held[r.by]?.includes(c));
+  return r.mode === 'held' && r.by !== 'yanikawa' && !r.answers.some((c) => s.held[r.by as Det]?.includes(c));
 };
 /** 渡せていない論点の始まりの特別な演出（12/21 本人「……誰も気づいていない話だ。私が言うしかない」） */
 export const LOST_OPEN: Line[] = [{ who: '氷室', kind: 'lost', text: '……だれも、気づいていない話だ。わたしが、言うしかない' }];
@@ -436,7 +472,7 @@ export const clockText = (t: number, start = DEBATES.d2.start): string => {
 };
 export const solvedBy = (s: GState): number => s.logs.filter((l) => l.via && l.via !== 'told').length;
 /** この討論で、氷室が言ってしまった論点の探偵 */
-export const toldDets = (s: GState): Det[] => [...new Set(roundsOf(s).filter((_, i) => s.logs[i]?.via === 'told').map((r) => r.by))];
+export const toldDets = (s: GState): Det[] => [...new Set(roundsOf(s).filter((_, i) => s.logs[i]?.via === 'told').map((r) => r.by))].filter((b): b is Det => b !== 'yanikawa');
 
 /** 論点をこえる。気づいた人のカットインと推理（または、氷室が言ってしまう）。使ったアイテムは消える */
 function clear(s: GState, lines: Line[], via: Via, used?: string) {
@@ -445,14 +481,14 @@ function clear(s: GState, lines: Line[], via: Via, used?: string) {
   const rounds = roundsOf(s);
   if (via !== 'told') {
     // 赤い糸: 探偵の論点では、ここで巻きついてほどける。氷室の論点では、正しい言葉を押したときに巻きついているので、ほどけるだけ
-    if (r.mode === 'held') lines.push({ who: NAME[r.by], kind: 'bind', text: '' });
+    if (r.mode === 'held' || r.mode === 'self') lines.push({ who: NAME[r.by], kind: 'bind', text: '' });
     lines.push({ who: NAME[r.by], kind: 'unbind', text: '' });
     lines.push({ who: NAME[r.by], kind: 'cutin', text: r.cutin || KIME[NAME[r.by] as keyof typeof KIME], sfx: 'cutin' });
     if (r.mode === 'himuro') lines.push(...(r.thanks ?? []));
     else if (used) lines.push({ who: '', kind: 'sys', text: `（${NAME[r.by]}が持っていた「${CARDS[used].title}」）` });
     const ctx: Ctx = { table: new Set(s.table), offered: used ? [used] : [], via: 'hand', phase: r.phase };
     lines.push(...(r.insightLines ?? x?.lines(ctx) ?? []));
-    s.op = shiftOp(s.op, { kuroda: -6, evidence: 4, unsure: 3 });
+    s.op = shiftOp(s.op, debateOf(s).opOnClear ?? { kuroda: -6, evidence: 4, unsure: 3 });
   } else {
     s.op = shiftOp(s.op, { himuro: 8, kuroda: -2, unsure: -2 });
     // 氷室の論点で巻きついていた糸は、氷室が言ってしまったところで、ほどける
@@ -460,7 +496,7 @@ function clear(s: GState, lines: Line[], via: Via, used?: string) {
   }
   if (used) {
     s.hand = s.hand.filter((c) => c !== used);
-    s.held = { ...s.held, [r.by]: s.held[r.by].filter((c) => c !== used) };
+    if (r.by !== 'yanikawa') s.held = { ...s.held, [r.by]: s.held[r.by].filter((c) => c !== used) };
     if (!s.table.includes(used)) s.table.push(used);
   }
   s.got[r.insight] = { by: r.by, via };
@@ -468,12 +504,18 @@ function clear(s: GState, lines: Line[], via: Via, used?: string) {
   for (const c of x?.reveal ?? []) if (!s.table.includes(c)) s.table.push(c);
   s.logs[s.round] = { ...s.logs[s.round], via };
   lines.push(...r.after);
-  if (r.after.some((l) => l.kind === 'crack')) s.op = shiftOp(s.op, { kuroda: -8, unsure: 5, evidence: 4 });
+  if (r.after.some((l) => l.kind === 'crack') && !debateOf(s).practice) s.op = shiftOp(s.op, { kuroda: -8, unsure: 5, evidence: 4 });
   s.round++;
   s.misses = 0;
   s.awaiting = false;
   if (s.round < rounds.length) {
     lines.push(...introOf(s));
+    return;
+  }
+  // 練習の討論: 全部くずしたら、おわり
+  if (debateOf(s).practice) {
+    s.result = 'win';
+    lines.push(...(debateOf(s).end ?? []));
     return;
   }
   // 討論1: 2つともくずれたら、2章 ボタンへ（だれが育ったかは、討論2の終わりで決める）
@@ -500,6 +542,7 @@ function clear(s: GState, lines: Line[], via: Via, used?: string) {
 }
 
 function endCheck(s: GState, lines: Line[]) {
+  if (debateOf(s).practice) return; // 練習の討論は、時間切れなし
   if (!s.result && s.t >= s.deadline) {
     s.result = 'time';
     lines.push({ who: '', kind: 'sys', text: clockText(s.deadline, debateOf(s).start) }, ...debateOf(s).lose);
@@ -511,7 +554,7 @@ function miss(s: GState, lines: Line[]) {
   s.logs[s.round] = { ...s.logs[s.round], misses: s.logs[s.round].misses + 1 };
   s.t += COST.miss;
   s.op = shiftOp(s.op, { kuroda: 4, fan: 1, unsure: -3, evidence: -2 });
-  if (s.misses >= MAX_MISS) {
+  if (s.misses >= MAX_MISS && !debateOf(s).practice) {
     lines.push({ who: '', kind: 'sys', text: 'もう、やりなおせない。' }, ...current(s).forced);
     clear(s, lines, 'told');
   }
@@ -527,15 +570,19 @@ export function clickRed(s0: GState, redId: string): Step {
   if (isLost(s)) return { s: s0, lines: [] };
   const r = current(s);
   if (!rd.weak) {
-    lines.push(...DECOY[s.logs[s.round].misses % DECOY.length]);
+    const decoy = debateOf(s).decoy ?? DECOY;
+    lines.push(...decoy[s.logs[s.round].misses % decoy.length]);
     miss(s, lines);
+  } else if (r.mode === 'self') {
+    // 練習の討論: やにかわ（プレイヤー）が、自分の手がかりで気づく
+    clear(s, lines, 'hand');
   } else if (r.mode === 'himuro') {
     // 赤い糸が飛んできて、セリフに巻きつく（ほどけるのは、氷室が正しいものを渡したとき）。
     // このあとすぐ氷室が話すので、巻きつくあいだから、カメラは氷室に向けておく（12/21 本人: 「すぐに氷室にカメラが飛ばないの違和感」）
     lines.push({ who: '氷室', kind: 'bind', text: '' }, ...(r.lead ?? []));
     s.awaiting = true;
   } else {
-    const used = r.answers.find((c) => s.held[r.by].includes(c))!;
+    const used = r.answers.find((c) => r.by !== 'yanikawa' && s.held[r.by].includes(c))!;
     clear(s, lines, 'hand', used);
   }
   endCheck(s, lines);

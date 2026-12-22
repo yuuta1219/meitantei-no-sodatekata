@@ -33,7 +33,7 @@ import voiceList from '../story/voices.json';
 import './debate.css';
 
 const A = (p: string) => `../${p}`;
-const WHO_ID: Record<string, StageWho> = { 氷室: 'himuro', 霧生: 'kiryu', 雨宮: 'kamishiro', 月城: 'tsukishiro', やにかわ: 'yanikawa' };
+const WHO_ID: Record<string, StageWho> = { 氷室: 'himuro', 霧生: 'kiryu', 雨宮: 'kamishiro', 月城: 'tsukishiro', やにかわ: 'yanikawa', 黒田: 'kuroda' };
 
 // ---------------------------------------------------------------- コメント（討論のセリフが流れているあいだは出さない）
 interface Chat {
@@ -47,6 +47,8 @@ interface Chat {
 let chatId = 0;
 /** コメントを作るもの（src/debate/chat.ts。同じ文は2回出さない。討論を始めるたびに作りなおす） */
 let maker = chatMaker();
+/** 1周したときの窓（練習の討論は、やにかわ。12/22 本人「やにかわがわからないな……もう一度話させよう」） */
+const retryOf = (s: GState) => debateOf(s).retry ?? { who: '氷室', sprite: 'himuro-tense', text: RETRY_TEXT };
 const OP_KEYS: (keyof Op)[] = ['kuroda', 'fan', 'unsure', 'evidence', 'himuro'];
 function weighted(op: Op): keyof Op {
   let r = Math.random() * 100;
@@ -353,7 +355,10 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
       setFaces((f) => {
         const n: Partial<Record<StageWho, string>> = { ...f, yanikawa: 'shaken' };
         for (const d of ['kiryu', 'kamishiro'] as const) if (d !== WHO_ID[cur.who]) n[d] = 'surprise';
-        n[WHO_ID[cur.who]] = FACES[WHO_ID[cur.who]].includes('explain') ? 'explain' : 'sharp';
+        // 練習の討論では、やにかわが気づく（得意げに指さす）。黒田はあせる
+        if (WHO_ID[cur.who] === 'yanikawa') n.kuroda = 'panic';
+        const fs = FACES[WHO_ID[cur.who]] ?? [];
+        n[WHO_ID[cur.who]] = fs.includes('explain') ? 'explain' : fs.includes('point') ? 'point' : 'sharp';
         return n;
       });
     } else if (cur.who && cur.kind !== 'sys' && cur.kind !== 'bind' && cur.kind !== 'unbind' && cur.kind !== 'record' && cur.kind !== 'crack') {
@@ -454,7 +459,7 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
     setRetry(false);
     setFlies([]);
     setChat([]);
-    maker = chatMaker();
+    maker = chatMaker(debate === 'd0' ? 'practice' : 'main');
     setThreads({ mode: 'off', cue: 0, target: null });
     setPinned(null);
     setFaces({});
@@ -503,8 +508,9 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
   };
   useEffect(() => {
     if (!retry || busy || ds.result) return;
-    let stop = waitLine('氷室', RETRY_TEXT[0], 600, () => {
-      stop = waitLine('氷室', RETRY_TEXT[1], 600, () => undefined);
+    const rt = retryOf(ds);
+    let stop = waitLine(rt.who, rt.text[0], 600, () => {
+      stop = waitLine(rt.who, rt.text[1], 600, () => undefined);
     });
     return () => {
       stop();
@@ -556,7 +562,7 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
 
   return (
     <div className={`dg${giving ? ' giving' : ''}${retry || busy ? ' still' : ''}`}>
-      <Stage3D speaker={speaker} cue={camCue} tone={tone} faces={faces} />
+      <Stage3D speaker={speaker} cue={camCue} tone={tone} faces={faces} cast={debateOf(ds).cast} />
       <EdgeBlur />
       <div className={`dg-tint tone-${tone}`} />
 
@@ -697,10 +703,10 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
       {/* ================= 1周しても、だれも気づかなかった */}
       {retry && !busy && !ds.result && (
         <button type="button" className="dg-retry" onClick={onRetry}>
-          <img src={A('sprite/himuro-tense.webp')} alt="" />
+          <img src={A(`sprite/${retryOf(ds).sprite}.webp`)} alt="" />
           <span>
-            <small>氷室</small>
-            {RETRY_TEXT.map((t) => (
+            <small>{retryOf(ds).who}</small>
+            {retryOf(ds).text.map((t) => (
               <b key={t}>{t}</b>
             ))}
             <em>押すと、討論をもう一度</em>
@@ -809,6 +815,23 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
             <small className="db-kicker">{debateOf(ds).kicker}</small>
             <h2>{debateOf(ds).heading}</h2>
             {/* 12/22 本人「開始前の説明をわかりやすく」（テストの人: 赤い言葉は、まちがいを押すのか合っているのを押すのか／手がかりが無い論点で勝手に話が進むのがわからない） */}
+            {debateOf(ds).practice ? (
+              // 練習の討論（12/22 本人「やにかわになりきって、ほかの人の矛盾とか謎の部分を指摘する」）
+              <ul>
+                <li>
+                  <b>あなたは、名探偵やにかわ。</b>
+                  みんなの話が、画面に流れる。やにかわの手がかり（画面の文に出る）と食いちがう、赤い言葉を押す。
+                </li>
+                <li>
+                  <b>正しければ、やにかわが推理して、その話がくずれる。</b>
+                  本当のことを言っているだけの赤い言葉もまざっている。
+                </li>
+                <li>
+                  <b>まちがえても、時間がすぎても、終わらない。</b>
+                  1周してわからなければ、右の窓を押すと、やにかわがもう一度話させる。
+                </li>
+              </ul>
+            ) : (
             <ul>
               <li>
                 <b>やにかわの話の「おかしい」赤い言葉を押す。</b>
@@ -827,6 +850,7 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
                 {MAX_MISS}回目は、わたしが言ってしまう。1周しても気づけないときは、右の窓を押すと、もう一度話してもらえる。
               </li>
             </ul>
+            )}
             <p className="db-intro-goal">{debateOf(ds).goal}</p>
             <button type="button" className="db-go" onClick={started ? () => setHelp(false) : begin}>
               {started ? 'もどる' : 'はじめる'}
@@ -846,15 +870,18 @@ function Result({ s, onRetry, onNext }: { s: GState; onRetry: () => void; onNext
   const end = d.start + d.deadline;
   const at = `${Math.floor(end / 60) % 24}時${end % 60 ? `${end % 60}分` : ''}`;
   const title = win
-    ? s.debate === 'd1'
+    ? s.debate === 'd0'
+      ? '黒田が、覆面の人だった'
+      : s.debate === 'd1'
       ? '「扉から入れて、閉めただけ」は、くずれた'
       : 'やにかわの説は、くずれた'
     : s.result === 'time'
       ? `${at}。${s.debate === 'd1' ? 'やにかわさんが、配信でまとめた' : 'まとめの配信が始まった'}`
       : '説はくずれた。でも、だれも気づいていない';
   const NAMES: Record<string, string> = { kiryu: '霧生', kamishiro: '雨宮', tsukishiro: '月城' };
-  const note =
-    s.result === 'time'
+  const note = d.practice
+    ? 'これが、やにかわの推理。本番の討論では、氷室として、この推理をくずしていく。'
+    : s.result === 'time'
       ? '間に合わなかった。黒田さんは、朝7時に引きわたされる。'
       : s.result === 'weak'
         ? '自分の目で気づいた探偵が、1人もいない。探偵たちは、わたしを見ていただけだった。'
@@ -866,7 +893,7 @@ function Result({ s, onRetry, onNext }: { s: GState; onRetry: () => void; onNext
   return (
     <div className="db-modal">
       <div className={`db-panel db-result ${win ? 'win' : 'lose'}`}>
-        <small className="db-kicker">{win ? '成功' : '失敗'}</small>
+        <small className="db-kicker">{d.practice ? '練習おわり' : win ? '成功' : '失敗'}</small>
         <h2>{title}</h2>
         <p className="db-r-note">{note}</p>
         <ol className="db-r-chain">

@@ -114,9 +114,10 @@ function debateSection(id: DebateId): TextSection {
     pages.push({ label: `${t} 3回まちがえた`, note: '氷室が自分で言ってしまって、次の論点へ', lines: lines(before(ml.slice(Math.max(0, from)), next)) });
 
     // 探索で渡せていない（12/21 本人: はじめに特別な演出 → 赤い言葉なしで1周 → 氷室が言ってしまう）
-    if (r.mode === 'held') {
+    if (r.mode === 'held' && r.by !== 'yanikawa') {
+      const by = r.by;
       const ls: GState = structuredClone(s);
-      ls.held = { ...ls.held, [r.by]: ls.held[r.by].filter((x) => !r.answers.includes(x)) };
+      ls.held = { ...ls.held, [by]: ls.held[by].filter((x) => !r.answers.includes(x)) };
       pages.push({
         label: `${t} 渡せていない`,
         note: `${prep}で、${NAME[r.by]}が「${CARDS[r.answers[0]].title}」を手に入れていないとき`,
