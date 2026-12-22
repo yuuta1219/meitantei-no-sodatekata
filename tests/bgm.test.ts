@@ -13,6 +13,8 @@ const SCENES: Record<string, StoryPage[]> = {
   // 1章: 金庫まで（prologue）→ 探索「自由行動」→ 夕食から（prologue2）。2章: 離れまで（chapter1）→ 探索「ミナトさがし」→ 厨房のふたから（chapter1m）
   prologue: PROLOGUE_BEFORE,
   prologue2: PROLOGUE_AFTER,
+  // 1章の 20:30 の探索で、離れを選んだときの殺す場面（12/23）
+  kill: exploreScene('1章 離れ'),
   chapter1: CHAPTER1_SEARCH_BEFORE,
   chapter1m: CHAPTER1_SEARCH_AFTER,
   chapter1b: CHAPTER1_AFTER,

@@ -11,10 +11,6 @@ import { parseScript, type StoryPage } from './script';
 const EP1 = parseScript(ep1);
 /** 開幕（ゲームのいちばん最初。20時30分、氷室がミナトを殴る。12/22 本人）。このあとタイトルロゴ → プロローグ。台本は story/opening.txt */
 export const OPENING: StoryPage[] = parseScript(opening).prologue;
-/** 開幕は、20:30 にリビングを出たところ（ページ2）で、探索（opn。自分の控室で合鍵を取る）をはさむ。12/23 本人 */
-const OPENING_SPLIT = OPENING.findIndex((p) => p.lines.some((l) => l.text === '機材を見てきます、と言って、わたしはリビングを出た。')) + 1;
-export const OPENING_BEFORE: StoryPage[] = OPENING.slice(0, OPENING_SPLIT);
-export const OPENING_AFTER: StoryPage[] = OPENING.slice(OPENING_SPLIT);
 /** なにもしないEND（プロローグで「なにもしない」→ 4回の確認のあと。真エンドを見た人だけ。12/22 本人「しょうもない END」）。台本は story/nothing.txt */
 export const NOTHING_END: StoryPage[] = parseScript(nothing).prologue;
 export const PROLOGUE: StoryPage[] = EP1.prologue;
@@ -45,6 +41,13 @@ export const CHAPTER1_SEARCH_AFTER: StoryPage[] = CHAPTER1_BEFORE.slice(SEARCH_A
 const FREE_AT = PROLOGUE.findIndex((p) => p.lines.some((l) => l.text.includes('みんな自由にしてて')));
 export const PROLOGUE_BEFORE: StoryPage[] = PROLOGUE.slice(0, FREE_AT + 1);
 export const PROLOGUE_AFTER: StoryPage[] = PROLOGUE.slice(FREE_AT + 1);
+/**
+ * 12/23 本人「プロローグと途中で2回やる」: 夕食から（PROLOGUE_AFTER）を、20:30 に氷室がリビングを出たところ（ページ37）で分けて、
+ * 探索（kill。控室で合鍵を取る → 離れ → 殺す場面。src/game/explore.ts）をはさむ → 20:50 リビングにもどった（ページ38）から
+ */
+export const PROLOGUE_NIGHT_AT = PROLOGUE_AFTER.findIndex((p) => p.lines.some((l) => l.text === 'わたしは、リビングを出た。')) + 1;
+export const PROLOGUE_EVENING: StoryPage[] = PROLOGUE_AFTER.slice(0, PROLOGUE_NIGHT_AT);
+export const PROLOGUE_NIGHT: StoryPage[] = PROLOGUE_AFTER.slice(PROLOGUE_NIGHT_AT);
 /** 2章は、midplot の話ごとにチャプターが分かれている（「## チャプター2「2章 カフェ」」など）。名前でさがす */
 const chapter2 = (name: string): StoryPage[] => EP1.chapters.find((c) => c.title === `2章 ${name}`)?.before ?? [];
 /** 2章の頭の回想（カフェ）。このあと、リビングの画面（育てるパート）になる */

@@ -29,7 +29,7 @@ export const isVideo = (p: StoryPage): boolean => !!p.img && VIDEO_IMGS.has(p.im
 const live = (p: StoryPage) => p.tone === 'live' || !!p.stream;
 const memory = (p: StoryPage) => p.tone === 'memory' && !isVideo(p);
 /** 赤い糸にしない回想（2章 ボタンの、黒田の話の回想。離れのスタジオ・黒田が砂を見ている絵／開幕の、企画会議の思い出） */
-const otherMemory = (p: StoryPage) => p.bg === 'bg/studio' || p.img === 'c2/cg-kuroda-sand';
+const otherMemory = (p: StoryPage) => p.bg === 'bg/studio' || p.img === 'c2/cg-kuroda-sand' || p.img === 'op/cg-meeting';
 /** ページの頭が時刻の札（【中央】21:56 ／ 朝 7:00 など） */
 const timeCard = (p: StoryPage) => {
   const l = p.lines[0];

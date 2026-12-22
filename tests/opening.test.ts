@@ -1,6 +1,6 @@
 /** プロローグ（開幕）と、なにもしないEND（12/22 本人「しょうもない END」） */
 import { describe, expect, it } from 'vitest';
-import { NOTHING_END, OPENING, OPENING_AFTER, OPENING_BEFORE } from '../src/story';
+import { NOTHING_END, OPENING, PROLOGUE_EVENING, PROLOGUE_NIGHT, exploreScene } from '../src/story';
 import { SPOTS, newExplore, shown, visit } from '../src/game/explore';
 import { STEPS } from '../src/ui/NothingConfirm';
 
@@ -14,15 +14,19 @@ describe('プロローグ（開幕）', () => {
   });
 });
 
-describe('開幕の流れ（12/23 本人「20時30分に部屋を出る → 探索で自分の部屋 → 鍵を取る → 離れ → 殺して出る → リビングに戻った」）', () => {
-  it('リビングを出たところで、紙芝居がいったん止まる。企画会議の回想は、もう無い', () => {
-    expect(OPENING_BEFORE.at(-1)!.lines.some((l) => l.text === '機材を見てきます、と言って、わたしはリビングを出た。')).toBe(true);
-    expect(OPENING.some((p) => p.img === 'op/cg-meeting')).toBe(false);
+describe('1章の 20:30（12/23 本人「プロローグと途中で2回やる」「プロローグの方は探索とかなにもなし」）', () => {
+  it('プロローグ（開幕）は、前のまま（探索なし。企画会議の回想と「殴る／なにもしない」がある）', () => {
+    expect(OPENING.some((p) => p.img === 'op/cg-meeting')).toBe(true);
+    expect(OPENING.some((p) => p.choices?.includes('殴る'))).toBe(true);
   });
-  it('探索: 控室で合鍵を取ると、離れが地図に出る。はずれは選びなおせる。離れを選ぶと、つづきの紙芝居', () => {
-    const room = SPOTS.find((s) => s.id === 'opn-room')!;
-    const annex = SPOTS.find((s) => s.id === 'opn-annex')!;
-    let st = newExplore('opn');
+  it('1章は、氷室がリビングを出たところで止まって、探索のあと、20:50 リビングにもどった から', () => {
+    expect(PROLOGUE_EVENING.at(-1)!.lines.at(-1)!.text).toBe('わたしは、リビングを出た。');
+    expect(PROLOGUE_NIGHT[0].lines.some((l) => l.text === 'わたしは、リビングにもどった。')).toBe(true);
+  });
+  it('探索: 控室で合鍵を取ると、離れが地図に出る。はずれは選びなおせる。離れは、選ぶと探索がおわる', () => {
+    const room = SPOTS.find((s) => s.id === 'kill-room')!;
+    const annex = SPOTS.find((s) => s.id === 'kill-annex')!;
+    let st = newExplore('kill');
     expect(shown(st, annex)).toBe(false);
     st = visit(st, room, 0).state; // 窓の外を見る（はずれ）
     expect(shown(st, annex)).toBe(false);
@@ -31,13 +35,16 @@ describe('開幕の流れ（12/23 本人「20時30分に部屋を出る → 探�
     expect(shown(st, annex)).toBe(true);
     expect(annex.ends).toBe(true);
   });
-  it('つづき: 合鍵で離れを開けて入る → 殴る → 合鍵で閉める → リビングにもどる → タイトルロゴへ', () => {
-    const texts = OPENING_AFTER.flatMap((p) => p.lines.map((l) => l.text));
+  it('離れの場面: 回想なし・選択肢なし。合鍵で開けて入る → 殴る → 合鍵で閉めて、砂をならしてもどる。セリフはプロローグと同じ文（声も同じ）', () => {
+    const pages = exploreScene('1章 離れ');
+    const texts = pages.flatMap((p) => p.lines.map((l) => l.text));
     const at = (t: string) => texts.indexOf(t);
+    expect(pages.some((p) => p.img === 'op/cg-meeting' || p.tone === 'memory' || p.choices)).toBe(false);
     expect(at('離れのドアの鍵を、合鍵で開けた。')).toBeGreaterThan(-1);
     expect(at('ミナトさんは、声も出さずに、その場に倒れた。')).toBeGreaterThan(at('離れのドアの鍵を、合鍵で開けた。'));
-    expect(at('わたしは、リビングにもどった。')).toBeGreaterThan(at('ドアを閉めて、合鍵を回す。'));
-    expect(texts.at(-1)).toBe('わたしは、そのために、この島に来た。');
+    expect(texts.at(-1)).toBe('砂をならしながら、もどった。足あとは、1つも残さなかった。');
+    const said = (ps: typeof pages) => ps.flatMap((p) => p.lines.filter((l) => l.who === '氷室' || l.who === 'ミナト').map((l) => `${l.who}「${l.text}」`));
+    for (const l of said(pages)) expect(said(OPENING)).toContain(l);
   });
 });
 

@@ -41,8 +41,8 @@ export function Explore({ x, onEnd, initial }: { x: ExploreId; onEnd: (s: Explor
   const [st, setSt] = useState<ExploreState>(() => (initial?.x === x ? initial : newExplore(x)));
   // セーブは、地図から（行った場所・手に入れたものごと）。場所ごとの紙芝居の途中でセーブしても、その場所に行く前の地図から
   useSaveWhere(() => ({ where: unlimited(x) ? `${EXPLORE_NAME[x]}の地図` : `${EXPLORE_NAME[x]}の地図（あと${left(st)}回動ける）`, explore: st }));
-  // 開幕（opn）は、自分の控室がある2階から
-  const [floor, setFloor] = useState<Floor>(x === 'x1' ? 'b1' : x === 'opn' ? 'f2' : 'f1');
+  // 1章の 20:30（kill）は、自分の控室がある2階から
+  const [floor, setFloor] = useState<Floor>(x === 'x1' ? 'b1' : x === 'kill' ? 'f2' : 'f1');
   /** 入ったときの遊び方のモーダル（12/23 本人「討論みたいにモーダルで探索方法の説明」。全部の探索で） */
   const [help, setHelp] = useState(true);
   /** 地図に新しい場所が出たときの知らせ（ミナトさがしで、やにかわと話したあと） */
@@ -101,6 +101,7 @@ export function Explore({ x, onEnd, initial }: { x: ExploreId; onEnd: (s: Explor
         <Kamishibai
           key={`talk-${sp.id}-${st.used}-${scene.retry ? 'r' : ''}`}
           chapter={EXPLORE_NAME[x]}
+          bgm={sp.plan}
           savable={false}
           enter="zaza"
           exit={sp.ends ? undefined : 'zaza'}
@@ -109,6 +110,8 @@ export function Explore({ x, onEnd, initial }: { x: ExploreId; onEnd: (s: Explor
           onDone={() => {
             // 氷室ひとりの場所・話すだけの場所（選択肢なし）: 手もとに入る／話したことになる。地図に新しい場所が出たら、知らせる
             const r = visit(st, sp);
+            // 選ぶだけでおわる場所（1章の離れ）: 紙芝居が終わったら、そのまま次へ
+            if (sp.ends) return onEnd(r.state);
             const opened = spots.filter((p) => !(st.open ?? []).includes(p.id) && (r.state.open ?? []).includes(p.id));
             setSt(r.state);
             setScene(null);
@@ -121,7 +124,7 @@ export function Explore({ x, onEnd, initial }: { x: ExploreId; onEnd: (s: Explor
             const opened = spots.filter((p) => !(st.open ?? []).includes(p.id) && (r.state.open ?? []).includes(p.id));
             setSt(r.state);
             setLast(sp.id);
-            // 当てて地図に新しい場所が出たら（開幕の控室で合鍵を取る → 離れ）、知らせて、その階を見せる
+            // 当てて地図に新しい場所が出たら（1章の控室で合鍵を取る → 離れ）、知らせて、その階を見せる
             if (opened.length) {
               setNotice(`${opened.map((p) => p.place).join('と')}が、地図に出た。`);
               setFloor(opened[0].floor);
@@ -215,11 +218,7 @@ export function Explore({ x, onEnd, initial }: { x: ExploreId; onEnd: (s: Explor
                 className={`xp-pin${go ? ' go' : ''}${mark ? ` ${mark}` : ''}${last === sp.id ? ' new' : ''}${sp.sealed ? ' sealed' : ''}`}
                 style={{ left: `${sp.at[0]}%`, top: `${sp.at[1]}%`, zIndex: Math.round(sp.at[1]) } as CSSProperties}
                 disabled={!go}
-                onClick={() => {
-                  // 紙芝居のない「おわりの場所」（開幕の離れ）: 選ぶと、そのまま次の紙芝居へ
-                  if (sp.ends && sp.talk && exploreScene(title(sp)).length === 0) return onEnd(visit(st, sp).state);
-                  setScene({ spot: sp, step: 'talk' });
-                }}
+                onClick={() => setScene({ spot: sp, step: 'talk' })}
               >
                 <span className="xp-pin-ring" />
                 {figs.map((f, k) => (
@@ -252,7 +251,7 @@ export function Explore({ x, onEnd, initial }: { x: ExploreId; onEnd: (s: Explor
         </nav>
       </main>
 
-      {free && x !== 'opn' ? (
+      {free && x !== 'kill' ? (
         <div className="xp-got">
           <h3>話した</h3>
           {talked.length === 0 ? (
@@ -271,7 +270,7 @@ export function Explore({ x, onEnd, initial }: { x: ExploreId; onEnd: (s: Explor
         </div>
       ) : (
       <div className="xp-got">
-        <h3>{x === 'opn' ? '持ちもの' : '手がかり'}</h3>
+        <h3>{x === 'kill' ? '持ちもの' : '手がかり'}</h3>
         {got.length === 0 ? (
           <p className="xp-none">まだ、何もない</p>
         ) : (

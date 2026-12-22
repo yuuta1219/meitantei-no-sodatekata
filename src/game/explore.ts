@@ -14,13 +14,14 @@
  *   - 自由行動（1章。15:00〜夕食まで）: テラス（やにかわ）・中庭（霧生・雨宮）・2階の廊下（黒田・月城）。全部話したら、夕食へ。地下は出さない（「地下室は、やにかわしか知らないので、1章では隠す」）
  *   - ミナトさがし（2章。22:00）: 離れ・2階の廊下・リビングは話すだけ。玄関ホールのやにかわと話すと、厨房と地下が地図に出る（opens）。
  *     厨房でみんなが集まり、入り口の3択（「選択肢出てくるのは今回の2回目のやつから」）。当たりで探索がおわって、そのまま紙芝居（1章 ページ30「厨房のすみの床に、四角いふたがあった」）。はずれは、ひとこと返って、選びなおせる
- * - 12/23 本人: 開幕（プロローグ）も、20:30 にリビングを出たあとを探索に（opn）。自分の控室で合鍵を取る3択 →「離れ」が地図に出る → 選ぶと、そのまま開幕の紙芝居
+ * - 12/23 本人「プロローグと途中で2回やる」: 1章の 20:30、氷室がリビングを出たあとを探索に（kill。プロローグは探索なし）。
+ *   自分の控室で合鍵を取る3択 →「離れ」が地図に出る → 選ぶと、殺す場面（プロローグの場面から回想をのぞいて、合鍵で開けて入る）→ そのまま1章（20:50 リビングにもどった）
  * - どの探索も、入ったときに遊び方のモーダル（「探索パート入った瞬間、討論みたいにモーダルで探索方法の説明」。EXPLORE_HELP）
  * 画面は src/ui/Explore.tsx。テストは tests/explore.test.ts
  */
 import type { Det } from '../debate/data';
 
-export type ExploreId = 'x1' | 'x2' | 'free' | 'search' | 'opn';
+export type ExploreId = 'x1' | 'x2' | 'free' | 'search' | 'kill';
 export type Holder = Det | 'himuro';
 export type Floor = 'f2' | 'f1' | 'b1';
 
@@ -52,6 +53,8 @@ export interface Spot {
   ends?: boolean;
   /** 地図の札に出す文（決まった文で足りないとき。開幕の離れ＝「ミナトさんがいる」） */
   tag?: string;
+  /** その場所の紙芝居を、曲の流れ（bgmCues.ts の BGM_PLAN の名前）で鳴らす（1章の離れ＝殴ったところで止める） */
+  plan?: string;
   /** その場所の紙芝居のあいだだけ鳴らす曲（自由行動のテラス＝夕方のテラスの曲。地図にもどると、地図の曲） */
   bgm?: string;
 }
@@ -110,28 +113,28 @@ export const SPOTS: Spot[] = [
     at: [30.4, 45],
   },
   { id: 'search-b1', x: 'search', floor: 'b1', place: '地下', with: null, item: '', hidden: true, sealed: '入り口が、まだ見つからない', at: [49.7, 57] },
-  // ---- 開幕（プロローグ。20:30 にリビングを出たあと。12/23 本人「行き先は自分の部屋 → 部屋で鍵を取る選択肢 → マップに離れへ行くが出てきて、選ぶとプロローグのシーン」）
-  // 控室で合鍵を取る（3択。はずれは、ひとこと返って選びなおせる）→ 離れが地図に出る → 離れを選ぶと、そのまま紙芝居（opening.txt ページ3「ガラスの扉を開ける」から）
-  { id: 'opn-room', x: 'opn', floor: 'f2', place: '氷室の控室', with: null, item: 'spare', ok: 1, opens: ['opn-annex'], at: [12.3, 71] },
-  { id: 'opn-annex', x: 'opn', floor: 'f1', place: '離れ', with: null, item: '', talk: true, hidden: true, ends: true, tag: 'ミナトさんがいる', at: [83, 61] },
+  // ---- 1章の 20:30（氷室がリビングを出たあと。12/23 本人「行き先は自分の部屋 → 部屋で鍵を取る選択肢 → マップに離れへ行くが出てきて、選ぶとプロローグのシーン」「プロローグと途中で2回やる」）
+  // 控室で合鍵を取る（3択。はずれは、ひとこと返って選びなおせる）→ 離れが地図に出る → 離れを選ぶと、殺す場面（explore.txt「1章 離れ」）→ 探索がおわって、1章のページ38へ
+  { id: 'kill-room', x: 'kill', floor: 'f2', place: '氷室の控室', with: null, item: 'spare', ok: 1, opens: ['kill-annex'], at: [12.3, 71] },
+  { id: 'kill-annex', x: 'kill', floor: 'f1', place: '離れ', with: null, item: '', talk: true, hidden: true, ends: true, tag: 'ミナトさんがいる', plan: 'kill', at: [83, 61] },
 ];
 
 /** 動ける回数（はずれても、もう一度行けるように、少しだけ多め）。自由行動・ミナトさがしは、制限なし */
-export const MOVES: Record<ExploreId, number> = { x1: 4, x2: 10, free: Infinity, search: Infinity, opn: Infinity };
-export const EXPLORE_NAME: Record<ExploreId, string> = { x1: '探索1', x2: '探索2', free: '自由行動', search: 'ミナトさがし', opn: 'プロローグ' };
+export const MOVES: Record<ExploreId, number> = { x1: 4, x2: 10, free: Infinity, search: Infinity, kill: Infinity };
+export const EXPLORE_NAME: Record<ExploreId, string> = { x1: '探索1', x2: '探索2', free: '自由行動', search: 'ミナトさがし', kill: '1章' };
 /** 時刻（入りの紙芝居と合わせる） */
-export const EXPLORE_TIME: Record<ExploreId, string> = { x1: '22:30', x2: '23:30', free: '15:00', search: '22:00', opn: '20:30' };
+export const EXPLORE_TIME: Record<ExploreId, string> = { x1: '22:30', x2: '23:30', free: '15:00', search: '22:00', kill: '20:30' };
 /** 地図の曲（自由行動は昼の館、ミナトさがしは夜にさがす曲。探索1・2は探索の曲） */
-export const EXPLORE_BGM: Record<ExploreId, string> = { x1: 'explore', x2: 'explore', free: 'mansion-day', search: 'search-night', opn: 'himuro-theme' };
+export const EXPLORE_BGM: Record<ExploreId, string> = { x1: 'explore', x2: 'explore', free: 'mansion-day', search: 'search-night', kill: 'himuro-theme' };
 /** 回数の制限がない探索か */
 export const unlimited = (x: ExploreId): boolean => MOVES[x] === Infinity;
 
 /** 入ったときの遊び方のモーダル（12/23 本人「探索パート入った瞬間、討論みたいにモーダルで探索方法の説明を書いて欲しい。全部の探索共通で」） */
 export const EXPLORE_HELP: Record<ExploreId, { heading: string; rules: [string, string][]; goal: string }> = {
-  opn: {
+  kill: {
     heading: '離れへ行く前に',
     rules: [
-      ['地図で、場所を選ぶ。', 'いまは、わたしひとり。みんなは、リビングで配信を待っている。'],
+      ['地図で、場所を選ぶ。', 'いまは、わたしひとり。みんなは、配信を待っている。'],
       ['自分の控室で、持っていくものを選ぶ。', 'まちがえても、選びなおせる。'],
       ['回数の制限は、ない。', '階は、右の見出しで切りかえる。'],
     ],

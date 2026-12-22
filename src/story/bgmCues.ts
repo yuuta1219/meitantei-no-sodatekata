@@ -31,6 +31,11 @@ export const BGM_PLAN: Record<string, BgmPlan> = {
     start: 'island-day',
     cues: [{ at: bg('hall'), bgm: 'mansion-day' }],
   },
+  // 1章の 20:30 の探索で、離れを選んだときの殺す場面（12/23 本人「プロローグと途中で2回やる」）: 開幕と同じく、殴ったところで止める
+  kill: {
+    start: 'himuro-theme',
+    cues: [{ at: says('声も出さずに、その場に倒れた'), bgm: 'none' }],
+  },
   prologue2: {
     start: 'dinner',
     cues: [

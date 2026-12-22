@@ -14,15 +14,11 @@ describe('台本', () => {
     for (const sp of SPOTS) {
       // まだ行けない場所（ミナトさがしの地下）は、話がない
       if (sp.sealed) continue;
-      // 紙芝居のない「おわりの場所」（開幕の離れ）: 選ぶと、そのまま次の紙芝居へ
-      if (sp.ends && sp.talk) {
-        expect(chapter(title(sp.x, sp.place)), sp.id).toBeUndefined();
-        continue;
-      }
       const c = chapter(title(sp.x, sp.place));
       expect(c, sp.id).toBeTruthy();
       // 当てると探索がおわる場所（ミナトさがしの厨房）: 3択と、はずれの「だめ1」「だめ2」（当たりは、そのまま紙芝居へ）
-      if (sp.ends) {
+      // （1章の離れは、話すだけの場所と同じ。選ぶと、その紙芝居のあと、探索がおわる）
+      if (sp.ends && !sp.talk) {
         expect(c!.before.at(-1)!.choices).toHaveLength(3);
         for (const k of ['だめ1', 'だめ2']) expect(chapter(`${title(sp.x, sp.place)} ${k}`), `${sp.id} ${k}`).toBeTruthy();
         continue;
