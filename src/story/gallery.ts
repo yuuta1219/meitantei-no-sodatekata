@@ -1,0 +1,118 @@
+/**
+ * 記録（タイトルの「記録」。12/22 本人「ED 一覧と、見つけた CG が見れる。そのときの説明。ED はクリックでロードできてもいい」）。
+ * - CG: ゲームで出てくる一枚絵を、出てくる順にならべる（同じ絵は、はじめて出たところだけ）。説明は、そのページの文
+ * - 見つけた CG は localStorage の smaho.cg に残す（紙芝居がページを出すたびに markCg）
+ * - この仕組みを入れる前に遊んだ人のために、見たエンディングから、通ったはずの章の CG を見つけたことにする（backfill。1回だけ）
+ * 画面は src/ui/Records.tsx
+ */
+import { useSyncExternalStore } from 'react';
+import { CAFE, CHAPTER1, COURT_AFTER_MID, COURT_MIDPOINT, MAD_END, NEW_ENDINGS, PROLOGUE, exploreScene } from './index';
+import { SPOTS, EXPLORE_NAME } from '../game/explore';
+import type { StoryPage } from './script';
+
+export interface CgEntry {
+  key: string;
+  /** どこで出たか（「1章」「探索2 離れ」など） */
+  where: string;
+  /** そのページの文（コメントの行はのぞく。4行まで） */
+  lines: { who?: string; text: string }[];
+}
+
+const exploreTitles = (x: 'x1' | 'x2') => [
+  `${EXPLORE_NAME[x]} 入り`,
+  ...SPOTS.filter((s) => s.x === x).flatMap((s) => ['', ' 気づいた', ' だめ1', ' だめ2'].map((t) => `${EXPLORE_NAME[x]} ${s.place}${t}`)),
+];
+
+/** ゲームの流れの順の、場面のまとまり（名前と、ページ） */
+const SECTIONS: { name: string; group: string; pages: StoryPage[] }[] = [
+  { name: 'プロローグ', group: 'main', pages: PROLOGUE },
+  { name: '1章', group: 'main', pages: CHAPTER1 },
+  { name: '2章 カフェ', group: 'main', pages: CAFE },
+  ...exploreTitles('x1').map((t) => ({ name: t, group: 'x1', pages: exploreScene(t) })),
+  { name: '2章 ボタン', group: 'mid', pages: COURT_MIDPOINT },
+  { name: '狂人END', group: 'mad', pages: MAD_END },
+  { name: '2章 確定・ケーキの箱', group: 'mid2', pages: COURT_AFTER_MID },
+  ...exploreTitles('x2').map((t) => ({ name: t, group: 'x2', pages: exploreScene(t) })),
+  { name: '霧生の答え', group: 'end:kiryu', pages: NEW_ENDINGS.kiryu },
+  { name: '雨宮の答え', group: 'end:kamishiro', pages: NEW_ENDINGS.kamishiro },
+  { name: '月城の答え', group: 'end:tsukishiro', pages: NEW_ENDINGS.tsukishiro },
+  { name: '三人の答え', group: 'end:true', pages: NEW_ENDINGS.true },
+  { name: '船', group: 'end:bad', pages: NEW_ENDINGS.bad },
+];
+
+const isCg = (img?: string): img is string => !!img && !img.startsWith('bg/');
+
+/** 出てくる順の CG（同じ絵は、はじめて出たところだけ） */
+export const ALL_CG: (CgEntry & { group: string })[] = (() => {
+  const seen = new Set<string>();
+  const out: (CgEntry & { group: string })[] = [];
+  for (const s of SECTIONS)
+    for (const p of s.pages) {
+      if (!isCg(p.img) || seen.has(p.img)) continue;
+      seen.add(p.img);
+      out.push({
+        key: p.img,
+        where: s.name.replace(/ (気づいた|だめ\d)$/, ''),
+        group: s.group,
+        lines: p.lines.filter((l) => l.who !== 'コメント' && l.who !== '').slice(0, 4).map((l) => ({ who: l.who === 'ナレーション' ? undefined : l.who, text: l.text })),
+      });
+    }
+  return out;
+})();
+
+// ---------------------------------------------------------------- 見つけた CG
+const KEY = 'smaho.cg';
+let found: string[] | null = null;
+const listeners = new Set<() => void>();
+function all(): string[] {
+  if (found) return found;
+  try {
+    const v = JSON.parse(localStorage.getItem(KEY) ?? '[]');
+    found = Array.isArray(v) ? v : [];
+  } catch {
+    found = [];
+  }
+  return found;
+}
+function save() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(all()));
+  } catch {
+    /* 残せなくても遊べる */
+  }
+  listeners.forEach((f) => f());
+}
+/** 紙芝居が一枚絵のページを出したとき */
+export function markCg(img: string | undefined): void {
+  if (!isCg(img) || all().includes(img)) return;
+  found = [...all(), img];
+  save();
+}
+const subscribe = (f: () => void) => {
+  listeners.add(f);
+  return () => listeners.delete(f);
+};
+export const useFoundCg = (): string[] => useSyncExternalStore(subscribe, all, all);
+
+/**
+ * この仕組みを入れる前に遊んだ人のために（1回だけ）: 見たエンディングから、通ったはずの場面の CG を見つけたことにする。
+ * 探索の場所ごとの CG は、行ったかどうかわからないので入れない
+ */
+export function backfillCg(endings: string[]): void {
+  try {
+    if (localStorage.getItem(`${KEY}.bf`)) return;
+    localStorage.setItem(`${KEY}.bf`, '1');
+  } catch {
+    return;
+  }
+  const groups = new Set<string>();
+  const story = ['true', 'kiryu', 'kamishiro', 'tsukishiro'];
+  if (endings.some((e) => story.includes(e))) ['main', 'mid', 'mid2'].forEach((g) => groups.add(g));
+  if (endings.includes('mad')) ['main', 'mid', 'mad'].forEach((g) => groups.add(g));
+  if (endings.includes('bad')) groups.add('main');
+  for (const e of endings) groups.add(`end:${e}`);
+  const add = ALL_CG.filter((c) => groups.has(c.group)).map((c) => c.key);
+  if (!add.length) return;
+  found = [...new Set([...all(), ...add])];
+  save();
+}

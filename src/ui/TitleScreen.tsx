@@ -3,14 +3,16 @@
  * - うしろは、テラスの一枚絵（ep1/cg-terrace-two。氷室とやにかわ。煙と雲が動く）
  * - はじめて開いたときは「クリックしてはじめる」（ここで押してもらうと、BGM が鳴らせる。ブラウザは、押す前の音を止めるため）
  * - メニュー: つづきから・はじめから・ロード・探索1から（1回クリアしたら）・記録・設定・紹介ページ。↑↓ と Enter でも選べる
- * パネル（ロード・設定）は SystemHost.tsx。記録（見たエンディング）は、この画面の中のパネル
+ * パネル（ロード・設定）は SystemHost.tsx。記録（エンディング一覧・見つけた CG）は Records.tsx
  */
 import { useEffect, useRef, useState } from 'react';
 import { CgPicture } from '../story/CgPicture';
-import { EdgeBlur, GameFrame, Panel } from './Frame';
+import { EdgeBlur, GameFrame } from './Frame';
 import { TitleText } from './TitleDrop';
 import { openPanel, getPanel } from './settings';
 import { useSlots } from '../game/saves';
+import { Records, type EndingRecord } from './Records';
+import { ALL_CG, backfillCg, useFoundCg } from '../story/gallery';
 
 const IMG_BASE = '../story/';
 /** このタブで、もう「クリックしてはじめる」を押したか（ゲームからタイトルにもどったときは、もう出さない） */
@@ -27,7 +29,8 @@ interface Item {
 export function TitleScreen({
   resumeLabel,
   loops,
-  seen,
+  endings,
+  onPlayEnding,
   touch,
   onContinue,
   onNew,
@@ -36,8 +39,10 @@ export function TitleScreen({
   /** 「つづきから」で始まる章（無ければ出さない） */
   resumeLabel: string | null;
   loops: number;
-  /** 見たエンディング（名前と、見たか） */
-  seen: { name: string; got: boolean }[];
+  /** エンディング6つ（見たか・説明） */
+  endings: EndingRecord[];
+  /** 記録から、そのエンディングをもう一度見る */
+  onPlayEnding: (key: string) => void;
   touch: boolean;
   onContinue: () => void;
   onNew: () => void;
@@ -46,13 +51,18 @@ export function TitleScreen({
   const [open, setOpen] = useState(opened);
   const [records, setRecords] = useState(false);
   const slots = useSlots();
+  const found = useFoundCg();
+  // この仕組みを入れる前に遊んだ人: 見たエンディングから、通った場面の CG を見つけたことにする（1回だけ）
+  useEffect(() => {
+    backfillCg(endings.filter((e) => e.got).map((e) => e.key));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const hasSave = slots.some(Boolean);
   const items: Item[] = [
     ...(resumeLabel ? [{ id: 'continue', label: 'つづきから', sub: `${resumeLabel}の頭から`, run: onContinue }] : []),
     { id: 'new', label: 'はじめから', sub: 'プロローグから', run: onNew },
     { id: 'load', label: 'ロード', sub: hasSave ? 'セーブしたところから' : 'セーブはまだありません', disabled: !hasSave, run: () => openPanel('load') },
     ...(loops > 0 ? [{ id: 'x1', label: '探索1から', sub: 'プロローグ〜2章の頭をとばす', run: onFromX1 }] : []),
-    { id: 'records', label: '記録', sub: loops > 0 ? `見たエンディング ${seen.filter((s) => s.got).length} / ${seen.length}` : 'まだ、どのエンディングも見ていない', run: () => setRecords(true) },
+    { id: 'records', label: '記録', sub: `エンディング ${endings.filter((s) => s.got).length} / ${endings.length}・見つけた CG ${found.filter((k) => ALL_CG.some((c) => c.key === k)).length} / ${ALL_CG.length}`, run: () => setRecords(true) },
     { id: 'settings', label: '設定', sub: '音量・文字の速さ', run: () => openPanel('settings') },
   ];
   const [sel, setSel] = useState(0);
@@ -140,26 +150,12 @@ export function TitleScreen({
       )}
 
       <div className="tt-corner">β版</div>
-      {loops > 0 && <div className="tt-loops">{loops}回、あの夜をくり返した</div>}
       <footer className="tt-foot">
         {touch && <span className="tt-pc">PC でのプレイがおすすめです（討論のパートは、マウスでの操作が前提です）</span>}
         <span>© 名探偵の育てかた</span>
       </footer>
 
-      {records && (
-        <div className="sys-layer">
-          <Panel title="記録" sub={`${loops}回、あの夜をくり返した`} onClose={() => setRecords(false)}>
-            <ul className="tt-records">
-              {seen.map((s) => (
-                <li key={s.name} className={s.got ? 'got' : ''}>
-                  <i aria-hidden="true" />
-                  {s.got ? s.name : '？？？'}
-                </li>
-              ))}
-            </ul>
-          </Panel>
-        </div>
-      )}
+      {records && <Records endings={endings} onPlay={onPlayEnding} onClose={() => setRecords(false)} />}
     </div>
   );
 }

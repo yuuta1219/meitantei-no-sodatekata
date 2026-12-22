@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from 'react';
 import { SFX_VOLUME, pageSfx, sfxFor, splitComments, spriteIdsOf, stageAt, type StoryPage } from './script';
 import { TYPE_MS, getPanel, openPanel, setSettings, useSettings, volOf } from '../ui/settings';
 import { pushLog } from './history';
+import { markCg } from './gallery';
 import { useSaveWhere } from '../game/saves';
 import { isVideo, transFor, type TransKind } from './transitions';
 import { TransitionLayer, coverMs, revealMs, type TransState } from '../ui/Transition';
@@ -134,6 +135,11 @@ export function Kamishibai({
   const line = page.lines[lineIdx];
   const isComment = line.who === COMMENT_WHO;
   const typing = !isComment && typed < line.text.length;
+
+  // ---- 記録: 一枚絵のページを出したら、見つけた CG にする（src/story/gallery.ts）
+  useEffect(() => {
+    markCg(page.img);
+  }, [pageIdx]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---- ログ（章ごと）に、出した行を入れる
   useEffect(() => {

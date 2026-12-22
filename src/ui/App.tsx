@@ -49,6 +49,15 @@ const HUB_LOG = [
   { name: '2章', pages: CAFE },
 ];
 const SAVE_KEY = 'smaho.progress';
+/** 記録に出す、エンディングの説明（見たあとだけ出す） */
+const ENDING_TEXT: Record<Seen, string> = {
+  true: '3人とも、自分の目で気づいた。3人に、真実をまかせた夜。',
+  kiryu: '「どうやって」を見ぬいた霧生さんに、真実をまかせた。',
+  kamishiro: '「だれが」を見ぬいた雨宮くんに、真実をまかせた。',
+  tsukishiro: '「なぜ」を見ぬいた月城さんに、真実をまかせた。',
+  bad: 'だれも真実にとどかないまま、朝の船が来た。',
+  mad: '2章で、わたしは自分から名乗り出た。',
+};
 const ENDING_NAME: Record<Seen, string> = { kamishiro: '雨宮の答え', kiryu: '霧生の答え', tsukishiro: '月城の答え', true: 'TRUE END　三人の答え', bad: 'BAD END', mad: '狂人END' };
 
 /** 章の頭（「つづきから」でもどれるところ）と、タイトルに出す名前。法廷パロの流れだけ */
@@ -426,7 +435,14 @@ export function App() {
     <TitleScreen
       resumeLabel={resume && resume.screen !== 'prologue' ? (CHECKPOINT[resume.screen] ?? null) : null}
       loops={progress.loops}
-      seen={(['true', 'kiryu', 'kamishiro', 'tsukishiro', 'bad', 'mad'] as Seen[]).map((e) => ({ name: ENDING_NAME[e], got: progress.endings.includes(e) }))}
+      endings={(['true', 'kiryu', 'kamishiro', 'tsukishiro', 'bad', 'mad'] as Seen[]).map((e) => ({ key: e, name: ENDING_NAME[e], got: progress.endings.includes(e), text: ENDING_TEXT[e] }))}
+      onPlayEnding={(e) => {
+        // 記録から、もう一度見る（回数は数えなおさない）
+        setEdPreview(false);
+        if (e === 'mad') return setScreen('madend');
+        setEnd(e as Ending);
+        setScreen('ending2');
+      }}
       touch={isTouch()}
       onContinue={() => resume && startFrom(resume)}
       onNew={() => startNight(true)}

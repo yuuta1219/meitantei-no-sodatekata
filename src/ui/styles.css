@@ -845,3 +845,32 @@ body:has(.ks) .sys-bar { display: none; }
 .tt-records li.got i { background: #c0394f; border-color: #ecd39a; }
 @media (max-height: 620px) { .tt-logo { top: 4vh; } .tt-menu { bottom: 7vh; } .tt-item { padding-top: 4px; padding-bottom: 5px; } }
 @media (max-width: 760px) { .tt-logo { right: 50%; transform: translateX(50%); text-align: center; max-width: 92vw; animation: none; } .tt-menu { left: 50%; transform: translateX(-50%); animation: none; } }
+
+/* ================================================================ 記録（12/22。src/ui/Records.tsx）: エンディング一覧と CG */
+.rec-eds { list-style: none; margin: 0; padding: 0 4px 0 0; display: grid; gap: 8px; overflow-y: auto; min-height: 0; }
+.rec-eds li { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border: 1px solid rgba(217, 181, 106, 0.18); background: rgba(255, 255, 255, 0.02); color: rgba(233, 226, 242, 0.4); }
+.rec-eds li > i { flex: none; width: 9px; height: 9px; transform: rotate(45deg); border: 1px solid rgba(217, 181, 106, 0.5); }
+.rec-eds li.got { color: #f6efe0; border-color: rgba(217, 181, 106, 0.45); }
+.rec-eds li.got > i { background: #c0394f; border-color: #ecd39a; box-shadow: 0 0 8px rgba(192, 57, 79, 0.8); }
+.rec-ed-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rec-ed-body b { font-family: 'Noto Serif JP', serif; font-size: 1rem; letter-spacing: 0.12em; }
+.rec-ed-body small { font-size: 0.78rem; line-height: 1.6; color: rgba(233, 226, 242, 0.62); }
+.rec-play { flex: none; padding: 6px 14px; font-family: 'Noto Serif JP', serif; font-size: 0.8rem; letter-spacing: 0.14em; color: #1a1208; background: linear-gradient(180deg, #ecd39a, #c9a55a); border: 1px solid #ecd39a; border-radius: 0; cursor: pointer; }
+.rec-play:hover, .rec-play:focus-visible { outline: none; filter: brightness(1.1); }
+.rec-cgs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); grid-auto-rows: max-content; align-content: start; gap: 10px; flex: 1 1 auto; overflow-y: auto; min-height: 0; padding: 2px 4px 2px 2px; }
+.rec-cg { position: relative; display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; padding: 0; overflow: hidden; border: 1px solid rgba(217, 181, 106, 0.4); border-radius: 0; background: #0b0912; cursor: pointer; }
+.rec-cg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.3s ease, filter 0.3s ease; filter: brightness(0.9); }
+.rec-cg:hover img, .rec-cg:focus-visible img { transform: scale(1.06); filter: brightness(1.05); }
+.rec-cg small { position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 8px 4px; font-size: 0.66rem; text-align: left; color: #f3e6c4; background: linear-gradient(0deg, rgba(5, 4, 10, 0.85), transparent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rec-cg.locked { display: grid; place-items: center; cursor: default; border-color: rgba(217, 181, 106, 0.15); background: repeating-linear-gradient(45deg, rgba(217, 181, 106, 0.04) 0 2px, transparent 2px 9px), #0b0912; }
+.rec-cg.locked span { font-family: 'Noto Serif JP', serif; font-size: 1.4rem; color: rgba(217, 181, 106, 0.3); }
+.rec-view { position: absolute; inset: 0; z-index: 10; display: grid; grid-template-rows: 1fr auto auto; justify-items: center; gap: 12px; padding: 4vh 4vw 3vh; background: rgba(3, 2, 6, 0.94); animation: ks-in 0.25s ease-out; }
+.rec-view-pic { position: relative; width: min(100%, calc((100vh - 260px) * 1.5)); aspect-ratio: 3 / 2; align-self: center; overflow: hidden; border: 1px solid rgba(217, 181, 106, 0.5); box-shadow: 0 20px 70px rgba(0, 0, 0, 0.8); }
+.rec-view-cap { width: min(100%, 860px); padding: 10px 16px; border-left: 2px solid #c0394f; background: rgba(255, 255, 255, 0.04); }
+.rec-view-cap b { display: block; margin-bottom: 4px; font-family: 'Noto Serif JP', serif; font-size: 0.86rem; letter-spacing: 0.14em; color: #ecd39a; }
+.rec-view-cap p { margin: 2px 0; font-size: 0.86rem; line-height: 1.7; color: #ece6f4; }
+.rec-view-cap em { font-style: normal; font-weight: 700; color: #ecd39a; margin-right: 4px; }
+.rec-view-nav { display: flex; align-items: center; gap: 10px; }
+.rec-view-nav span { min-width: 5em; text-align: center; font-size: 0.8rem; color: rgba(233, 226, 242, 0.6); }
+.rec-view-nav button { padding: 5px 14px; font-size: 0.8rem; color: #f3e6c4; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(217, 181, 106, 0.4); border-radius: 0; cursor: pointer; }
+.rec-view-nav button:hover { border-color: #d9b56a; color: #fff; }
