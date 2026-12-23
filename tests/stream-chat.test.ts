@@ -47,6 +47,23 @@ describe('配信のコメント欄', () => {
     }
   });
 
+  it('ミナトが読むのはスパチャだけ。ぜんぶ赤スパで、青スパは1つだけ（12/23 夜 本人）', () => {
+    const read = STREAM_CHAT.flatMap((e) => e.items ?? []).filter((c) => c.user.startsWith('user-'));
+    expect(read.length).toBe(6);
+    for (const c of read) expect(c.yen, c.text).toBeTruthy();
+    expect(read.filter((c) => scTier(c.yen!) === 't1').map((c) => c.text)).toEqual(['島の夜はさむいですか']);
+    expect(read.filter((c) => scTier(c.yen!) === 't7').length).toBe(5);
+  });
+
+  it('コメントは、ページごとに入れかわる（となりの配信のページと、同じコメントが1つもない。12/23 夜 本人）', () => {
+    const shown = streamPages.map((p) => chatFor(p)).filter((c): c is NonNullable<typeof c> => !!c);
+    expect(shown.length).toBeGreaterThan(12);
+    for (let i = 1; i < shown.length; i++) {
+      const prev = new Set(shown[i - 1].map((c) => `${c.user}:${c.text}`));
+      for (const c of shown[i]) expect(prev.has(`${c.user}:${c.text}`), c.text).toBe(false);
+    }
+  });
+
   it('録画を止めたページは、青スパを読んでいるときのコメント欄', () => {
     const p = CHAPTER1.find((x) => x.lines.some((l) => l.text.includes('青い枠のコメントを読んでいるところだった')))!;
     expect(chatFor(p)!.at(-1)!.text).toBe('島の夜はさむいですか');
