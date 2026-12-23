@@ -522,7 +522,12 @@ export function Kamishibai({
       {page.title ? null : shown ? (
         // 地の文は、セリフと同じく左から出す（12/22 本人「セリフと同じで」。真ん中から生えてくるのが読みにくい）。【中央】の行（時刻・場所）だけ、まん中
         <div className={`ks-box ${shown.who === undefined || shown.who === 'ナレーション' ? 'narr' : ''}${shown.who === undefined ? ' center' : ''}`}>
-          {shown.who && shown.who !== 'ナレーション' ? <div className="ks-who">{shown.who}</div> : null}
+          {/* data-who: 名前の札を、人ごとの色にするとき用（12/23 名前の出し方の試し。src/layout/layout.css） */}
+          {shown.who && shown.who !== 'ナレーション' ? (
+            <div className="ks-who" data-who={shown.who}>
+              {shown.who}
+            </div>
+          ) : null}
           <div className={`ks-text ${shown.who === '' ? 'sfx' : ''}`}>
             {shown === line ? (choosing ? text : text.slice(0, typed)) : toKanji(shown.text)}
             {!typing && !isComment && !choosing && <span className="ks-next">▼</span>}

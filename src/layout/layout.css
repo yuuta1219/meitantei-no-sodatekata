@@ -8,6 +8,72 @@ html[data-layout='old'] .ks-fill, html[data-layout='old'] .ks-mirror, html[data-
 html[data-layout='old'] .ks-canvas { left: 0; bottom: 0; width: 100%; height: 100%; translate: none; }
 html[data-layout='old'] .ks-canvas > .ks-img { -webkit-mask-image: none; mask-image: none; animation: ks-zoom 14s ease-out forwards, ks-in 0.8s ease-out; }
 
+/* ================= float（12/23 夜 本人「モザイク違和感ある。全画面見れるようにして、画面幅に合わせる初期が一番ええかも」
+   「文字は本当に若干のグラデーションをかけて、画面下から 35% ぐらいの場所で暗くするグラデーション。文字は中に浮いてる風」
+   「フッターは本当に文字とギリギリぐらいでいい」「名前はいい感じのデザインを何パターンか」）
+   絵: 画面の幅に合わせる（3:2。横長の画面では上下が少し切れる・縦長の画面では上下があく）。まわりのぼかしは出さない
+   文字: 箱なし。下から 35% まで暗くしたところに、影つきの文字をのせる。名前は html[data-name] の a〜f */
+html[data-layout='float'] .ks-fill, html[data-layout='float'] .ks-mirror, html[data-layout='float'] .ks-shade { display: none; }
+html[data-layout='float'] .ks-canvas { left: 0; top: 50%; bottom: auto; width: 100%; height: calc(100cqw / 1.5); translate: 0 -50%; }
+html[data-layout='float'] .ks-canvas > .ks-img { -webkit-mask-image: none; mask-image: none; }
+html[data-layout='float'] .ks-canvas > .ks-sprites { top: 0; }
+html[data-layout='float'] .ks-tint { background: linear-gradient(to top, rgba(6, 4, 12, 0.86) 0%, rgba(6, 4, 12, 0.72) 9%, rgba(6, 4, 12, 0.42) 20%, rgba(6, 4, 12, 0.14) 29%, rgba(6, 4, 12, 0) 35%); box-shadow: none; animation: none; }
+html[data-layout='float'] .ks-box, html[data-layout='float'] .ks-box.narr { bottom: 40px; width: min(1120px, calc(100% - 140px)); min-height: 0; padding: 0; background: none; border: 0; outline: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html[data-layout='float'] .ks-box::before { display: none; }
+html[data-layout='float'] .ks-text { min-height: 3.5em; font-size: clamp(1.05rem, 1.45vw, 1.4rem); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95), 0 0 12px rgba(0, 0, 0, 0.75), 0 0 28px rgba(0, 0, 0, 0.5); }
+/* フッター: 文字がぎりぎり入るだけの、細い帯 */
+html[data-layout='float'] .ks-base { left: 12px; right: 12px; bottom: 12px; height: 20px; background: none; border-top: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html[data-layout='float'] .ks-base::before, html[data-layout='float'] .ks-base::after { display: none; }
+html[data-layout='float'] .ks-bar { left: 56px; right: 56px; bottom: 0; }
+html[data-layout='float'] .ks-foot button { padding-top: 0; padding-bottom: 0; color: rgba(243, 230, 196, 0.7); text-shadow: 0 1px 3px #000; }
+@container ks (orientation: landscape) and (max-height: 520px) {
+  html[data-layout='float'] .ks-box, html[data-layout='float'] .ks-box.narr { bottom: 26px; width: calc(100% - 90px); }
+  html[data-layout='float'] .ks-text { font-size: 0.98rem; min-height: 3.2em; }
+  html[data-layout='float'] .ks-base { left: 6px; right: 6px; bottom: 5px; height: 17px; }
+  html[data-layout='float'] .ks-bar { left: 24px; right: 24px; }
+}
+@container ks (orientation: portrait) and (max-width: 640px) {
+  html[data-layout='float'] .ks-box, html[data-layout='float'] .ks-box.narr { bottom: 96px; width: calc(100% - 36px); }
+  html[data-layout='float'] .ks-text { min-height: 5.2em; }
+  html[data-layout='float'] .ks-base { left: 8px; right: 8px; bottom: 8px; height: 80px; }
+  html[data-layout='float'] .ks-tint { background: linear-gradient(to top, rgba(6, 4, 12, 0.9) 0%, rgba(6, 4, 12, 0.75) 14%, rgba(6, 4, 12, 0.4) 26%, rgba(6, 4, 12, 0) 38%); }
+}
+
+/* ---- 名前の出し方（共通: 箱の上のふちにのせる札をやめて、文のすぐ上に置く） */
+html[data-layout='float'] .ks-who { position: relative; top: auto; left: auto; transform: none; display: inline-flex; margin: 0 0 8px; padding: 0; gap: 10px; background: none; border: 0; outline: 0; box-shadow: none; font-size: clamp(1rem, 1.3vw, 1.2rem); letter-spacing: 0.28em; color: #f6ecd0; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9); }
+html[data-layout='float'] .ks-who::before, html[data-layout='float'] .ks-who::after { content: none; width: auto; height: auto; transform: none; background: none; box-shadow: none; }
+/* a 金の細線: 左に深紅のひし形、下に右へ消えていく金の線。いちばんひかえめ */
+html[data-layout='float'][data-name='a'] .ks-who { padding: 0 96px 7px 20px; color: #f3e2b8; text-shadow: 0 0 14px rgba(217, 181, 106, 0.4), 0 2px 6px #000; }
+html[data-layout='float'][data-name='a'] .ks-who::before { content: ''; position: absolute; left: 1px; top: calc(50% - 7px); width: 7px; height: 7px; transform: rotate(45deg); background: #c0394f; box-shadow: 0 0 8px rgba(192, 57, 79, 0.9); }
+html[data-layout='float'][data-name='a'] .ks-who::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: linear-gradient(90deg, rgba(217, 181, 106, 0.95), rgba(217, 181, 106, 0)); }
+/* b 深紅のリボン: ななめに切った深紅の帯が右へ消えていく。上下のふちに金の線 */
+html[data-layout='float'][data-name='b'] .ks-who { padding: 5px 84px 6px 22px; color: #fff; background: linear-gradient(90deg, rgba(150, 22, 42, 0.95) 0%, rgba(150, 22, 42, 0.75) 55%, rgba(150, 22, 42, 0) 100%); clip-path: polygon(12px 0, 100% 0, 100% 100%, 0 100%); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
+html[data-layout='float'][data-name='b'] .ks-who::before, html[data-layout='float'][data-name='b'] .ks-who::after { content: ''; position: absolute; left: 10px; right: 0; height: 1px; background: linear-gradient(90deg, #ecd39a, rgba(236, 211, 154, 0)); }
+html[data-layout='float'][data-name='b'] .ks-who::before { top: 0; }
+html[data-layout='float'][data-name='b'] .ks-who::after { bottom: 0; left: 0; }
+/* c 事件ファイルのラベル: 暗い小さなカードに金のふち。左に深紅の封蝋 */
+html[data-layout='float'][data-name='c'] .ks-who { padding: 5px 18px 6px 38px; color: #f3e6c4; background: linear-gradient(180deg, rgba(42, 31, 51, 0.95), rgba(22, 15, 30, 0.95)); border: 1px solid rgba(217, 181, 106, 0.75); outline: 1px solid rgba(217, 181, 106, 0.22); outline-offset: 3px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6); text-shadow: none; }
+html[data-layout='float'][data-name='c'] .ks-who::before { content: ''; position: absolute; left: 11px; top: 50%; width: 17px; height: 17px; margin-top: -8.5px; border-radius: 50%; background: radial-gradient(circle at 35% 32%, #e8687d, #8b1e2d 58%, #560c19); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.6); }
+/* d 墨のにじみ: 名前のうしろに、黒い煙のようなにじみ。下に、筆でひいたような深紅の線 */
+html[data-layout='float'][data-name='d'] .ks-who { margin-left: -24px; padding: 9px 50px 11px 24px; font-size: clamp(1.15rem, 1.6vw, 1.45rem); letter-spacing: 0.22em; color: #fff; background: radial-gradient(ellipse 62% 64% at 40% 55%, rgba(0, 0, 0, 0.82), rgba(0, 0, 0, 0.45) 55%, rgba(0, 0, 0, 0) 74%); }
+html[data-layout='float'][data-name='d'] .ks-who::after { content: ''; position: absolute; left: 22px; right: 46px; bottom: 7px; height: 3px; border-radius: 2px; background: linear-gradient(90deg, rgba(192, 57, 79, 0.95), rgba(192, 57, 79, 0.55) 70%, rgba(192, 57, 79, 0)); transform: skewX(-20deg) rotate(-1.5deg); }
+/* e 人ごとの色: 左に、その人の色の細いたて線。名前も、その人の色でほんのり光る */
+html[data-layout='float'][data-name='e'] .ks-who { --c: #ece2c8; padding: 1px 0 1px 14px; color: var(--c); text-shadow: 0 0 16px color-mix(in srgb, var(--c) 50%, transparent), 0 2px 6px #000; }
+html[data-layout='float'][data-name='e'] .ks-who::before { content: ''; position: absolute; left: 0; top: 8%; bottom: 8%; width: 3px; background: var(--c); box-shadow: 0 0 10px var(--c); }
+html[data-name='e'] .ks-who[data-who='やにかわ'] { --c: #f3d6a2; }
+html[data-name='e'] .ks-who[data-who='氷室'] { --c: #c4bdf0; }
+html[data-name='e'] .ks-who[data-who='霧生'] { --c: #b79cf2; }
+html[data-name='e'] .ks-who[data-who='雨宮'] { --c: #d4ea8c; }
+html[data-name='e'] .ks-who[data-who='月城'] { --c: #ffa3bb; }
+html[data-name='e'] .ks-who[data-who='黒田'] { --c: #ff8c78; }
+html[data-name='e'] .ks-who[data-who='ミナト'] { --c: #8fd0ff; }
+/* f 縦書きの名前: 文の左に、名前をたてに。名前と文のあいだに、金のたて線 */
+html[data-layout='float'][data-name='f'] .ks-box { padding-left: 62px; }
+html[data-layout='float'][data-name='f'] .ks-text { min-height: 5.4em; }
+html[data-layout='float'][data-name='f'] .ks-who { position: absolute; left: 0; top: 2px; display: block; margin: 0; writing-mode: vertical-rl; letter-spacing: 0.3em; font-size: clamp(1.05rem, 1.35vw, 1.25rem); color: #f3e2b8; text-shadow: 0 0 12px rgba(217, 181, 106, 0.35), 0 2px 6px #000; }
+html[data-layout='float'][data-name='f'] .ks-who::after { content: ''; position: absolute; top: 0; bottom: -8px; right: -18px; width: 1px; background: linear-gradient(180deg, rgba(217, 181, 106, 0.9), rgba(217, 181, 106, 0)); }
+html[data-layout='float'][data-name='f'] .ks-who::before { content: ''; position: absolute; top: -12px; left: 50%; width: 6px; height: 6px; margin-left: -3px; transform: rotate(45deg); background: #c0394f; box-shadow: 0 0 8px rgba(192, 57, 79, 0.9); }
+
 /* ================= 見くらべのページ（index.html） */
 html:not([data-layout]), html:not([data-layout]) body { height: auto; overflow: auto; }
 .lt { min-height: 100vh; padding: 18px 22px 40px; color: #e9e3f3; background: #0b0a12; font-family: 'Noto Sans JP', sans-serif; }

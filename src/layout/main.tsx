@@ -8,6 +8,7 @@ import { createRoot } from 'react-dom/client';
 import './layout.css';
 
 const MODES = [
+  { id: 'float', name: '全画面・浮いた文字（12/23 夜の案）', note: '絵は画面の幅に合わせて全画面（まわりのぼかしなし）。会話の箱はなし。画面の下から 35% まで暗くして、文字をその上に浮かせる。フッターは文字ぎりぎりの細さ。名前の出し方は a〜f（下で切りかえ）' },
   { id: 'now', name: '決まった形（E・ぼかし）', note: '絵は 3:2 のまま全部見せる。絵の下のはしは、文字の箱のまん中。まわりは同じ絵のぼかしで、絵のはし（おもに左右）は、だんだんぼやけて暗くなる（12/23 本人が決めた形。ゲームの紙芝居はこれ）' },
   { id: 'old', name: '前の形', note: '画面いっぱいに出す（cover）。ゆっくり1.12倍まで寄る。文字の箱は下に重なる' },
 ] as const;
@@ -18,20 +19,31 @@ const SIZES = [
   { w: 1440, h: 900, name: '1440×900（MacBook 16:10）' },
   { w: 1024, h: 768, name: '1024×768（4:3）' },
   { w: 2560, h: 1080, name: '2560×1080（21:9 横長）' },
+  { w: 844, h: 390, name: '844×390（スマホの横）' },
+  { w: 390, h: 844, name: '390×844（スマホの縦）' },
+];
+/** 名前の出し方（float のとき。layout.css の html[data-name]） */
+const NAMES = [
+  { id: 'a', name: 'a 金の細線' },
+  { id: 'b', name: 'b 深紅のリボン' },
+  { id: 'c', name: 'c 事件ファイルのラベル' },
+  { id: 'd', name: 'd 墨のにじみ' },
+  { id: 'e', name: 'e 人ごとの色' },
+  { id: 'f', name: 'f 縦書きの名前' },
 ];
 /** 1つの画面を、この横はばに縮めて見せる */
 const CELL = 620;
 
-function Screen({ mode, w, h }: { mode: string; w: number; h: number }) {
+function Screen({ mode, w, h, nm, page }: { mode: string; w: number; h: number; nm: string; page: string }) {
   const s = CELL / Math.max(w, h * 1.6);
-  const src = `screen.html?mode=${mode}`;
+  const src = `screen.html?mode=${mode}${mode === 'float' ? `&name=${nm}` : ''}${page}`;
   return (
     <figure className="lt-cell">
       <div className="lt-box" style={{ width: w * s, height: h * s }}>
         <iframe title={`${mode} ${w}×${h}`} src={src} width={w} height={h} style={{ transform: `scale(${s})` }} />
       </div>
       <figcaption>
-        <b>{MODES.find((m) => m.id === mode)?.name}</b> {w}×{h}
+        <b>{MODES.find((m) => m.id === mode)?.name}</b> {mode === 'float' && `${NAMES.find((x) => x.id === nm)?.name} `}{w}×{h}
         <a href={src} target="_blank" rel="noreferrer">
           別のタブで開く
         </a>
@@ -41,8 +53,11 @@ function Screen({ mode, w, h }: { mode: string; w: number; h: number }) {
 }
 
 function App() {
-  const [mode, setMode] = useState<string>('all');
+  const [mode, setMode] = useState<string>('float');
   const [size, setSize] = useState<string>('1920x1080');
+  const [nm, setNm] = useState<string>('all');
+  // 一枚絵（やにかわの夕食）か、立ち絵のページ（桟橋のやにかわ。1章の4ページ目）か
+  const [page, setPage] = useState<string>('');
   const modes = mode === 'all' ? MODES.map((m) => m.id) : [mode];
   const sizes = size === 'all' ? SIZES : SIZES.filter((x) => `${x.w}x${x.h}` === size);
   return (
@@ -74,6 +89,26 @@ function App() {
             </button>
           ))}
         </div>
+        <div className="lt-row">
+          <span>名前</span>
+          <button className={nm === 'all' ? 'on' : ''} onClick={() => setNm('all')}>
+            ぜんぶ
+          </button>
+          {NAMES.map((n) => (
+            <button key={n.id} className={nm === n.id ? 'on' : ''} onClick={() => setNm(n.id)}>
+              {n.name}
+            </button>
+          ))}
+        </div>
+        <div className="lt-row">
+          <span>場面</span>
+          <button className={page === '' ? 'on' : ''} onClick={() => setPage('')}>
+            一枚絵（やにかわの夕食）
+          </button>
+          <button className={page === '&p=4&l=2' ? 'on' : ''} onClick={() => setPage('&p=4&l=2')}>
+            立ち絵（桟橋のやにかわ）
+          </button>
+        </div>
         <ul className="lt-notes">
           {MODES.map((m) => (
             <li key={m.id}>
@@ -83,7 +118,11 @@ function App() {
         </ul>
       </header>
       <main className="lt-grid">
-        {modes.flatMap((m) => sizes.map((x) => <Screen key={`${m}-${x.w}x${x.h}`} mode={m} w={x.w} h={x.h} />))}
+        {modes.flatMap((m) =>
+          (m === 'float' && nm === 'all' ? NAMES.map((n) => n.id) : [nm === 'all' ? 'a' : nm]).flatMap((n) =>
+            sizes.map((x) => <Screen key={`${m}-${n}-${x.w}x${x.h}-${page}`} mode={m} nm={n} page={page} w={x.w} h={x.h} />),
+          ),
+        )}
       </main>
     </div>
   );
