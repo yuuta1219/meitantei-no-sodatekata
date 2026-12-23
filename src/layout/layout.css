@@ -24,6 +24,20 @@ html[data-layout='b'] .ks-canvas > .ks-img, html[data-layout='d'] .ks-canvas > .
 html[data-layout='d'] .ks-stage { bottom: 250px; }
 html[data-layout='d'] .ks-tint { display: none; }
 
+/* E: 絵の下のはしを、文字の箱の上下のまん中（画面の下から 112px。箱は下から 46〜178px）に合わせる＝箱がかくすのは、箱の上半分だけ。
+   絵のはしは、なめらかに暗くして、まわり（e＝黒、e2＝ぼかした絵）となじませる（12/23 本人「箱の半分には画像つなげて、シームレスで。画像のはしを暗くすると誤魔化せそう」） */
+html[data-layout='e'] .lt-fill { display: none; }
+html[data-layout='e'] .ks-l, html[data-layout='e2'] .ks-l { left: 0; top: 0; width: 100%; height: 100%; }
+html[data-layout='e2'] .ks, html[data-layout='e2'] .ks-stage { background: transparent; }
+html[data-layout='e'] .ks-stage, html[data-layout='e2'] .ks-stage { bottom: 112px; container-type: size; }
+html[data-layout='e'] .ks-canvas > .ks-img, html[data-layout='e2'] .ks-canvas > .ks-img {
+  inset: auto; left: 50%; bottom: 0; width: min(100cqw, 150cqh); height: min(100cqh, 66.667cqw); translate: -50% 0;
+  animation: lt-zoom 14s ease-out forwards, ks-in 0.8s ease-out; transform-origin: 50% 100%; overflow: hidden;
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 7%, #000 93%, transparent 100%), linear-gradient(to bottom, transparent 0, #000 6%, #000 88%, transparent 100%);
+  -webkit-mask-composite: source-in; mask-image: linear-gradient(to right, transparent 0, #000 7%, #000 93%, transparent 100%), linear-gradient(to bottom, transparent 0, #000 6%, #000 88%, transparent 100%); mask-composite: intersect;
+}
+html[data-layout='e'] .ks-tint, html[data-layout='e2'] .ks-tint { background: linear-gradient(to top, rgba(0, 0, 0, 0.7), transparent 30%); }
+
 /* C: いまのまま（cover）で、絵の下のほう（皿）に寄せる */
 html[data-layout='c'] .ks-img, html[data-layout='c'] .ks-l { object-position: 50% 92%; }
 html[data-layout='c'] .ks-canvas > .ks-img { transform-origin: 50% 92%; }

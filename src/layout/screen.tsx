@@ -11,6 +11,12 @@ import { PROLOGUE } from '../story/index';
 import '../ui/styles.css';
 import './layout.css';
 
+// 試しの画面では、声・効果音・BGM を鳴らさない（12/23 本人「テスト画面で音声出さないで」。見くらべでは画面がいくつも同時に開くので）。
+// 設定（localStorage）はゲームと同じものなので、さわらずに、ここだけ再生を止める
+HTMLMediaElement.prototype.play = function () {
+  return Promise.resolve();
+};
+
 const q = new URLSearchParams(location.search);
 const mode = q.get('mode') ?? 'now';
 const KEY = q.get('k') ?? 'ep1/cg-carrot';
