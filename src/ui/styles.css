@@ -757,6 +757,10 @@ body:has(.ks) .sys-bar { display: none; }
 .sys-seg button.on, .sys-tabs button.on { color: #1a1208; background: linear-gradient(180deg, #ecd39a, #c9a55a); border-color: #ecd39a; font-weight: 700; }
 .sys-note { margin: 4px 0 0; font-size: 0.8rem; line-height: 1.7; color: rgba(233, 226, 242, 0.62); }
 .sys-msg { margin: 10px 0 0; text-align: center; font-size: 0.86rem; color: #ecd39a; }
+/* 設定のいちばん下のクレジット（12/23 夜。紙芝居の左下から移した） */
+.sys-credit { margin-top: 6px; padding: 10px 12px; border-left: 2px solid #c0394f; background: rgba(255, 255, 255, 0.03); }
+.sys-credit b { display: block; margin-bottom: 2px; font-family: 'Noto Serif JP', serif; font-size: 0.82rem; letter-spacing: 0.24em; color: #d9b56a; }
+.sys-credit p { margin: 0; font-size: 0.74rem; line-height: 1.7; color: rgba(233, 226, 242, 0.7); }
 
 .sys-slots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; overflow-y: auto; min-height: 0; padding: 2px; }
 .sys-slot { position: relative; display: flex; align-items: stretch; gap: 12px; min-height: 74px; padding: 10px 12px; text-align: left; color: #f3e6c4; background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(217, 181, 106, 0.32); cursor: pointer; }
@@ -972,6 +976,6 @@ body:has(.ks) .sys-bar { display: none; }
 .ks > .ks-box .ks-who::after { bottom: 0; left: 0; }
 .ks-base { left: 12px; right: 12px; bottom: 12px; height: 20px; background: none; border-top: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .ks-base::before, .ks-base::after { display: none; }
-.ks-bar { left: 56px; right: 56px; bottom: 0; }
+.ks-bar { left: 56px; right: 56px; bottom: 0; justify-content: flex-end; }
 .ks-foot button { padding-top: 0; padding-bottom: 0; color: rgba(243, 230, 196, 0.72); text-shadow: 0 1px 3px #000; }
 .ks-credit { text-shadow: 0 1px 2px #000; }

@@ -57,15 +57,15 @@ img { -webkit-touch-callout: none; }
 }
 
 /* ---- 縦持ち: 一枚絵は幅いっぱい（上下が黒）。背景は画面いっぱい（左右が切れる。立ち絵は大きく出る）。
-   下から、フッター（ボタンが2〜3段＋クレジット）→ 文字。配信のコメント欄は、まん中あたり */
+   下から、フッター（ボタンが2段）→ 文字。配信のコメント欄は、まん中あたり */
 @container ks (orientation: portrait) and (max-width: 640px) {
   .ks-under { background: linear-gradient(to top, rgba(6, 4, 12, 0.9) 0%, rgba(6, 4, 12, 0.75) 14%, rgba(6, 4, 12, 0.4) 26%, rgba(6, 4, 12, 0) 38%); }
-  .ks-base { left: 8px; right: 8px; bottom: 8px; height: 80px; }
+  .ks-base { left: 8px; right: 8px; bottom: 8px; height: 54px; }
   .ks-bar { left: 8px; right: 8px; bottom: 0; flex-direction: column-reverse; align-items: center; gap: 2px; }
   .ks-foot { flex-wrap: wrap; justify-content: center; row-gap: 2px; }
   .ks-foot button { padding: 3px 7px; font-size: 0.72rem; letter-spacing: 0.08em; }
   .ks-credit { white-space: normal; text-align: center; line-height: 1.4; font-size: 0.56rem; }
-  .ks > .ks-box, .ks > .ks-box.narr { bottom: 100px; width: calc(100% - 36px); }
+  .ks > .ks-box, .ks > .ks-box.narr { bottom: 76px; width: calc(100% - 36px); }
   .ks > .ks-box .ks-text { min-height: 5.2em; font-size: 1.06rem; line-height: 1.75; }
   .ks > .ks-box .ks-who { padding: 4px 70px 5px 20px; font-size: 0.95rem; }
   /* 配信のコメント欄: 顔にかからないように、画面のまん中あたり（文字の上）に */

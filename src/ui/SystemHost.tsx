@@ -15,6 +15,7 @@ import { lastChapter, useLog } from '../story/history';
 import { ITEM_NAME, SPOTS, type ExploreState, type Holder } from '../game/explore';
 import { uiSound } from './uiSound';
 import { toKanji } from '../story/kanji';
+import { VOICE_CREDIT } from '../story/credit';
 
 const PUB = '../';
 
@@ -125,6 +126,12 @@ function SettingsPanel({ onClose }: { onClose: () => void }) {
           <span className="sys-val">{s.autoWait.toFixed(1)}秒</span>
         </label>
         <p className="sys-note">オートは、紙芝居の下の「オート」で入れる・切る（声が終わって、この秒数たったら次へ）。速さは、紙芝居・討論・探索の、声・文字・待ち・場面の切りかえにかかる（BGM と効果音はそのまま）。</p>
+        {/* クレジット（12/23 夜 本人「左下の音声の何使ってますよは消して」で、紙芝居の左下から移した。VOICEVOX の規約で、ゲームの中にも書く。紹介ページにもある） */}
+        <div className="sys-credit">
+          <b>クレジット</b>
+          <p>{VOICE_CREDIT}</p>
+          <p>効果音: 効果音ラボ</p>
+        </div>
       </div>
     </Panel>
   );

@@ -26,7 +26,6 @@ import { TransitionLayer, coverMs, revealMs, type TransState } from '../ui/Trans
 import { voiceKey } from './voiceKey';
 import { toKanji } from './kanji';
 import voiceList from './voices.json';
-import { VOICE_CREDIT } from './credit';
 import { playBgm, stopBgm } from './bgm';
 import { BGM_PLAN, bgmAt } from './bgmCues';
 import { BaseEmblem, EdgeBlur, GameFrame, IconLog, IconSkip, IconSound } from '../ui/Frame';
@@ -502,10 +501,9 @@ export function Kamishibai({
         )}
       </div>
 
-      {/* 台座: 上のふちに飾り。下の段に、案内と声のクレジット（ボタンは、会話の箱の上のふちへ移した） */}
+      {/* フッター: ボタンだけ。声のクレジットは、設定のパネルのいちばん下へ移した（12/23 夜 本人「左下の音声の何使ってますよは消して」。VOICEVOX の規約でゲームの中にも書くので。SystemHost.tsx） */}
       <div className="ks-base">
         <div className="ks-bar">
-          <span className="ks-credit">{VOICE_CREDIT}</span>
           {foot}
         </div>
       </div>
