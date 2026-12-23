@@ -5,25 +5,25 @@
   "outputDirectory": "dist",
   "redirects": [
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "meitantei-no-sodatekata.vercel.app"
         }
       ],
-      "destination": "https://meitantei-no-sodatekata.com/:path*",
+      "destination": "https://meitantei-no-sodatekata.com/$1",
       "permanent": false
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "www.meitantei-no-sodatekata.com"
         }
       ],
-      "destination": "https://meitantei-no-sodatekata.com/:path*",
+      "destination": "https://meitantei-no-sodatekata.com/$1",
       "permanent": false
     }
   ]
