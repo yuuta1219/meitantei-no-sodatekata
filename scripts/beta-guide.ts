@@ -1,7 +1,7 @@
 /**
  * β版のテストの人に配る「攻略メモ」（正解の一覧）を、ゲームの決まりから書き出す（12/21 本人「正解の回答とかがまとまってるページ」）。
  *   npx vite-node scripts/beta-guide.ts
- * 書き出す先: public/beta/index.html（本番では https://meitantei-no-sodatekata.vercel.app/beta/ 。LP・ゲームからはリンクしない。検索にも出さない）
+ * 書き出す先: public/beta/index.html（本番では https://meitantei-no-sodatekata.com/beta/ 。LP・ゲームからはリンクしない。検索にも出さない）
  * 探索の当たり（src/game/explore.ts・story/explore.txt）、討論の正解（src/debate/rounds.ts）をそのまま読むので、ゲームを直したら、これを動かしなおす。
  */
 import { writeFileSync, mkdirSync } from 'node:fs';

@@ -2,5 +2,29 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
   "buildCommand": "npm run build",
-  "outputDirectory": "dist"
+  "outputDirectory": "dist",
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "meitantei-no-sodatekata.vercel.app"
+        }
+      ],
+      "destination": "https://meitantei-no-sodatekata.com/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.meitantei-no-sodatekata.com"
+        }
+      ],
+      "destination": "https://meitantei-no-sodatekata.com/:path*",
+      "permanent": false
+    }
+  ]
 }
