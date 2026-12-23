@@ -1,0 +1,277 @@
+/* ================================================================ スマホ（12/23 本人「スマホ対応いけたりできる？縦持ち横持ち」）
+   PC の見た目は変えない。スマホのときだけ上書きするものを、ここにまとめる（main.tsx で、styles.css・debate.css のあとに読む）。
+   - 横持ち = 横長で、高さが 520px 以下（@media (orientation: landscape) and (max-height: 520px)）
+   - 縦持ち = 縦長で、幅が 640px 以下（@media (orientation: portrait) and (max-width: 640px)）
+   紙芝居（.ks）は、画面ではなく .ks の大きさで決める（@container ks …。.ks は container: ks / size） */
+
+/* ---- 全体: 指で押したときの青い四角・長押しのメニュー（絵の保存など）・ダブルタップの拡大を出さない */
+html { -webkit-text-size-adjust: 100%; }
+html, body { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+img { -webkit-touch-callout: none; }
+
+/* ================================================================ タイトル */
+/* 「横向きにすると、絵と文字が大きく見られます」は、縦のときだけ */
+@media (orientation: landscape) { .tt-rotate { display: none; } }
+@media (orientation: landscape) and (max-height: 520px) {
+  .tt-logo { top: 5vh; right: 5vw; }
+  .tt-loops { top: 12px; right: 16px; }
+  /* メニューは、説明の小さい字を消して、つめる（7つが画面に入るように） */
+  .tt-menu { left: 3vw; bottom: 30px; width: min(250px, 40vw); }
+  .tt-item { padding: 3px 14px 4px; column-gap: 8px; }
+  .tt-item::after { left: 14px; right: 14px; }
+  .tt-label { font-size: 0.92rem; letter-spacing: 0.24em; }
+  .tt-sub { display: none; }
+  .tt-link .tt-label { font-size: 0.76rem; }
+  .tt-press { bottom: 18vh; }
+  .tt-foot { bottom: 8px; }
+}
+
+/* ================================================================ 紙芝居 */
+/* ---- 横持ち: 会話の箱とフッターを低くして、絵を大きく。絵の下のはしは、いつもどおり会話の箱の上下のまん中 */
+@container ks (orientation: landscape) and (max-height: 520px) {
+  .ks-canvas, .ks-mirror, .ks-shade { --ks-pic-bottom: 70px; }
+  .ks-box { bottom: 32px; min-height: 76px; width: calc(100% - 56px); padding: 15px 22px 9px; }
+  .ks-text { font-size: 0.98rem; line-height: 1.62; }
+  .ks-who { left: 20px; gap: 8px; padding: 2px 12px 3px; font-size: 0.8rem; }
+  .ks-next { margin-left: 6px; }
+  .ks-base { left: 6px; right: 6px; bottom: 5px; height: 30px; }
+  .ks-base::after { display: none; }
+  .ks-bar { left: 24px; right: 24px; bottom: 3px; flex-direction: row; gap: 10px; }
+  .ks-foot { flex-wrap: nowrap; }
+  .ks-foot button { padding: 2px 6px; font-size: 0.62rem; letter-spacing: 0.06em; }
+  .ks-foot button svg { width: 11px; height: 11px; }
+  .ks-credit { font-size: 0.52rem; }
+  .gf { inset: 3px; --k: 0.5; }
+  .ks > .gf-emblem { top: 6px; width: 130px; }
+  /* 配信のコメント欄: 絵の右がわに、細く */
+  .ks-chat { right: 10px; top: 24px; bottom: 16%; width: 36%; padding: 4px 6px; gap: 3px; }
+  .ks-chat .ks-m, .ks-sc { font-size: 0.62rem; }
+  .ks-chat .ks-m b, .ks-sc-head b { font-size: 0.54rem; }
+  .ks-sc-head strong { font-size: 0.64rem; }
+  .ks-live-badge { top: 12px; left: 60px; font-size: 0.66rem; }
+  .ks-memory-badge { left: 18px; top: 14px; padding: 3px 12px 4px; font-size: 0.74rem; }
+  .ks-choices { gap: 10px; padding-bottom: 64px; }
+  .ks-choice { padding: 9px 20px 10px; font-size: 1rem; outline-offset: 3px; }
+  .ks-choices.long .ks-choice { font-size: 0.9rem; line-height: 1.45; }
+  .ks-peek-hint { right: 16px; bottom: 12px; }
+}
+
+/* ---- 縦長の画面（スマホの縦持ち・タブレットの縦）: 絵の上があくので、立ち絵は絵の上へはみ出して大きく出す（絵の高さだけだと小さすぎる）。
+   配信のコメント欄は、絵の上のあいたところ */
+@container ks (orientation: portrait) {
+  .ks-canvas > .ks-sprites { top: -50%; }
+  .ks-chat { top: auto; bottom: calc(100% + 10px); left: 10px; right: auto; width: min(440px, calc(100% - 20px)); height: calc(100cqh - var(--ks-pic-bottom) - 100cqw / 1.5 - 64px); padding: 6px 8px; }
+}
+
+/* ---- 縦持ち: 下から、フッター（ボタン2段＋クレジット2行）→ 会話の箱 → 絵（下の1割が箱にかくれる）。
+   絵は 3:2 のまま画面の幅いっぱい。絵の上は、同じ絵のぼかしが続く（.ks-mirror）。
+   立ち絵は、絵の上へはみ出して大きく出す（絵の高さだけだと小さすぎるので）。配信のコメント欄は、絵の上のあいたところ */
+@container ks (orientation: portrait) and (max-width: 640px) {
+  .ks-canvas, .ks-mirror, .ks-shade { --ks-pic-bottom: calc(262px - 100cqw / 15); }
+  .ks-base { left: 8px; right: 8px; bottom: 8px; height: 92px; }
+  .ks-bar { left: 8px; right: 8px; bottom: 4px; flex-direction: column-reverse; align-items: center; gap: 4px; }
+  .ks-foot { flex-wrap: wrap; justify-content: center; row-gap: 2px; }
+  .ks-foot button { padding: 4px 8px; font-size: 0.74rem; letter-spacing: 0.08em; }
+  .ks-box { bottom: 106px; min-height: 156px; width: calc(100% - 28px); padding: 24px 18px 16px; }
+  .ks-text { font-size: 1.04rem; line-height: 1.75; }
+  .ks-chat .ks-m, .ks-sc { font-size: 0.74rem; }
+  .ks-memory-badge { left: 14px; top: 12px; padding: 3px 12px 4px; font-size: 0.8rem; }
+  .ks-live-badge { top: 10px; left: 14px; }
+  .ks-choices { padding-bottom: 120px; }
+}
+
+/* ================================================================ 紙芝居のない画面の右下のボタン・パネル（設定・セーブ・ログ・メモ・記録） */
+@media (orientation: landscape) and (max-height: 520px) {
+  /* 説明などのモーダルが出ているあいだは、右下のボタンを消す（モーダルの下のほうにかぶるので） */
+  body:has(.hub-veil) .sys-bar { display: none; }
+  .sys-bar { right: 10px; bottom: 8px; gap: 4px; }
+  .sys-btn { padding: 3px 8px 4px; font-size: 0.64rem; letter-spacing: 0.08em; }
+  .hub-veil { padding: 8px 12px; }
+  .hub-panel { max-height: calc(100dvh - 16px); overflow-y: auto; padding: 12px 18px 14px; outline-offset: 3px; }
+  .hub-panel-head { padding-bottom: 8px; margin-bottom: 10px; }
+}
+@media (orientation: portrait) and (max-width: 640px) {
+  body:has(.hub-veil) .sys-bar { display: none; }
+  .sys-bar { left: 8px; right: 8px; bottom: 10px; justify-content: center; flex-wrap: wrap; }
+  .hub-panel { max-height: calc(100dvh - 40px); overflow-y: auto; }
+}
+
+/* ================================================================ 探索（Explore.tsx）
+   横持ち: 左のはしに「あと◯回」・手がかり・もどるボタンを1列に。右に地図（高さいっぱい）と階のタブ。右下のボタンは地図の下
+   縦持ち: 上から、見出し → あと◯回 → 地図（幅いっぱい）→ 階のタブ（横にならべる）→ 手がかり → もどるボタン → 右下のボタン */
+@media (orientation: landscape) and (max-height: 520px) {
+  .xp .hub-head { padding: 8px 18px 12px; }
+  .xp .hub-place { width: min(360px, 56%); font-size: 0.86rem; letter-spacing: 0.3em; text-indent: 0.3em; }
+  .xp-left { left: 14px; top: 12px; padding: 4px 10px; }
+  .xp-left b { font-size: 1.3rem; }
+  .xp-left small { font-size: 0.66rem; }
+  .xp-stage { left: calc(50% + 95px); top: 40px; transform: translateX(-50%); }
+  .xp-board { width: min(100vw - 300px, (100vh - 82px) * 1.5); }
+  .xp-floors { gap: 6px; margin-top: 10px; }
+  .xp-floors button { min-width: 0; padding: 9px 10px 9px 8px; font-size: 0.8rem; }
+  .xp-got { left: 14px; top: 62px; bottom: auto; max-width: 180px; max-height: calc(100vh - 62px - 70px); overflow-y: auto; padding: 6px 10px; }
+  .xp-got h3 { font-size: 0.7rem; }
+  .xp-got li { gap: 6px; font-size: 0.7rem; }
+  .xp-got li i { width: 8px; height: 8px; }
+  .xp-back.hub-option { left: 14px; bottom: 12px; transform: none; max-width: 180px; padding: 6px 12px 7px; font-size: 0.76rem; letter-spacing: 0.1em; text-indent: 0; white-space: normal; text-align: center; line-height: 1.4; }
+}
+@media (orientation: portrait) and (max-width: 640px) {
+  .xp-left { left: 50%; top: 66px; transform: translateX(-50%); padding: 4px 12px; }
+  .xp-left b { font-size: 1.4rem; }
+  .xp-stage { top: 118px; transform: translateX(-50%); flex-direction: column; align-items: center; }
+  .xp-board { width: calc(100vw - 20px); }
+  .xp-floors { flex-direction: row; gap: 8px; margin-top: 0; }
+  .xp-floors button { min-width: 0; padding: 8px 18px 9px; font-size: 0.9rem; border: 1px solid rgba(217, 181, 106, 0.45); border-top: none; border-radius: 0 0 6px 6px; }
+  .xp-floors button.on { transform: translateY(4px); }
+  .xp-got { left: 12px; right: 12px; top: calc(118px + (100vw - 20px) / 1.5 + 60px); bottom: auto; max-width: none; max-height: calc(100vh - 118px - (100vw - 20px) / 1.5 - 60px - 118px); overflow-y: auto; }
+  .xp-back.hub-option { bottom: 60px; }
+}
+
+/* ================================================================ 討論（src/debate/。PC の見た目は debate.css）
+   横持ち: 右はしのコメント欄を細く（200px）。流れるセリフと会話の箱は、その左。セリフの字は小さく
+   縦持ち: コメント欄は、上の帯（アンケートと、さいごの数行）。流れるセリフは、そのすぐ下から会話の箱の上まで。会話の箱は下に、画面の幅いっぱい */
+body:has(.db-modal) .sys-bar { display: none; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .dg .gf { inset: 3px; --k: 0.5; }
+  .dg > .gf-emblem { top: 6px; width: 140px; }
+  .dg-hud { left: 18px; top: 12px; }
+  .dg-live { gap: 8px; padding: 3px 10px 3px 6px; }
+  .dg-live-tag { font-size: 0.6rem; }
+  .dg-live b { font-size: 1.15rem; }
+  .dg-round { gap: 6px; padding-left: 8px; }
+  .dg-round small { font-size: 0.6rem; }
+  .dg-round strong { font-size: 1rem; }
+  .dg-round strong em { font-size: 0.66rem; }
+  .dg-help { left: auto; right: 222px; top: 12px; bottom: auto; padding: 3px 10px 4px; font-size: 0.68rem; }
+  /* コメント欄: 細く。下は右下のボタンのぶんあける */
+  .dg-chat { right: 8px; top: 8px; bottom: 38px; width: 200px; }
+  .dg-poll { margin: 4px 4px 2px; padding: 5px 8px; border-radius: 6px; }
+  .dg-poll-k { font-size: 0.54rem; }
+  .dg-poll-q { margin: 2px 0 3px; font-size: 0.66rem; }
+  .dg-poll-o { margin-top: 2px; padding: 1px 6px; font-size: 0.6rem; }
+  .dg-poll-n { margin-top: 3px; font-size: 0.52rem; }
+  .dg-msgs { padding: 4px 6px 6px; gap: 2px; }
+  .dg-m, .dg-sc { font-size: 0.62rem; }
+  .dg-m b, .dg-sc-head b { font-size: 0.52rem; }
+  .dg-sc-head strong { font-size: 0.64rem; }
+  /* 流れるセリフ: コメント欄の左だけ */
+  .dg-flow, .dg-pin { inset: 0 216px 0 0; }
+  .fl-who { margin-bottom: 3px; padding: 1px 8px 2px; font-size: 0.72rem; }
+  .fl-text { font-size: 1.6rem; line-height: 1.35; text-shadow: 1.5px 0 0 var(--s), -1.5px 0 0 var(--s), 0 1.5px 0 var(--s), 0 -1.5px 0 var(--s), 1.5px 1.5px 0 var(--s), -1.5px -1.5px 0 var(--s), 1.5px -1.5px 0 var(--s), -1.5px 1.5px 0 var(--s), 0 0 14px rgba(0, 0, 0, 0.85); }
+  .fl-vert { max-height: 86vh; }
+  .fl-vert .fl-text { font-size: 1.45rem; }
+  /* 会話の箱: コメント欄の左 */
+  .dg-box { left: 14px; right: 218px; width: auto; bottom: 12px; transform: none; min-height: 70px; padding: 15px 20px 9px; }
+  .dg-who { left: 18px; gap: 8px; padding: 2px 12px 3px; font-size: 0.82rem; }
+  .dg-who.inner { font-size: 0.7rem; }
+  .dg-text { font-size: 0.98rem; line-height: 1.6; }
+  .dg-box.record .dg-text { font-size: 0.86rem; }
+  .dg-skip { right: 14px; padding: 2px 10px 3px; font-size: 0.62rem; }
+  .dg-loop { right: 10px; bottom: 3px; font-size: 0.56rem; }
+  /* 渡すものを選ぶ・もう一度・記録・くずれた */
+  .dg-give { right: 8px; width: min(420px, 60vw); max-height: calc(100vh - 16px); overflow-y: auto; padding: 10px 12px; }
+  .dg-give-k { font-size: 0.95rem; }
+  .dg-give-q { margin: 4px 0 2px; padding: 4px 8px; }
+  .dg-give-q p { font-size: 0.74rem; line-height: 1.5; }
+  .dg-give-tries { margin: 2px 0 6px; font-size: 0.74rem; }
+  .dg-give-items { gap: 5px; }
+  .dg-gi img { width: 72px; height: 48px; }
+  .dg-gi b { font-size: 0.84rem; }
+  .dg-gi small { font-size: 0.66rem; -webkit-line-clamp: 1; }
+  .dg-retry { right: 8px; bottom: 8px; width: min(420px, 60vw); gap: 10px; padding: 8px 10px; }
+  .dg-retry img { width: 44px; height: 44px; }
+  .dg-retry small, .dg-retry em { font-size: 0.66rem; }
+  .dg-retry b { font-size: 0.88rem; line-height: 1.5; }
+  .dg-rec { left: 20px; right: 228px; top: 46px; bottom: 100px; }
+  .dg-rec-tag { top: -18px; font-size: 0.66rem; }
+  .dg-rec-stamp { font-size: 0.7rem; }
+  .dg-crack span { font-size: 2.4rem; }
+  .dg-lost-in { gap: 16px; padding: 14px 18px; }
+  .dg-lost img { width: 72px; height: 72px; }
+  .dg-lost-text small { font-size: 0.7rem; }
+  .dg-lost-text b { font-size: 1.15rem; }
+  .db-panel { padding: 12px 16px; }
+}
+@media (orientation: portrait) and (max-width: 640px) {
+  .dg .gf { inset: 4px; --k: 0.6; }
+  .dg > .gf-emblem { top: 7px; width: 150px; }
+  .dg-hud { left: 12px; top: 18px; }
+  .dg-live { gap: 8px; padding: 4px 10px 4px 6px; }
+  .dg-live-tag { font-size: 0.62rem; }
+  .dg-live b { font-size: 1.3rem; }
+  .dg-round { gap: 6px; padding-left: 8px; }
+  .dg-round small { font-size: 0.6rem; letter-spacing: 0.1em; }
+  .dg-round strong { font-size: 1.05rem; white-space: nowrap; }
+  .dg-round strong em { font-size: 0.7rem; }
+  .dg-help { left: auto; right: 12px; top: 22px; bottom: auto; padding: 4px 10px 5px; font-size: 0.72rem; }
+  /* コメント欄: 上の帯 */
+  .dg-chat { left: 10px; right: 10px; top: 66px; bottom: auto; width: auto; height: 25vh; }
+  .dg-poll { margin: 4px 4px 2px; padding: 5px 8px; border-radius: 6px; }
+  .dg-poll-k { display: none; }
+  .dg-poll-q { margin: 0 0 3px; font-size: 0.7rem; }
+  .dg-poll-o { margin-top: 2px; padding: 1px 8px; font-size: 0.64rem; }
+  .dg-poll-n { display: none; }
+  .dg-msgs { padding: 4px 8px 6px; gap: 2px; }
+  .dg-m, .dg-sc { font-size: 0.7rem; }
+  .dg-m b, .dg-sc-head b { font-size: 0.58rem; }
+  /* 流れるセリフ: コメント欄の下から、会話の箱の上まで。よこは、出る位置から右のはしの手前まで（縦書きは、そのまま） */
+  .dg-flow, .dg-pin { inset: calc(72px + 25vh) 0 186px 0; }
+  .fl { max-width: none; right: 3%; }
+  .fl-vert { right: auto; max-height: 96%; }
+  .fl-who { margin-bottom: 4px; padding: 1px 10px 2px; font-size: 0.8rem; }
+  .fl-text { font-size: 1.7rem; line-height: 1.38; text-shadow: 1.5px 0 0 var(--s), -1.5px 0 0 var(--s), 0 1.5px 0 var(--s), 0 -1.5px 0 var(--s), 1.5px 1.5px 0 var(--s), -1.5px -1.5px 0 var(--s), 1.5px -1.5px 0 var(--s), -1.5px 1.5px 0 var(--s), 0 0 14px rgba(0, 0, 0, 0.85); }
+  .fl-vert .fl-text { font-size: 1.55rem; }
+  /* 会話の箱: 下に、幅いっぱい（右下のボタンの上） */
+  .dg-box { left: 10px; right: 10px; width: auto; bottom: 52px; transform: none; min-height: 112px; padding: 22px 16px 14px; }
+  .dg-who { left: 14px; gap: 8px; padding: 2px 12px 3px; font-size: 0.9rem; }
+  .dg-who.inner { font-size: 0.74rem; }
+  .dg-text { font-size: 1.04rem; line-height: 1.7; }
+  .dg-box.record .dg-text { font-size: 0.9rem; }
+  .dg-skip { right: 12px; font-size: 0.66rem; }
+  .dg-loop { right: 10px; bottom: 4px; font-size: 0.58rem; }
+  /* 渡すもの・もう一度: 下から出る */
+  .dg-give { left: 10px; right: 10px; top: auto; bottom: 52px; width: auto; max-height: 72vh; overflow-y: auto; transform: none; padding: 12px; animation: dg-in 0.3s ease-out; }
+  .dg-give-k { font-size: 1.05rem; }
+  .dg-give-q p { font-size: 0.8rem; }
+  .dg-gi img { width: 84px; height: 58px; }
+  .dg-gi b { font-size: 0.92rem; }
+  .dg-gi small { font-size: 0.72rem; }
+  .dg-retry { left: 10px; right: 10px; bottom: 52px; width: auto; gap: 10px; padding: 10px 12px; }
+  .dg-retry img { width: 52px; height: 52px; }
+  .dg-retry b { font-size: 0.98rem; }
+  .dg-rec { left: 12px; right: 12px; top: calc(80px + 25vh); bottom: 200px; }
+  .dg-crack span { font-size: 2.6rem; letter-spacing: 0.3em; }
+  .dg-lost-in { flex-direction: column; gap: 14px; padding: 20px; text-align: center; }
+  .dg-lost img { width: 88px; height: 88px; }
+  .dg-lost-text b { font-size: 1.2rem; }
+  /* カットイン: 絵は縦長（854×1280）なので、画面の幅に合わせる。決め台詞は、画面の幅で大きさを決める */
+  .dg-cutin-band { top: 30%; height: 40%; }
+  .dg-cutin img { left: -8%; top: 12%; width: 116%; height: auto; }
+  .dg-cutin-text { right: 4%; top: 70%; }
+  .dg-cutin-text b { font-size: min(3.2rem, calc(86vw / var(--n, 8))); }
+  .dg-cutin.trio img.ci-trio { top: 22%; width: 62%; height: auto; }
+  .dg-cutin.trio img.ci-trio-0 { left: -12%; }
+  .dg-cutin.trio img.ci-trio-1 { left: 19%; }
+  .dg-cutin.trio img.ci-trio-2 { left: 50%; }
+  .dg-cutin.trio .dg-cutin-text { top: 76%; }
+}
+/* 縦持ちで、高さが低い画面（iPhone SE など）: コメント欄の帯を低く、流れるセリフの字を小さく（下で切れないように） */
+@media (orientation: portrait) and (max-width: 640px) and (max-height: 720px) {
+  .dg-chat { height: 21vh; }
+  .dg-flow, .dg-pin { inset: calc(72px + 21vh) 0 176px 0; }
+  .fl-text { font-size: 1.42rem; }
+  .fl-vert .fl-text { font-size: 1.3rem; }
+  .dg-box { min-height: 100px; }
+  .dg-text { font-size: 0.98rem; }
+}
+
+/* ================================================================ 記録の CG を大きく見る（Records.tsx の rec-view）
+   横持ち: 絵を左に高さいっぱい、そのときの文と ← → を右に（上下にならべると、絵が小さくなりすぎるので） */
+@media (orientation: landscape) and (max-height: 520px) {
+  .rec-view { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: 1fr auto; align-items: center; gap: 10px 16px; padding: 12px 18px; }
+  .rec-view-pic { grid-row: 1 / 3; width: min(62vw, (100vh - 24px) * 1.5); }
+  .rec-view-cap { width: 100%; max-height: calc(100vh - 80px); overflow-y: auto; padding: 8px 12px; }
+  .rec-view-cap p { font-size: 0.76rem; line-height: 1.6; }
+  .rec-view-nav button { padding: 4px 10px; font-size: 0.72rem; }
+  .rec-cgs { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+}

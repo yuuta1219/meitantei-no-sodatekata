@@ -30,6 +30,7 @@ import { playBgm, stopBgm } from './bgm';
 import { BGM_PLAN, bgmAt } from './bgmCues';
 import { BaseEmblem, EdgeBlur, GameFrame, IconLog, IconSkip, IconSound } from '../ui/Frame';
 import { chatFor, scTier } from './streamChat';
+import { channelAudio } from '../ui/iosAudio';
 
 /** 作ってある声（scripts/voice.mts が書く一覧）。無いセリフは鳴らさない */
 const VOICES = new Set<string>(voiceList as string[]);
@@ -190,8 +191,9 @@ export function Kamishibai({
   const voiceRef = useRef<HTMLAudioElement | null>(null);
   /** いまの行の声が終わったか（オート用）。声の無い行は、はじめから true */
   const [voiceDone, setVoiceDone] = useState(true);
-  const play = (src: string, volume: number, rate = 1) => {
-    const a = new Audio(src);
+  // iPhone では、押した瞬間に用意した入れ物を使いまわす（src/ui/iosAudio.ts。PC・Android は new Audio と同じ）
+  const play = (src: string, volume: number, rate = 1, ch: 'voice' | 'sfx' = 'sfx') => {
+    const a = channelAudio(ch, src);
     a.volume = volume;
     // 声だけ速さをかける（効果音は 1 のまま。音の高さは変えない＝preservesPitch は既定の true）
     a.playbackRate = rate;
@@ -215,7 +217,7 @@ export function Kamishibai({
     if (!VOICES.has(key) || volOf('voice') <= 0) return;
     setVoiceDone(false);
     const t = setTimeout(() => {
-      const a = play(`${VOICE_BASE}${key}.mp3`, volOf('voice'), speedNow());
+      const a = play(`${VOICE_BASE}${key}.mp3`, volOf('voice'), speedNow(), 'voice');
       a.onended = a.onerror = () => setVoiceDone(true);
       voiceRef.current = a;
     }, bySpeed(VOICE_DELAY_MS));
@@ -528,7 +530,7 @@ export function Kamishibai({
         </div>
       ) : null}
 
-      {peek && <div className="ks-peek-hint">クリックで、もどる</div>}
+      {peek && <div className="ks-peek-hint">押すと、もどる</div>}
       <TransitionLayer t={tr} />
       <GameFrame />
       {/* 枠の上のまん中の飾り */}

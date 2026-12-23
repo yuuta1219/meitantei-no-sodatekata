@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { DEBATES } from '../src/debate/rounds';
-import { DEFAULT_CAST, bottomShowing, faceY, layoutFor, seatPos, shotFor, type Shot } from '../src/debate/stage';
+import { DEFAULT_CAST, bottomShowing, faceY, fitFov, layoutFor, seatPos, shotFor, type Shot } from '../src/debate/stage';
 
 const casts = Object.values(DEBATES).map((d) => ({ id: d.id, cast: d.cast ?? DEFAULT_CAST }));
 /** 氷室の目線は、見る点が左右に ±0.8 ゆれる（Stage3D の sway） */
@@ -59,6 +59,35 @@ describe('討論の舞台', () => {
           const x = (p.x + 1) * 640;
           expect(x, `${id} ${s.who}`).toBeGreaterThan(120);
           expect(x, `${id} ${s.who}`).toBeLessThan(1000);
+        }
+      }
+    }
+  });
+
+  it('スマホの縦持ち（390×844）では、たての画角を広げる。横長の画面は、そのまま（12/23）', () => {
+    expect(fitFov(50, 1280 / 800)).toBe(50);
+    expect(fitFov(50, 1)).toBe(50);
+    const p = fitFov(50, 390 / 844);
+    expect(p).toBeGreaterThan(70);
+    expect(p).toBeLessThan(90);
+  });
+
+  it('スマホの縦持ちで画角を広げても、氷室の目線・話す人へのカットで、切れめは円卓にかくれる（氷室のアップは広げない＝Stage3D の wide）', () => {
+    const aspect = 390 / 844;
+    const wide = (o: Shot): Shot => ({ ...o, fov: fitFov(o.fov, aspect) });
+    for (const { id, cast } of casts) {
+      const L = layoutFor(cast);
+      for (const s of L.seats.filter((x) => x.who !== 'himuro')) {
+        for (const o of sways(L.overview)) expect(bottomShowing(s, wide(o), L.tableR, 0.3, aspect), `${id} ${s.who}`).toBe(0);
+      }
+      for (const sp of L.seats) {
+        for (const [tone, n] of [['say', 0], ['say', 1], ['say', 2], ['say', 3], ['say', 4], ['say', 5], ['claim', 0], ['crack', 0], ['inner', 0]] as const) {
+          const shot = sp.who === 'himuro' ? shotFor(sp, tone, n) : wide(shotFor(sp, tone, n));
+          for (const o of L.seats) {
+            if (o.who === 'himuro' && sp.who !== 'himuro') continue;
+            if (Math.hypot(shot.pos.x - seatPos(o).x, shot.pos.z - seatPos(o).z) < 1.4) continue;
+            expect(bottomShowing(o, shot, L.tableR, 0.03, aspect), `${id} ${sp.who} ${tone}${n} → ${o.who}`).toBe(0);
+          }
         }
       }
     }

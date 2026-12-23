@@ -33,6 +33,7 @@ import { cgKey, markCg } from '../story/gallery';
 import { TransitionLayer, coverMs, revealMs, type TransState } from '../ui/Transition';
 import voiceList from '../story/voices.json';
 import { splitLong } from './speech';
+import { channelAudio } from '../ui/iosAudio';
 import './debate.css';
 
 const A = (p: string) => `../${p}`;
@@ -103,7 +104,8 @@ function playVoice(who: string, text: string): HTMLAudioElement | null {
   audio.__debateVoice = null;
   const key = voiceKey(who, text);
   if (!who || !VOICES.has(key)) return null;
-  const a = new Audio(A(`voice/${key}.mp3`));
+  // iPhone では、押した瞬間に用意した入れ物を使いまわす（src/ui/iosAudio.ts）
+  const a = channelAudio('voice', A(`voice/${key}.mp3`));
   a.volume = volOf('voice');
   // 速さ（設定の speed。12/23 本人「1.2倍〜4倍速」）。音の高さは変えない
   a.playbackRate = speedNow();
@@ -132,10 +134,12 @@ function waitLine(who: string, text: string, minMs: number, done: () => void, on
   const a = playVoice(who, text);
   onAudio?.(a);
   if (!a) voiceOk = true;
-  else {
-    a.onended = () => window.setTimeout(() => ((voiceOk = true), finish()), bySpeed(350));
-    // 声のファイルがまだ無い（ElevenLabs をまだ作っていない など）ときは、文の長さのぶんだけ待つ（すぐ次へ流れないように）
-    a.onerror = () => window.setTimeout(() => ((voiceOk = true), finish()), bySpeed(600 + [...text].length * 110));
+  const onEnd = () => window.setTimeout(() => ((voiceOk = true), finish()), bySpeed(350));
+  // 声のファイルがまだ無い（ElevenLabs をまだ作っていない など）ときは、文の長さのぶんだけ待つ（すぐ次へ流れないように）
+  const onErr = () => window.setTimeout(() => ((voiceOk = true), finish()), bySpeed(600 + [...text].length * 110));
+  if (a) {
+    a.onended = onEnd;
+    a.onerror = onErr;
   }
   // 待ちは、速さで割る（声は playbackRate で速くなるので、声の終わりを待つのはそのまま）
   const t = window.setTimeout(() => ((minOk = true), finish()), bySpeed(minMs));
@@ -143,10 +147,9 @@ function waitLine(who: string, text: string, minMs: number, done: () => void, on
   return () => {
     clearTimeout(t);
     clearTimeout(safety);
-    if (a) {
-      a.onended = null;
-      a.onerror = null;
-    }
+    // iPhone では声の入れ物を使いまわすので、次の行がもうつけたものは外さない（自分でつけたものだけ外す）
+    if (a && a.onended === onEnd) a.onended = null;
+    if (a && a.onerror === onErr) a.onerror = null;
   };
 }
 

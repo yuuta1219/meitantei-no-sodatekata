@@ -132,7 +132,7 @@ export function TitleScreen({
       </header>
 
       {!open ? (
-        <div className="tt-press">クリックして はじめる</div>
+        <div className="tt-press">{touch ? 'タップして はじめる' : 'クリックして はじめる'}</div>
       ) : (
         <nav className="tt-menu" aria-label="タイトルメニュー">
           {items.map((it, i) => (
@@ -159,7 +159,8 @@ export function TitleScreen({
       )}
 
       <footer className="tt-foot">
-        {touch && <span className="tt-pc">PC でのプレイがおすすめです（討論のパートは、マウスでの操作が前提です）</span>}
+        {/* スマホ（12/23 本人「スマホ対応いけたりできる？縦持ち横持ち」で、縦でも横でも遊べるようにした）。縦のときだけ、横向きをすすめる（mobile.css） */}
+        {touch && <span className="tt-pc tt-rotate">横向きにすると、絵と文字が大きく見られます</span>}
         <span>© 名探偵の育てかた</span>
       </footer>
 

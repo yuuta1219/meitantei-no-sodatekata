@@ -12,6 +12,7 @@
 import { soundIsOn } from './script';
 import { subscribeSettings, volOf } from '../ui/settings';
 import { markHeard } from './bgmRoom';
+import { spareAudio } from '../ui/iosAudio';
 
 /** BGM の音量（声は 1、効果音は SFX_VOLUME）。うるさいと言われたら、ここだけ下げる（曲ごとにいじらない）。遊ぶ人の設定（src/ui/settings.ts）は、これにかける */
 export const BGM_VOLUME = 0.2;
@@ -170,7 +171,8 @@ export function playBgm(name: string, base = '../'): void {
   }
   if (cur) retire(cur);
   const src = `${base}bgm/${real}.mp3`;
-  const el = st.__bgmPool?.pop() ?? new Audio();
+  // iPhone では、押した瞬間に用意した入れ物から（src/ui/iosAudio.ts。PC・Android は new Audio）
+  const el = st.__bgmPool?.pop() ?? spareAudio();
   el.loop = !ONCE.has(real);
   el.volume = 0;
   el.src = src;

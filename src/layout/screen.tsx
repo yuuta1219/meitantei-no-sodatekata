@@ -10,6 +10,7 @@ import { createRoot } from 'react-dom/client';
 import { Kamishibai } from '../story/Kamishibai';
 import { PROLOGUE } from '../story/index';
 import '../ui/styles.css';
+import '../ui/mobile.css';
 import './layout.css';
 
 // 試しの画面では、声・効果音・BGM を鳴らさない（12/23 本人「テスト画面で音声出さないで」。見くらべでは画面がいくつも同時に開くので）。

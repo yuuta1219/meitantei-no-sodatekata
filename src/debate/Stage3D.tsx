@@ -10,7 +10,7 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { FACES, spriteName } from './faces';
-import { DEFAULT_CAST, TABLE_Y, layoutFor, shotFor, seatPos, type Seat, type Shot, type StageWho, type Tone } from './stage';
+import { DEFAULT_CAST, TABLE_Y, fitFov, layoutFor, shotFor, seatPos, type Seat, type Shot, type StageWho, type Tone } from './stage';
 
 export type { StageWho, Tone } from './stage';
 interface Props {
@@ -233,6 +233,10 @@ export default function Stage3D(props: Props) {
     let shake = 0;
     let flash = 0;
     let cuts = 0;
+    // 縦長の画面で、たての画角を広げる度合い（0〜1）。氷室のアップだけは広げない（氷室は円卓の外に立つので、広げると太ももの切れめが映る。tests/stage.test.ts）
+    let wide = 1;
+    let wideFrom = 1;
+    let wideTo = 1;
     cam.pos.copy(to.pos);
     cam.look.copy(to.look);
 
@@ -244,6 +248,8 @@ export default function Stage3D(props: Props) {
       // 話す人が変わったら、すばやく回りこむ（遅いと、話しはじめてもカメラが前の人を映していて、おかしく見える）
       dur = next.pov ? 1.0 : sameSide ? 0.35 : 0.5;
       to = next;
+      wideFrom = wide;
+      wideTo = sp?.c.who === 'himuro' && !next.pov ? 0 : 1;
       tStart = performance.now();
       if (p.tone === 'crack') {
         shake = 1;
@@ -317,8 +323,11 @@ export default function Stage3D(props: Props) {
       camera.up.set(0, 1, 0);
       camera.lookAt(cam.look);
       camera.rotateZ(cam.roll);
-      if (Math.abs(camera.fov - cam.fov) > 0.01) {
-        camera.fov = cam.fov;
+      // 縦長の画面（スマホの縦持ち）では、たての画角を広げる（stage.ts の fitFov）
+      wide = THREE.MathUtils.lerp(wideFrom, wideTo, e);
+      const fov = THREE.MathUtils.lerp(cam.fov, fitFov(cam.fov, camera.aspect), wide);
+      if (Math.abs(camera.fov - fov) > 0.01) {
+        camera.fov = fov;
         camera.updateProjectionMatrix();
       }
       candle.intensity = 6.5 + Math.sin(now / 130) * 0.7 + Math.random() * 0.5;

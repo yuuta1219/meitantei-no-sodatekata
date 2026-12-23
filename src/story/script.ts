@@ -5,6 +5,7 @@
 import { SPRITE_FACES } from '../debate/faces';
 import { STORY_FACES } from './storyFaces';
 import { getSettings, volOf } from '../ui/settings';
+import { channelAudio } from '../ui/iosAudio';
 import { parseScript as parseBase, type ParsedScript, type StoryLine, type StoryPage } from '../../scripts/lib/story.mts';
 
 export type { ParsedScript, StoryLine, StoryPage };
@@ -77,10 +78,11 @@ const playingSfx = new Set<HTMLAudioElement>();
 export function playSfx(name: string, base = '../'): void {
   if (!soundIsOn()) return;
   try {
-    const a = new Audio(`${base}sfx/${name}.mp3`);
+    // iPhone では、押した瞬間に用意した入れ物を使いまわす（src/ui/iosAudio.ts）。使いまわすので、ended は onended で（つけ足さない）
+    const a = channelAudio('sfx', `${base}sfx/${name}.mp3`);
     a.volume = SFX_VOLUME * volOf('sfx');
     playingSfx.add(a);
-    a.addEventListener('ended', () => playingSfx.delete(a));
+    a.onended = () => playingSfx.delete(a);
     void a.play().catch(() => playingSfx.delete(a));
   } catch {
     /* 音が鳴らなくても、遊べる */

@@ -124,6 +124,16 @@ export function shotFor(c: Seat, tone: Tone, n: number): Shot {
 }
 
 /**
+ * 画面の縦横の比に合わせた、たての画角（度）。スマホの縦持ち（12/23）のような縦長の画面では、横が見えなさすぎるので、たての画角を広げる。
+ * 横の画角が、正方形の画面のときと同じになるまで広げる（広げすぎると、ゆがむので、tan で 1.8 倍まで）。横長の画面（aspect >= 1）は、そのまま
+ */
+export function fitFov(fov: number, aspect: number): number {
+  if (aspect >= 1) return fov;
+  const k = Math.min(1 / aspect, 1.8);
+  return THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(fov / 2)) * k));
+}
+
+/**
  * 立ち絵の下のはし（太ももの切れめ）のうち、カメラから見えてしまう点の数（円卓にかくれていない・画面に入っている）。
  * lift = 切れめより、どれだけ上の線で見るか（ゆとりを見るとき）。立ち絵は、たての軸だけカメラのほうを向く（Stage3D と同じ）。テストと、配置を決めるときに使う
  */
