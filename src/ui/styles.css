@@ -952,15 +952,24 @@ body:has(.ks) .sys-bar { display: none; }
 .xp-pin.sealed .xp-pin-tag { opacity: 0.7; }
 
 /* ================================================================ 紙芝居の会話（12/23 夜 本人が /layout/ で決めた形「全画面・浮いた文字」）
-   会話の箱はなし。下のグラデーション（.ks-under）の上に、明朝体の文字を浮かせる。名前の下に、このゲームの合図の赤い糸（結び目つき。src/ui/red-thread.svg）。
+   会話の箱はなし。下のグラデーション（.ks-under）の上に、明朝体の文字を浮かせる。名前は深紅のリボン（12/23 夜 本人「やっぱ深紅のリボンで」。いちど赤い糸にしたのを変えた）。
    フッターは、文字がぎりぎり入る細い1行。リビングの雑談（.hub）の箱は、前のまま（.ks > .ks-box だけ変える）。スマホは mobile.css */
 .ks > .ks-box, .ks > .ks-box.narr { bottom: 40px; width: min(1120px, calc(100% - 140px)); min-height: 0; padding: 0; background: none; border: 0; outline: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .ks > .ks-box::before { display: none; }
 .ks > .ks-box .ks-text { min-height: 3.5em; font-family: 'Noto Serif JP', serif; font-weight: 500; letter-spacing: 0.04em; font-size: clamp(1.1rem, 1.75vw, 1.7rem); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95), 0 0 12px rgba(0, 0, 0, 0.75), 0 0 28px rgba(0, 0, 0, 0.5); }
 .ks > .ks-box .ks-text.sfx { font-weight: 700; }
-.ks > .ks-box .ks-who { position: relative; top: auto; left: auto; transform: none; display: inline-flex; margin: 0 0 8px; padding: 0 0 14px 28px; gap: 0; background: none; border: 0; box-shadow: none; font-size: clamp(1rem, 1.3vw, 1.2rem); letter-spacing: 0.32em; color: #f6e8c8; text-shadow: 0 0 14px rgba(224, 69, 94, 0.28), 0 2px 6px #000; }
-.ks > .ks-box .ks-who::after { content: none; }
-.ks > .ks-box .ks-who::before { content: ''; position: absolute; left: -2px; bottom: -8px; flex: none; width: 340px; height: 30px; transform: none; box-shadow: none; background: url('./red-thread.svg') left center / 340px 30px no-repeat; filter: drop-shadow(0 0 5px rgba(224, 69, 94, 0.75)); }
+.ks > .ks-box .ks-who { position: relative; top: auto; left: auto; transform: none; display: inline-flex; margin: 0 0 10px; padding: 5px 84px 6px 24px; gap: 0; border: 0; box-shadow: none; font-size: clamp(1rem, 1.3vw, 1.2rem); letter-spacing: 0.32em; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  /* 深紅の帯（12/23 夜 本人「やっぱ深紅のリボンで」＝案 b）: 左はしをななめに切って、右へ向かって透明に消える。帯には、うっすらダマスク柄のような模様（Codex の案2のように） */
+  background:
+    radial-gradient(ellipse 5px 7px at 50% 50%, rgba(255, 214, 220, 0.1) 0 60%, transparent 70%) 0 0 / 16px 18px,
+    radial-gradient(circle at 50% 50%, rgba(255, 214, 220, 0.07) 0 1.5px, transparent 2.5px) 8px 9px / 16px 18px,
+    linear-gradient(90deg, rgba(150, 22, 42, 0.96) 0%, rgba(140, 20, 40, 0.82) 55%, rgba(140, 20, 40, 0) 100%);
+  clip-path: polygon(12px 0, 100% 0, 100% 100%, 0 100%);
+  -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 84px), transparent 100%); mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 84px), transparent 100%); }
+/* 帯の上下のふちに、金の細い線（右へ消えていく） */
+.ks > .ks-box .ks-who::before, .ks > .ks-box .ks-who::after { content: ''; position: absolute; left: 10px; right: 0; flex: none; width: auto; height: 1px; transform: none; box-shadow: none; background: linear-gradient(90deg, #ecd39a, rgba(236, 211, 154, 0)); }
+.ks > .ks-box .ks-who::before { top: 0; }
+.ks > .ks-box .ks-who::after { bottom: 0; left: 0; }
 .ks-base { left: 12px; right: 12px; bottom: 12px; height: 20px; background: none; border-top: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .ks-base::before, .ks-base::after { display: none; }
 .ks-bar { left: 56px; right: 56px; bottom: 0; }
