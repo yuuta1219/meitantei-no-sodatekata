@@ -32,6 +32,7 @@ import { useSaveWhere } from '../game/saves';
 import { cgKey, markCg } from '../story/gallery';
 import { TransitionLayer, coverMs, revealMs, type TransState } from '../ui/Transition';
 import voiceList from '../story/voices.json';
+import { splitLong } from './speech';
 import './debate.css';
 
 const A = (p: string) => `../${p}`;
@@ -118,7 +119,7 @@ const stopVoice = () => {
  * 1行ぶんの待ち。声があれば、声が終わるまで（＋少し）待つ。短い行でも minMs は待つ。
  * もどり値で止める（行がとばされたとき）
  */
-function waitLine(who: string, text: string, minMs: number, done: () => void): () => void {
+function waitLine(who: string, text: string, minMs: number, done: () => void, onAudio?: (a: HTMLAudioElement | null) => void): () => void {
   let minOk = false;
   let voiceOk = false;
   let fired = false;
@@ -129,6 +130,7 @@ function waitLine(who: string, text: string, minMs: number, done: () => void): (
     }
   };
   const a = playVoice(who, text);
+  onAudio?.(a);
   if (!a) voiceOk = true;
   else {
     a.onended = () => window.setTimeout(() => ((voiceOk = true), finish()), bySpeed(350));
@@ -502,12 +504,63 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
       dur: dur + bySpeed(2600),
       born: performance.now(),
     };
+    // 最後の討論の独白（押すところのない語り）は、長い文を2回に分けて出す。声は1つのまま、後半にさしかかったら後半を出す
+    const parts = current(dsRef.current).mode === 'speech' && !hasRed ? splitLong(s.text) : null;
+    if (parts) {
+      fly.stmt = { ...s, text: parts[0] };
+      fly.dur = (lineMs(parts[0]) + lineMs(parts[1])) / speedNow() + bySpeed(2600);
+    }
     // ひとつ前のセリフまでだけ残す（12/21 本人「1個前までしか表示しなくていい、薄く」）
     setFlies((fs) => [...fs.slice(-1), fly]);
-    return waitLine(s.who, s.text, VOICES.has(voiceKey(s.who, s.text)) ? 900 + (hasRed ? 1200 : 0) : dur * speedNow(), () => {
-      setLi(li + 1);
-      setSeq((k) => k + 1);
-    });
+    let second = 0;
+    const showSecond = () => {
+      if (!parts || second) return;
+      second = 1;
+      const m = n + 37;
+      const v2 = VARIANTS[Math.floor(hash(m) * VARIANTS.length)];
+      // 前半とかさならないように、横書きは前半と反対の段に出す
+      const fly2: Fly = {
+        id: ++flyId,
+        stmt: { ...s, text: parts[1] },
+        v: v2,
+        x: v2 === 'vert' ? 8 + hash(m + 1) * 56 : 4 + hash(m + 1) * 24,
+        y: v2 === 'vert' ? 16 : (li + laps + 1) % 2 ? 38 + hash(m + 2) * 14 : 17 + hash(m + 2) * 12,
+        dur: lineMs(parts[1]) / speedNow() + bySpeed(2600),
+        born: performance.now(),
+      };
+      setFlies((fs) => [...fs.slice(-1), fly2]);
+    };
+    // 声がないとき（まだ作っていない声）は、前半の文字数ぶんの時間で、後半へ
+    const ratio = parts ? [...parts[0]].length / [...s.text].length : 0;
+    let fallback = 0;
+    const stop = waitLine(
+      s.who,
+      s.text,
+      VOICES.has(voiceKey(s.who, s.text)) ? 900 + (hasRed ? 1200 : 0) : dur * speedNow(),
+      () => {
+        showSecond();
+        setLi(li + 1);
+        setSeq((k) => k + 1);
+      },
+      (a) => {
+        if (!parts) return;
+        if (!a) {
+          fallback = window.setTimeout(showSecond, bySpeed((600 + [...s.text].length * 110) * ratio));
+          return;
+        }
+        // 声の、前半の文字数の割合のところで、後半を出す
+        a.ontimeupdate = () => {
+          if (a.duration && a.currentTime >= a.duration * ratio) {
+            a.ontimeupdate = null;
+            showSecond();
+          }
+        };
+      },
+    );
+    return () => {
+      stop();
+      window.clearTimeout(fallback);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [looping, li, ds.round]);
 
@@ -649,6 +702,18 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
       },
       // 開発用: いまの会話を、最後まで流したことにする（最後の討論の語りを、とばして見るとき）
       endLoop: () => setLi(loopOf(dsRef.current).length),
+      // 開発用: 最後の討論の独白（語り）の頭へ飛ぶ（12/23 長い文を2回に分けたのを見るとき）
+      speech: () => {
+        const r = debateOf(dsRef.current).rounds.findIndex((x) => x.mode === 'speech');
+        if (r < 0) return;
+        const s2 = { ...dsRef.current, round: r, result: null };
+        setDs(s2);
+        setShown(s2);
+        setQueue([]);
+        setRetry(false);
+        setLi(0);
+        setSeq((n) => n + 1);
+      },
       start: begin,
     };
   });
