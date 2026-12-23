@@ -7,6 +7,7 @@
  * この作品では、紙芝居の画面が「配信のモニター」になっている:
  *   - 色:live のページは、LIVE の表示と枠が出る
  *   - 「コメント」の行は、画面の上を右から左へ流れて、待たずに次の行へ進む
+ *   - ミナトの配信の絵が出ているあいだは、右はしにコメント欄（動かない。赤スパ・青スパつき。src/story/streamChat.ts）
  */
 import { CgPicture } from './CgPicture';
 import { BloodSplash } from './BloodSplash';
@@ -26,6 +27,7 @@ import { VOICE_CREDIT } from './credit';
 import { playBgm, stopBgm } from './bgm';
 import { BGM_PLAN, bgmAt } from './bgmCues';
 import { BaseEmblem, EdgeBlur, GameFrame, IconLog, IconSkip, IconSound } from '../ui/Frame';
+import { chatFor, scTier } from './streamChat';
 
 /** 作ってある声（scripts/voice.mts が書く一覧）。無いセリフは鳴らさない */
 const VOICES = new Set<string>(voiceList as string[]);
@@ -348,6 +350,8 @@ export function Kamishibai({
   const img = stage.img ? `${IMG_BASE}${stage.img}.jpg` : null;
   const bgName = stage.bg;
   const bg = bgName ? `${IMG_BASE}${bgName}.jpg` : null;
+  // ミナトの配信の絵が出ているあいだだけ、右はしにコメント欄（12/23 本人「赤スパとか読まれる形のコメントが表示された方がいい。討論と同じ感じで」）
+  const chat = (page.stream && bgName === page.stream) || stage.img === 'bg/stream' ? chatFor(page) : null;
   // 立ち絵は2人まで。だれかがしゃべっているあいだ、もう1人は少し暗くする
   const someoneSpeaks = stage.sprites.some((sp) => sp.speaking);
   // コメントの行のあいだは、直前のセリフを出したままにする
@@ -415,6 +419,26 @@ export function Kamishibai({
               ひなのの昔の動画は、同じ色で「動画」（12/22 本人「回想じゃなくて動画」） */}
           {isVideo(page) ? <div className="ks-memory-badge video">▶ 動画</div> : page.tone === 'memory' && <div className="ks-memory-badge">回想</div>}
 
+          {chat && (
+            <aside className="ks-chat" aria-label="配信のコメント">
+              {chat.map((c, i) =>
+                c.yen ? (
+                  <div key={i} className={`ks-sc ${scTier(c.yen)}`}>
+                    <div className="ks-sc-head">
+                      <b>{c.user}</b>
+                      <strong>¥{c.yen.toLocaleString()}</strong>
+                    </div>
+                    <span>{toKanji(c.text)}</span>
+                  </div>
+                ) : (
+                  <div key={i} className="ks-m">
+                    <b>{c.user}</b>
+                    <span>{toKanji(c.text)}</span>
+                  </div>
+                ),
+              )}
+            </aside>
+          )}
           <div className="ks-flows" aria-hidden>
             {flows.map((f) => (
               <div
