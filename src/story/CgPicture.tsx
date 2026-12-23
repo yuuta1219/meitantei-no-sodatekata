@@ -14,11 +14,7 @@
  */
 import layers from './layers.json';
 import { CG_PARTS, type Fx } from './cgParts';
-import { HairWind, type HairDef } from './HairWind';
-import trueEndHair from './hair/true-end.json';
-
-/** 風になびく髪のデータ（cgParts.ts の hair） */
-const HAIR: Record<string, HairDef> = { 'true-end': trueEndHair as HairDef };
+import { HairWind } from './HairWind';
 
 const LAYERS = layers as Record<string, string>;
 
@@ -84,7 +80,6 @@ export function CgPicture({ base, k, mode = 'all', onError }: { base: string; k:
           />
           ),
         )}
-        {def!.hair && HAIR[def!.hair] && <HairWind dir={`${base}${k}-hair/`} def={HAIR[def!.hair]} still={mode === 'still'} />}
         <Effects fx={fx} />
       </div>
     );
