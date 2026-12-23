@@ -1,7 +1,8 @@
 /**
  * 真エンドの ED の動画（12/21 本人「ページ32と33の間で、この ED 流せるといいね」）。
  * 真エンド（エンディング 三人の答え）の、船の一枚絵のページ（end/cg-true-end）のあと、最後の「TRUE END」の前に流す（App.tsx）。
- * 動画は public/ed/meitantei-ed.mp4（もとは kyozai-video/lessons/meitantei-ed/meitantei-ed.mp4。Web 用に 720p にした）。
+ * 動画は public/ed/meitantei-ed2.mp4（12/23 本人「エンディングを kyozai-video/lessons/meitantei-ed2/out/meitantei-ed2-web.mp4 に書き換えて」。720p・頭から再生できる形のまま、コピーした。
+ *   前の動画 meitantei-ed.mp4 は消した。ファイル名を変えたのは、配信やブラウザに前の動画が残って出ないように）。
  * - 終わったら、次へ。マウスを動かすと「スキップ」が出る（Esc でもとばせる）
  * - ブラウザが音つきの自動再生を止めたときは、「再生」のボタンを出す
  * - 動画が読めないときは、とばして次へ（止まったままにしない）
@@ -13,7 +14,7 @@ import { stopAllSfx } from '../story/script';
 import { markEdSeen } from '../story/bgmRoom';
 import { useSettings, volOf } from '../ui/settings';
 
-const SRC = '../ed/meitantei-ed.mp4';
+const SRC = '../ed/meitantei-ed2.mp4';
 const POSTER = '../story/end/cg-true-end.jpg';
 
 export function EdMovie({ onDone }: { onDone: () => void }) {

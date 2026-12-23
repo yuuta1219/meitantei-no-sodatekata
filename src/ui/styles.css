@@ -10,6 +10,8 @@
 }
 * { box-sizing: border-box; }
 html, body, #root { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); font-family: 'Noto Sans JP', sans-serif; }
+/* ページ全体は、スクロールではね返らせない（中のリストのはしまでスクロールしたとき、ページごと動いて、うしろの絵が見えないように。12/23） */
+html, body { overscroll-behavior: none; }
 button { font: inherit; color: inherit; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.06); border-radius: 10px; padding: 8px 16px; cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: 0.4; }
 .center { text-align: center; }
@@ -916,7 +918,7 @@ body:has(.ks) .sys-bar { display: none; }
 @media (max-width: 760px) { .tt-logo { right: 50%; transform: translateX(50%); text-align: center; max-width: 92vw; animation: none; } .tt-menu { left: 50%; transform: translateX(-50%); animation: none; } }
 
 /* ================================================================ 記録（12/22。src/ui/Records.tsx）: エンディング一覧と CG */
-.rec-eds { list-style: none; margin: 0; padding: 0 4px 0 0; display: grid; gap: 8px; overflow-y: auto; min-height: 0; }
+.rec-eds { list-style: none; margin: 0; padding: 0 4px 0 0; display: grid; gap: 8px; overflow-y: auto; min-height: 0; overscroll-behavior: contain; }
 .rec-eds li { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border: 1px solid rgba(217, 181, 106, 0.18); background: rgba(255, 255, 255, 0.02); color: rgba(233, 226, 242, 0.4); }
 .rec-eds li > i { flex: none; width: 9px; height: 9px; transform: rotate(45deg); border: 1px solid rgba(217, 181, 106, 0.5); }
 .rec-eds li.got { color: #f6efe0; border-color: rgba(217, 181, 106, 0.45); }
@@ -926,7 +928,10 @@ body:has(.ks) .sys-bar { display: none; }
 .rec-ed-body small { font-size: 0.78rem; line-height: 1.6; color: rgba(233, 226, 242, 0.62); }
 .rec-play { flex: none; padding: 6px 14px; font-family: 'Noto Serif JP', serif; font-size: 0.8rem; letter-spacing: 0.14em; color: #1a1208; background: linear-gradient(180deg, #ecd39a, #c9a55a); border: 1px solid #ecd39a; border-radius: 0; cursor: pointer; }
 .rec-play:hover, .rec-play:focus-visible { outline: none; filter: brightness(1.1); }
-.rec-cgs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); grid-auto-rows: max-content; align-content: start; gap: 10px; flex: 1 1 auto; overflow-y: auto; min-height: 0; padding: 2px 4px 2px 2px; }
+/* 記録画面のうしろの幕: ほぼ不透明・ぼかしなし（12/23 本人「スクロールしてくると、一瞬トップの画像が出てきてバグる」。
+   うしろのタイトル画面は、雲や煙が動きつづけている。すりガラスのぼかし（backdrop-filter）ごしだと、中をスクロールしたときに、ぼかしが一瞬はずれて、うしろの絵が見えることがある） */
+.rec-layer .hub-veil { background: rgba(4, 3, 8, 0.93); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.rec-cgs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); grid-auto-rows: max-content; align-content: start; gap: 10px; flex: 1 1 auto; overflow-y: auto; min-height: 0; padding: 2px 4px 2px 2px; overscroll-behavior: contain; }
 .rec-cg { position: relative; display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; padding: 0; overflow: hidden; border: 1px solid rgba(217, 181, 106, 0.4); border-radius: 0; background: #0b0912; cursor: pointer; }
 .rec-cg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.3s ease, filter 0.3s ease; filter: brightness(0.9); }
 .rec-cg:hover img, .rec-cg:focus-visible img { transform: scale(1.06); filter: brightness(1.05); }

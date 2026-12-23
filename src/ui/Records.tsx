@@ -84,7 +84,8 @@ export function Records({ endings, onPlay, onClose }: { endings: EndingRecord[];
   }, [view, got.length]);
 
   return (
-    <div className="sys-layer">
+    // rec-layer: うしろの幕を、ほぼ不透明・ぼかしなしにする（12/23 本人「記録画面でスクロールしてくると、一瞬トップの画像が出てきてバグる」。styles.css）
+    <div className="sys-layer rec-layer">
       <Panel
         title="記録"
         sub={
