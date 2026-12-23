@@ -82,8 +82,35 @@ button:disabled { cursor: not-allowed; opacity: 0.4; }
    - 絵のまわりは、同じ絵をぼかして暗くしたもの（.ks-fill）。絵のはし（おもに左右）は、だんだん、ぼやけて暗くなって、まわりとつながる
    - 背景・一枚絵・立ち絵・コメントは、全部この 3:2 の中（.ks-canvas）。cqw・cqh は .ks の大きさ */
 .ks-canvas { position: absolute; left: 50%; bottom: var(--ks-pic-bottom); width: min(100cqw, (100cqh - var(--ks-pic-bottom)) * 1.5); height: min(100cqh - var(--ks-pic-bottom), 100cqw / 1.5); translate: -50% 0; }
-.ks-fill { position: absolute; inset: -70px; background: center / cover no-repeat; filter: blur(34px) brightness(0.4) saturate(0.85); pointer-events: none; }
-.ks-memory .ks-fill { filter: blur(34px) brightness(0.36) sepia(0.7) saturate(0.7); }
+/* まわりのぼかし（3枚重ね）:
+   1. .ks-fill   … いちばん奥。同じ絵を画面いっぱいにぼかして暗く（2. でうまらない、たて長の画面の上のほうなどの、すきまうめ）
+   2. .ks-mirror … 絵とぴったり同じ位置・大きさのぼかし（まん中）と、その上下左右・ななめに、鏡のように折り返した同じ絵。
+                   絵のはしは、くっきりした絵が消えていくと、同じ絵のぼかしが見えるだけ＝つなぎ目が出ない（12/23 本人「シームレスじゃないと違和感すごい」）。
+                   寄る動きも絵と同じにする（ずれないように）
+   3. .ks-shade  … 絵の外だけ、外へ行くほど暗く（絵の四角のふちから、画面のはしへ） */
+.ks-fill { position: absolute; inset: -70px; background: center / cover no-repeat; filter: blur(40px) brightness(0.3) saturate(0.8); pointer-events: none; }
+.ks-mirror { position: absolute; left: 50%; bottom: var(--ks-pic-bottom); width: min(100cqw, (100cqh - var(--ks-pic-bottom)) * 1.5); height: min(100cqh - var(--ks-pic-bottom), 100cqw / 1.5); translate: -50% 0; filter: blur(30px) saturate(0.9); pointer-events: none; animation: ks-zoom-soft 14s ease-out forwards; }
+.ks-mirror i { position: absolute; inset: 0; background: center / 100% 100% no-repeat; }
+.ks-mirror .m-l { translate: -100% 0; scale: -1 1; }
+.ks-mirror .m-r { translate: 100% 0; scale: -1 1; }
+.ks-mirror .m-t { translate: 0 -100%; scale: 1 -1; }
+.ks-mirror .m-b { translate: 0 100%; scale: 1 -1; }
+.ks-mirror .m-tl { translate: -100% -100%; scale: -1 -1; }
+.ks-mirror .m-tr { translate: 100% -100%; scale: -1 -1; }
+.ks-mirror .m-bl { translate: -100% 100%; scale: -1 -1; }
+.ks-mirror .m-br { translate: 100% 100%; scale: -1 -1; }
+.ks-shade {
+  --w: min(100cqw, (100cqh - var(--ks-pic-bottom)) * 1.5); --h: min(100cqh - var(--ks-pic-bottom), 100cqw / 1.5); --top: calc(100cqh - var(--ks-pic-bottom) - var(--h));
+  position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(to right, rgba(5, 4, 10, 0.9) 0, rgba(5, 4, 10, 0) calc(50% - var(--w) / 2), rgba(5, 4, 10, 0) calc(50% + var(--w) / 2), rgba(5, 4, 10, 0.9) 100%),
+    linear-gradient(to bottom, rgba(5, 4, 10, 0.78) 0, rgba(5, 4, 10, 0) var(--top), rgba(5, 4, 10, 0) calc(100cqh - var(--ks-pic-bottom)), rgba(5, 4, 10, 0.6) 100%);
+}
+/* 夜・回想の色は、くっきりした絵と同じものを、ぼかしにもかける（はしで色がずれないように） */
+.ks-night .ks-mirror { filter: blur(30px) brightness(0.7) saturate(0.85) hue-rotate(-8deg); }
+.ks-night .ks-fill { filter: blur(40px) brightness(0.22) saturate(0.7) hue-rotate(-8deg); }
+.ks-memory .ks-mirror { filter: blur(30px) sepia(0.7) saturate(0.75) brightness(0.82) contrast(0.95); }
+.ks-memory .ks-fill { filter: blur(40px) brightness(0.26) sepia(0.7) saturate(0.7); }
 .ks-canvas > .ks-img {
   animation: ks-zoom-soft 14s ease-out forwards, ks-in 0.8s ease-out; overflow: hidden;
   -webkit-mask-image: linear-gradient(to right, transparent 0, #000 9%, #000 91%, transparent 100%), linear-gradient(to bottom, transparent 0, #000 4%, #000 90%, transparent 100%);
@@ -396,7 +423,7 @@ button:disabled { cursor: not-allowed; opacity: 0.4; }
 /* せまい画面（スマホのたて）: 文が3行になるので、箱を少し高くする。案内は消して、クレジットは2行で箱の下へ。ボタンは、しるしだけにする（名前の札とぶつからないように） */
 @container ks (max-width: 640px) {
   /* 箱が少し高くなるので、絵の下のはしも上げる（.ks 自身はこの問い合わせの外なので、絵の場所に書く） */
-  .ks-canvas { --ks-pic-bottom: 123px; }
+  .ks-canvas, .ks-mirror, .ks-shade { --ks-pic-bottom: 123px; }
   .ks-box { min-height: 142px; padding: 24px 20px 18px; width: calc(100% - 36px); bottom: 52px; }
   .ks-base { left: 10px; right: 10px; bottom: 10px; height: 88px; }
   .ks-bar { left: 24px; right: 24px; bottom: 5px; }

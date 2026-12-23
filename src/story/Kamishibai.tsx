@@ -41,6 +41,8 @@ const SPRITE_BASE = '../sprite/';
 const VOICE_BASE = '../voice/';
 const SFX_BASE = '../sfx/';
 const VOICE_DELAY_MS = 200;
+/** 絵のまわりのぼかし: まん中（絵と同じ位置）と、上下左右・ななめに、鏡のように折り返した同じ絵 */
+const MIRRORS = ['c', 'l', 'r', 't', 'b', 'tl', 'tr', 'bl', 'br'] as const;
 const COMMENT_WHO = 'コメント';
 /** コメントの行は、流してからこの時間で次へ */
 const COMMENT_NEXT_MS = 900;
@@ -367,6 +369,8 @@ export function Kamishibai({
   const img = stage.img ? `${IMG_BASE}${stage.img}.jpg` : null;
   const bgName = stage.bg;
   const bg = bgName ? `${IMG_BASE}${bgName}.jpg` : null;
+  /** 絵のまわりのぼかしに使う絵（一枚絵があれば一枚絵、なければ背景） */
+  const fill = img ?? bg;
   // ミナトの配信の絵が出ているあいだだけ、右はしにコメント欄（12/23 本人「赤スパとか読まれる形のコメントが表示された方がいい。討論と同じ感じで」）
   const chat = (page.stream && bgName === page.stream) || stage.img === 'bg/stream' ? chatFor(page) : null;
   // 立ち絵は2人まで。だれかがしゃべっているあいだ、もう1人は少し暗くする
@@ -422,9 +426,19 @@ export function Kamishibai({
         if (!page.title) setPeek((x) => !x);
       }}
     >
-      {/* 絵の場所。絵は 3:2 のまま全部見せて、まわりは同じ絵のぼかし（12/23 本人。styles.css の .ks-canvas） */}
+      {/* 絵の場所。絵は 3:2 のまま全部見せて、まわりは同じ絵のぼかし（12/23 本人。styles.css の .ks-canvas）。
+          ぼかしは、絵とぴったり同じ位置・大きさに置き、外がわは鏡のように折り返して続ける（.ks-mirror）。絵のはしは「同じ絵がだんだんぼやける」だけになって、つなぎ目が出ない（12/23 本人「シームレスじゃないと違和感すごい」） */}
       <div className="ks-stage">
-        {(img || bg) && <div className="ks-fill" style={{ backgroundImage: `url(${img ?? bg})` }} />}
+        {fill && <div className="ks-fill" style={{ backgroundImage: `url(${fill})` }} />}
+        {fill && (
+          <div key={fill} className="ks-mirror" aria-hidden>
+            {MIRRORS.map((m) => (
+              <i key={m} className={`m-${m}`} style={{ backgroundImage: `url(${fill})` }} />
+            ))}
+          </div>
+        )}
+        {/* 絵の外は、外へ行くほど暗く */}
+        {fill && <div className="ks-shade" />}
         {/* 背景・一枚絵・立ち絵・コメントは、全部この中 */}
         <div className="ks-canvas">
           {img && page.img && <CgPicture key={page.img} base={IMG_BASE} k={page.img} onError={() => setBrokenImg((b) => ({ ...b, [page.img!]: true }))} />}
@@ -441,10 +455,6 @@ export function Kamishibai({
               />
             ))}
           </div>
-          <div className="ks-tint" />
-          {page.fx && <div key={`fx-${pageIdx}`} className={`ks-fx ks-fx-${page.fx}`} />}
-          {/* 演出:blood = 血しぶきがついて、下へたれる（プロローグの「ゴッ」のあと。12/22 本人） */}
-          {page.fx === 'blood' && <BloodSplash key={`blood-${pageIdx}`} src={`${IMG_BASE}fx/blood.jpg`} />}
           {page.tone === 'live' && <div className="ks-live-badge">● LIVE</div>}
           {/* 回想のページ: 色をあせさせて、左上に「回想」と出す（12/22 本人「21:56 のあと 20:30 になってとまどった。回想の見せ方を変える」）。
               ひなのの昔の動画は、同じ色で「動画」（12/22 本人「回想じゃなくて動画」） */}
@@ -483,6 +493,11 @@ export function Kamishibai({
             ))}
           </div>
         </div>
+        {/* 色味（下を暗く・LIVE の赤いふち・夕方の色）と、フラッシュ・血しぶきは、絵の四角だけでなく画面ぜんたいに（四角のふちに線が出ないように） */}
+        <div className="ks-tint" />
+        {page.fx && <div key={`fx-${pageIdx}`} className={`ks-fx ks-fx-${page.fx}`} />}
+        {/* 演出:blood = 血しぶきがついて、下へたれる（プロローグの「ゴッ」のあと。12/22 本人） */}
+        {page.fx === 'blood' && <BloodSplash key={`blood-${pageIdx}`} src={`${IMG_BASE}fx/blood.jpg`} />}
         {/* 画面のはしっこだけ、ぼかす */}
         <EdgeBlur />
         {page.title && (

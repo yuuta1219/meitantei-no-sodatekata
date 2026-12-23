@@ -4,7 +4,7 @@
    12/23 に、/layout/ で A〜E を見くらべて、本人が「E（ぼかし）」に決めた → ゲームの紙芝居（styles.css の .ks-canvas・.ks-fill）がその形になった。
    いまのページは、決まった形（now）と、前の形（old＝画面いっぱいの cover・1.12倍まで寄る）だけをくらべる */
 .lt-fill { display: none; }
-html[data-layout='old'] .ks-fill { display: none; }
+html[data-layout='old'] .ks-fill, html[data-layout='old'] .ks-mirror, html[data-layout='old'] .ks-shade { display: none; }
 html[data-layout='old'] .ks-canvas { left: 0; bottom: 0; width: 100%; height: 100%; translate: none; }
 html[data-layout='old'] .ks-canvas > .ks-img { -webkit-mask-image: none; mask-image: none; animation: ks-zoom 14s ease-out forwards, ks-in 0.8s ease-out; }
 
