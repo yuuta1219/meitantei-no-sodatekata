@@ -8,6 +8,8 @@
  *   - 色:live のページは、LIVE の表示と枠が出る
  *   - 「コメント」の行は、画面の上を右から左へ流れて、待たずに次の行へ進む
  *   - ミナトの配信の絵が出ているあいだは、右はしにコメント欄（動かない。赤スパ・青スパつき。src/story/streamChat.ts）
+ * 絵は 3:2 のまま全部見せて、まわりは同じ絵のぼかし（12/23 本人。styles.css の .ks-canvas・.ks-fill）。
+ * 「絵を見る」（フッター・右クリック・H キー）で、会話の箱とフッターを消して、絵だけを見られる。どこかを押すか、もう一度で、もどる
  */
 import { CgPicture } from './CgPicture';
 import { BloodSplash } from './BloodSplash';
@@ -142,6 +144,10 @@ export function Kamishibai({
   const [flows, setFlows] = useState<Flow[]>([]);
   /** 選択肢を、画面のまん中に出している */
   const [choosing, setChoosing] = useState(false);
+  /** 会話の箱を消して、絵だけを見ている（12/23 本人「箱を消して絵だけ見る機能、これもほしい」） */
+  const [peek, setPeek] = useState(false);
+  const peekRef = useRef(peek);
+  peekRef.current = peek;
   const page = pages[pageIdx];
   // このページで出るかもしれない立ち絵（差分）を、先に読みこんでおく
   useEffect(() => {
@@ -238,6 +244,7 @@ export function Kamishibai({
   }, [pageIdx, lineIdx, text, isComment, typeMs]);
 
   const next = () => {
+    if (peekRef.current) return setPeek(false); // 絵だけを見ているときは、押したら箱をもどすだけ（進まない）
     if (trRef.current) return; // 場面がかわる演出のあいだは進まない
     if (choosing) return; // 選択肢が出ているあいだは、えらぶまで進まない
     if (typing) return setTyped(text.length);
@@ -305,14 +312,14 @@ export function Kamishibai({
 
   // オート（12/22 β版の感想）: 文が出きって、声が終わったら、設定の秒数だけ待って次へ。声の無い行は、文の長さぶん読む時間をとる。選択肢では止まる
   useEffect(() => {
-    if (!settings.auto || isComment || choosing || typing || !voiceDone) return;
+    if (!settings.auto || isComment || choosing || typing || !voiceDone || peek) return;
     const read = VOICES.has(voiceKey(line.who === undefined ? 'ナレーション' : line.who, line.text)) && soundOn ? 0 : Math.min(4000, 600 + [...line.text].length * 70);
     // 読む時間とオートの間も、速さで割る（12/23 本人「4倍速」）
     const t = setTimeout(() => {
       if (!getPanel()) nextRef.current();
     }, bySpeed(read + settings.autoWait * 1000));
     return () => clearTimeout(t);
-  }, [settings.auto, settings.autoWait, settings.speed, isComment, choosing, typing, voiceDone, pageIdx, lineIdx]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [settings.auto, settings.autoWait, settings.speed, isComment, choosing, typing, voiceDone, peek, pageIdx, lineIdx]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // コメントの行: 画面に流して、少し待って次へ
   useEffect(() => {
@@ -332,6 +339,16 @@ export function Kamishibai({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (getPanel()) return; // パネル（ログ・設定など）を開いているあいだは、パネルのほうで Esc を受ける
+      // H キーで、絵だけを見る／もどる。絵だけを見ているときは、どのキーでも、もどるだけ
+      if (e.key === 'h' || e.key === 'H') {
+        e.preventDefault();
+        return setPeek((x) => !x);
+      }
+      if (peekRef.current) {
+        e.preventDefault();
+        e.stopPropagation();
+        return setPeek(false);
+      }
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         nextRef.current();
@@ -381,6 +398,9 @@ export function Kamishibai({
       <button type="button" onClick={() => openPanel('memo')} title="人物と、手に入れた手がかり">
         メモ
       </button>
+      <button type="button" data-sfx="open" onClick={() => setPeek(true)} title="会話の箱を消して、絵だけを見る（右クリック・H キーでも。どこかを押すと、もどる）">
+        絵を見る
+      </button>
       <button type="button" className="icon" data-sfx="toggle" onClick={toggleSound} title={soundOn ? '音あり（押すと、音を止める）' : '音なし（押すと、音を出す）'} aria-label={soundOn ? '音あり' : '音なし'}>
         <IconSound on={soundOn} />
       </button>
@@ -391,9 +411,20 @@ export function Kamishibai({
   );
 
   return (
-    <div className={`ks ks-${page.tone ?? 'plain'}${page.title ? ' ks-titlepage' : ''}${isVideo(page) ? ' ks-memory ks-video' : ''}`} role="dialog" aria-label="ストーリー" onClick={next}>
-      {/* 絵の場所。画面いっぱい（12/7 本人: 一回り小さくすると没入感が消えるので、やめた） */}
+    <div
+      className={`ks ks-${page.tone ?? 'plain'}${page.title ? ' ks-titlepage' : ''}${isVideo(page) ? ' ks-memory ks-video' : ''}${peek ? ' ks-peek' : ''}`}
+      role="dialog"
+      aria-label="ストーリー"
+      onClick={next}
+      onContextMenu={(e) => {
+        // 右クリックで、絵だけを見る／もどる（ブラウザのメニューは出さない）
+        e.preventDefault();
+        if (!page.title) setPeek((x) => !x);
+      }}
+    >
+      {/* 絵の場所。絵は 3:2 のまま全部見せて、まわりは同じ絵のぼかし（12/23 本人。styles.css の .ks-canvas） */}
       <div className="ks-stage">
+        {(img || bg) && <div className="ks-fill" style={{ backgroundImage: `url(${img ?? bg})` }} />}
         {/* 背景・一枚絵・立ち絵・コメントは、全部この中 */}
         <div className="ks-canvas">
           {img && page.img && <CgPicture key={page.img} base={IMG_BASE} k={page.img} onError={() => setBrokenImg((b) => ({ ...b, [page.img!]: true }))} />}
@@ -482,6 +513,7 @@ export function Kamishibai({
         </div>
       ) : null}
 
+      {peek && <div className="ks-peek-hint">クリックで、もどる</div>}
       <TransitionLayer t={tr} />
       <GameFrame />
       {/* 枠の上のまん中の飾り */}

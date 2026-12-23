@@ -75,9 +75,28 @@ button:disabled { cursor: not-allowed; opacity: 0.4; }
    - 会話の箱（.ks-box）は、台座に重ねて、下まで下げる（12/7 本人: 箱の下を、前のボタンの下の位置に合わせる）。--ks-box-bottom = 会話の箱の下のすきま（クレジットの1行ぶん）
    - ボタン（ログ・音・スキップ）は、会話の箱の上のふちの右がわに、名前の札と同じように、のせる（12/7 本人）。音のボタンは、しるしだけ
    （「絵を、枠より一回り小さくして、切らずにまん中に置く」形も作ったが、没入感が消えるので、やめた） */
-.ks { position: fixed; inset: 0; z-index: 60; background: #000; overflow: hidden; cursor: pointer; user-select: none; animation: ks-in 0.5s ease-out; container: ks / size; --ks-box-bottom: 46px; }
+.ks { position: fixed; inset: 0; z-index: 60; background: #000; overflow: hidden; cursor: pointer; user-select: none; animation: ks-in 0.5s ease-out; container: ks / size; --ks-box-bottom: 46px; --ks-pic-bottom: 112px; }
 .ks-stage { position: absolute; inset: 0; overflow: hidden; background: #000; }
-.ks-canvas { position: absolute; inset: 0; }
+/* 絵の場所（12/23 本人「画像はどの画面サイズでもちゃんと見えるように」。/layout/ で見くらべて、案E（ぼかし）に決めた）:
+   - 絵は 3:2 のまま、切らずに全部見せる（ウインドウに入る大きさ）。絵の下のはしは、会話の箱の上下のまん中（--ks-pic-bottom）。箱がかくすのは、箱の上半分だけ
+   - 絵のまわりは、同じ絵をぼかして暗くしたもの（.ks-fill）。絵のはし（おもに左右）は、だんだん、ぼやけて暗くなって、まわりとつながる
+   - 背景・一枚絵・立ち絵・コメントは、全部この 3:2 の中（.ks-canvas）。cqw・cqh は .ks の大きさ */
+.ks-canvas { position: absolute; left: 50%; bottom: var(--ks-pic-bottom); width: min(100cqw, (100cqh - var(--ks-pic-bottom)) * 1.5); height: min(100cqh - var(--ks-pic-bottom), 100cqw / 1.5); translate: -50% 0; }
+.ks-fill { position: absolute; inset: -70px; background: center / cover no-repeat; filter: blur(34px) brightness(0.4) saturate(0.85); pointer-events: none; }
+.ks-memory .ks-fill { filter: blur(34px) brightness(0.36) sepia(0.7) saturate(0.7); }
+.ks-canvas > .ks-img {
+  animation: ks-zoom-soft 14s ease-out forwards, ks-in 0.8s ease-out; overflow: hidden;
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 9%, #000 91%, transparent 100%), linear-gradient(to bottom, transparent 0, #000 4%, #000 90%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent 0, #000 9%, #000 91%, transparent 100%), linear-gradient(to bottom, transparent 0, #000 4%, #000 90%, transparent 100%);
+  mask-composite: intersect;
+}
+/* 寄る動きは、絵のはしが切れないように、1.03倍まで */
+@keyframes ks-zoom-soft { from { transform: scale(1); } to { transform: scale(1.03); } }
+/* 箱を消して、絵だけを見る（フッターの「絵を見る」・右クリック・H キー。どこかを押すと、もどる） */
+.ks-peek .ks-box, .ks-peek .ks-base, .ks-peek .ks-choices { display: none; }
+.ks-peek-hint { position: absolute; z-index: 5; right: 28px; bottom: 20px; padding: 4px 12px; border-radius: 4px; font-size: 0.8rem; color: #e9e3f3; background: rgba(8, 6, 14, 0.6); pointer-events: none; animation: ks-peek-hint 2.4s ease forwards; }
+@keyframes ks-peek-hint { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
 /* 画面のはしっこだけを、ぼかす層。まん中は、そのまま。はしへ行くほど、ぼけて、少し暗くなる */
 .gf-blur { position: absolute; inset: 0; pointer-events: none; -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); background: radial-gradient(ellipse at 50% 50%, rgba(5, 4, 10, 0) 55%, rgba(5, 4, 10, 0.5) 100%);
   -webkit-mask-image: linear-gradient(to right, #000 0%, rgba(0, 0, 0, 0.5) 3.5%, transparent 9%, transparent 91%, rgba(0, 0, 0, 0.5) 96.5%, #000 100%), linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.5) 4.5%, transparent 12%, transparent 88%, rgba(0, 0, 0, 0.5) 95.5%, #000 100%);
@@ -90,7 +109,8 @@ button:disabled { cursor: not-allowed; opacity: 0.4; }
 /* レイヤー分けした一枚絵（Kamishibai.tsx の LAYERS）。全体はいままでどおりゆっくり寄り、中の2枚が少しずつ別に動く。
    translate / scale は、別々の性質なので、同時にかけても打ち消しあわない */
 .ks-layered { overflow: hidden; }
-.ks-l { position: absolute; left: -2.5%; top: -2.5%; width: 105%; height: 105%; object-fit: cover; pointer-events: none; }
+/* 部品・レイヤーは、絵と同じ大きさで重ねる（前は 105% だった＝「ただよう」動きのなごり。12/23 に、絵を切らずに全部見せる形にして 100% に） */
+.ks-l { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 /* 奥と手前を逆にただよわせる動きは、やめた（12/21 本人「地面を滑ってるみたい」）。奥と手前は止めたまま、手前の動きの名前（.ks-lay-*）のときだけ手前を動かす */
 @keyframes ks-drift-bg { from { translate: -0.7% 0.25%; } to { translate: 0.7% -0.25%; } }
 @keyframes ks-drift-fg { from { translate: 0.9% 0; } to { translate: -0.9% 0.15%; } }
@@ -218,6 +238,8 @@ button:disabled { cursor: not-allowed; opacity: 0.4; }
 .ks-sprite { position: absolute; left: 50%; bottom: 0; height: 92%; max-width: 96%; object-fit: contain; object-position: bottom; transform: translateX(-50%); filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.55)); animation: ks-sprite-in 0.25s ease-out; transition: left 0.3s ease, filter 0.25s ease; pointer-events: none; }
 /* 会話のときは2人まで出す。左と右に分けて、しゃべっていないほうを少し暗くする */
 .ks-sprites { position: absolute; inset: 0; isolation: isolate; pointer-events: none; }
+/* 立ち絵の太ももの切れ目は、絵の下のはし（会話の箱のまん中）。「絵を見る」で箱を消しても切れ目が見えないように、下のはしで消えていく（12/23） */
+.ks-canvas > .ks-sprites { -webkit-mask-image: linear-gradient(to bottom, #000 88%, transparent 100%); mask-image: linear-gradient(to bottom, #000 88%, transparent 100%); }
 .ks-sprite.pos-left { left: 30%; max-width: 62%; }
 .ks-sprite.pos-right { left: 70%; max-width: 62%; }
 .ks-sprite.speaking { z-index: 1; }
@@ -255,7 +277,7 @@ button:disabled { cursor: not-allowed; opacity: 0.4; }
 @media (prefers-reduced-motion: reduce) { .ks-blood-splat, .ks-blood-flow { animation-duration: 0.01s !important; animation-delay: 0s !important; } }
 .ks-fx-flash { background: #fff; animation: ks-flash 0.9s ease-out forwards; }
 @keyframes ks-flash { from { opacity: 0.95; } to { opacity: 0; } }
-.ks:has(.ks-fx-shake) .ks-img { animation: ks-zoom 14s ease-out forwards, ks-shake 0.08s linear 8; }
+.ks:has(.ks-fx-shake) .ks-img { animation: ks-zoom-soft 14s ease-out forwards, ks-shake 0.08s linear 8; }
 @keyframes ks-shake { 25% { translate: -8px 4px; } 75% { translate: 7px -5px; } }
 .ks-fx-water { background: radial-gradient(ellipse at 50% 20%, rgba(120, 190, 255, 0.55), transparent 60%); animation: ks-flash 1.4s ease-out forwards; }
 .ks-fx-fire { background: radial-gradient(ellipse at 55% 60%, rgba(255, 150, 50, 0.45), transparent 45%); animation: ks-glow 2.4s ease-in-out infinite alternate; }
@@ -373,6 +395,8 @@ button:disabled { cursor: not-allowed; opacity: 0.4; }
 
 /* せまい画面（スマホのたて）: 文が3行になるので、箱を少し高くする。案内は消して、クレジットは2行で箱の下へ。ボタンは、しるしだけにする（名前の札とぶつからないように） */
 @container ks (max-width: 640px) {
+  /* 箱が少し高くなるので、絵の下のはしも上げる（.ks 自身はこの問い合わせの外なので、絵の場所に書く） */
+  .ks-canvas { --ks-pic-bottom: 123px; }
   .ks-box { min-height: 142px; padding: 24px 20px 18px; width: calc(100% - 36px); bottom: 52px; }
   .ks-base { left: 10px; right: 10px; bottom: 10px; height: 88px; }
   .ks-bar { left: 24px; right: 24px; bottom: 5px; }

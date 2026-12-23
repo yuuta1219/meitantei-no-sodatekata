@@ -41,8 +41,9 @@
 .rm-frame figcaption { position: absolute; left: 8px; top: 8px; padding: 1px 8px; border-radius: 4px; font-size: 12px; color: #fff; background: rgba(0, 0, 0, 0.6); }
 .rm-slider { cursor: ew-resize; }
 .rm-line-v { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #f3e6c4; box-shadow: 0 0 6px rgba(0, 0, 0, 0.8); pointer-events: none; }
-/* ゲームの紙芝居で、文字の箱が重なるところ（1280×800 の画面で、左右 14%・上から 78%〜94%） */
-.rm-textbox { position: absolute; left: 14%; right: 14%; top: 78%; bottom: 6%; border: 1px solid rgba(217, 181, 106, 0.8); background: rgba(10, 8, 18, 0.72); pointer-events: none; }
+/* ゲームの紙芝居で、文字の箱が重なるところ。12/23 から、絵は 3:2 のまま全部見せて、絵の下のはしが箱の上下のまん中（styles.css の .ks-canvas）。
+   箱がかくすのは、絵の下の約1割（1280×800 で 90%〜、1920×1080 で 93%〜）。横は、箱が920px なので、絵のはばによって左右 5〜18% があく */
+.rm-textbox { position: absolute; left: 10%; right: 10%; top: 90%; bottom: 0; border: 1px solid rgba(217, 181, 106, 0.8); background: rgba(10, 8, 18, 0.72); pointer-events: none; }
 /* 案が2つ以上ある絵は、カードを横いっぱいに */
 .rm-card.wide { grid-column: 1 / -1; }
 .rm .rm-fig.chosen { border-color: #6fae7c; box-shadow: 0 0 0 2px rgba(111, 174, 124, 0.6); }

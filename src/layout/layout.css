@@ -1,46 +1,12 @@
 /* 紙芝居の絵の出し方の試し（/layout/・/layout/screen.html）。本番には出ない */
 
-/* ================= 1ページの画面（screen.html）。html[data-layout] で出し方を変える */
-/* あまったところに出す、ぼかした絵 */
-.lt-fill { position: fixed; inset: -60px; z-index: 0; background: center / cover no-repeat; filter: blur(32px) brightness(0.42) saturate(0.9); }
-html[data-layout='now'] .lt-fill, html[data-layout='c'] .lt-fill { display: none; }
-/* 寄るのは1.03倍まで（A・B・D） */
-@keyframes lt-zoom { from { transform: scale(1); } to { transform: scale(1.03); } }
-/* 部品・レイヤーの絵は、いまは 105% の大きさで、はしが切れている（前の「ただよう」動きのなごり）。A・B・D は 100% にして、絵を全部見せる */
-html[data-layout='a'] .ks-l, html[data-layout='b'] .ks-l, html[data-layout='d'] .ks-l { left: 0; top: 0; width: 100%; height: 100%; }
-
-/* A: 3:2 の画面（1350×900）を、まるごとウインドウに合わせて拡大・縮小（screen.tsx が --fit を決める） */
-html[data-layout='a'] .ks { inset: auto; left: 50%; top: 50%; width: 1350px; height: 900px; transform: translate(-50%, -50%) scale(var(--fit, 1)); animation: none; }
-html[data-layout='a'] .ks-canvas > .ks-img { animation: lt-zoom 14s ease-out forwards, ks-in 0.8s ease-out; }
-
-/* B・D: 絵だけ、3:2 のまま全部見せる（まわりは、ぼかした絵） */
-html[data-layout='b'] .ks, html[data-layout='b'] .ks-stage, html[data-layout='d'] .ks, html[data-layout='d'] .ks-stage { background: transparent; }
-html[data-layout='b'] .ks-stage, html[data-layout='d'] .ks-stage { container-type: size; }
-html[data-layout='b'] .ks-canvas > .ks-img, html[data-layout='d'] .ks-canvas > .ks-img {
-  inset: auto; left: 50%; top: 50%; width: min(100cqw, 150cqh); height: min(100cqh, 66.667cqw); translate: -50% -50%;
-  animation: lt-zoom 14s ease-out forwards, ks-in 0.8s ease-out; overflow: hidden;
-}
-/* D: 文字の箱を絵に重ねない。絵の場所は、箱より上だけ */
-html[data-layout='d'] .ks-stage { bottom: 250px; }
-html[data-layout='d'] .ks-tint { display: none; }
-
-/* E: 絵の下のはしを、文字の箱の上下のまん中（画面の下から 112px。箱は下から 46〜178px）に合わせる＝箱がかくすのは、箱の上半分だけ。
-   絵のはしは、なめらかに暗くして、まわり（e＝黒、e2＝ぼかした絵）となじませる（12/23 本人「箱の半分には画像つなげて、シームレスで。画像のはしを暗くすると誤魔化せそう」） */
-html[data-layout='e'] .lt-fill { display: none; }
-html[data-layout='e'] .ks-l, html[data-layout='e2'] .ks-l { left: 0; top: 0; width: 100%; height: 100%; }
-html[data-layout='e2'] .ks, html[data-layout='e2'] .ks-stage { background: transparent; }
-html[data-layout='e'] .ks-stage, html[data-layout='e2'] .ks-stage { bottom: 112px; container-type: size; }
-html[data-layout='e'] .ks-canvas > .ks-img, html[data-layout='e2'] .ks-canvas > .ks-img {
-  inset: auto; left: 50%; bottom: 0; width: min(100cqw, 150cqh); height: min(100cqh, 66.667cqw); translate: -50% 0;
-  animation: lt-zoom 14s ease-out forwards, ks-in 0.8s ease-out; transform-origin: 50% 100%; overflow: hidden;
-  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 7%, #000 93%, transparent 100%), linear-gradient(to bottom, transparent 0, #000 6%, #000 88%, transparent 100%);
-  -webkit-mask-composite: source-in; mask-image: linear-gradient(to right, transparent 0, #000 7%, #000 93%, transparent 100%), linear-gradient(to bottom, transparent 0, #000 6%, #000 88%, transparent 100%); mask-composite: intersect;
-}
-html[data-layout='e'] .ks-tint, html[data-layout='e2'] .ks-tint { background: linear-gradient(to top, rgba(0, 0, 0, 0.7), transparent 30%); }
-
-/* C: いまのまま（cover）で、絵の下のほう（皿）に寄せる */
-html[data-layout='c'] .ks-img, html[data-layout='c'] .ks-l { object-position: 50% 92%; }
-html[data-layout='c'] .ks-canvas > .ks-img { transform-origin: 50% 92%; }
+/* ================= 1ページの画面（screen.html）。html[data-layout] で出し方を変える
+   12/23 に、/layout/ で A〜E を見くらべて、本人が「E（ぼかし）」に決めた → ゲームの紙芝居（styles.css の .ks-canvas・.ks-fill）がその形になった。
+   いまのページは、決まった形（now）と、前の形（old＝画面いっぱいの cover・1.12倍まで寄る）だけをくらべる */
+.lt-fill { display: none; }
+html[data-layout='old'] .ks-fill { display: none; }
+html[data-layout='old'] .ks-canvas { left: 0; bottom: 0; width: 100%; height: 100%; translate: none; }
+html[data-layout='old'] .ks-canvas > .ks-img { -webkit-mask-image: none; mask-image: none; animation: ks-zoom 14s ease-out forwards, ks-in 0.8s ease-out; }
 
 /* ================= 見くらべのページ（index.html） */
 html:not([data-layout]), html:not([data-layout]) body { height: auto; overflow: auto; }
