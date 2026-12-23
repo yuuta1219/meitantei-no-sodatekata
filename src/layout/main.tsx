@@ -30,6 +30,10 @@ const NAMES = [
   { id: 'd', name: 'd 墨のにじみ' },
   { id: 'e', name: 'e 人ごとの色' },
   { id: 'f', name: 'f 縦書きの名前' },
+  { id: 'g', name: 'g Claude の案「赤い糸」' },
+  { id: 'h', name: 'h 金細工のプレート（Codex の絵）' },
+  { id: 'i', name: 'i バラと茨（Codex の絵）' },
+  { id: 'j', name: 'j 鍵穴の紋章（Codex の絵）' },
 ];
 /** 1つの画面を、この横はばに縮めて見せる */
 const CELL = 620;

@@ -74,6 +74,25 @@ html[data-layout='float'][data-name='f'] .ks-who { position: absolute; left: 0; 
 html[data-layout='float'][data-name='f'] .ks-who::after { content: ''; position: absolute; top: 0; bottom: -8px; right: -18px; width: 1px; background: linear-gradient(180deg, rgba(217, 181, 106, 0.9), rgba(217, 181, 106, 0)); }
 html[data-layout='float'][data-name='f'] .ks-who::before { content: ''; position: absolute; top: -12px; left: 50%; width: 6px; height: 6px; margin-left: -3px; transform: rotate(45deg); background: #c0394f; box-shadow: 0 0 8px rgba(192, 57, 79, 0.9); }
 
+/* g Claude の案「赤い糸」（12/23 本人「claude あんは？」）: このゲームの合図の赤い糸（討論の糸・回想に入るときの糸）を、名前の下に通す。
+   左はしに小さな結び目、右へ行くほど細く消えていく。名前は金がかった白の明朝体 */
+html[data-layout='float'][data-name='g'] .ks-who { padding: 0 0 14px 28px; color: #f6e8c8; letter-spacing: 0.32em; text-shadow: 0 0 14px rgba(224, 69, 94, 0.28), 0 2px 6px #000; }
+html[data-layout='float'][data-name='g'] .ks-who::before { content: ''; position: absolute; left: -2px; bottom: -8px; width: 340px; height: 30px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='340' height='30' viewBox='0 0 340 30'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' x2='1'%3E%3Cstop offset='0' stop-color='%23ec5a72'/%3E%3Cstop offset='0.5' stop-color='%23c8394f' stop-opacity='0.9'/%3E%3Cstop offset='1' stop-color='%23c0394f' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M4 17 c2 -11 17 -12 17 -2 c0 9 -13 9 -12 0 c1 -7 12 -8 17 -2 C42 20 70 11 108 15 S190 19 236 14 S304 13 338 15' fill='none' stroke='url%28%23g%29' stroke-width='2.3' stroke-linecap='round'/%3E%3C/svg%3E") left center / 340px 30px no-repeat; filter: drop-shadow(0 0 5px rgba(224, 69, 94, 0.75)); }
+/* h〜j: Codex に描いてもらった名前の飾りの絵（字なし。緑をぬいて透明に。layout/img/name-5〜7.webp。もとは art/ui-float/name-*.png）の上に、名前の字をのせる（12/23 本人「codex とかに名前のところだけ画像生成してもいいので +3 パターン」） */
+html[data-layout='float'][data-name='h'] .ks-who, html[data-layout='float'][data-name='i'] .ks-who, html[data-layout='float'][data-name='j'] .ks-who { aspect-ratio: 5 / 1; align-items: center; background: center / 100% 100% no-repeat; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); }
+/* h 金細工のプレート: 角を切ったプレートのまん中に名前 */
+html[data-layout='float'][data-name='h'] .ks-who { width: clamp(200px, 19vw, 320px); justify-content: center; padding: 0 0 0 0.28em; background-image: url('/layout/img/name-5.webp'); color: #f6e8c8; }
+/* i バラと茨: まん中に名前、両がわにバラ。セリフもまん中そろえ（Codex の自由案のように） */
+html[data-layout='float'][data-name='i'] .ks-box { text-align: center; }
+html[data-layout='float'][data-name='i'] .ks-who { --w: clamp(300px, 28vw, 470px); width: var(--w); justify-content: center; padding: 0 0 calc(var(--w) * 0.012) 0.28em; margin-bottom: 2px; background-image: url('/layout/img/name-6.webp'); color: #f6e8c8; font-size: clamp(1.05rem, 1.45vw, 1.3rem); }
+/* j 鍵穴の紋章: 左に鍵穴のメダル、右へのびる2本の金の線のあいだに名前 */
+html[data-layout='float'][data-name='j'] .ks-who { --w: clamp(240px, 24vw, 400px); width: var(--w); justify-content: flex-start; padding: 0 0 0 calc(var(--w) * 0.22); background-image: url('/layout/img/name-7.webp'); color: #f6e8c8; }
+/* セリフを明朝体に（Codex の案のように）: &font=serif */
+html[data-font='serif'] .ks-text { font-family: 'Noto Serif JP', serif; font-weight: 500; letter-spacing: 0.04em; }
+html[data-layout='float'][data-font='serif'] .ks-text { font-size: clamp(1.1rem, 1.75vw, 1.7rem); }
+/* 絵を切らずに全部見せる（スマホの横持ちで、上下が切れないように。左右は黒）: &fit=all */
+html[data-layout='float'][data-fit='all'] .ks-canvas { left: 50%; top: 50%; width: min(100cqw, 100cqh * 1.5); height: min(100cqh, 100cqw / 1.5); translate: -50% -50%; }
+
 /* ================= 見くらべのページ（index.html） */
 html:not([data-layout]), html:not([data-layout]) body { height: auto; overflow: auto; }
 .lt { min-height: 100vh; padding: 18px 22px 40px; color: #e9e3f3; background: #0b0a12; font-family: 'Noto Sans JP', sans-serif; }
