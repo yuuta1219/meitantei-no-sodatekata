@@ -26,25 +26,26 @@ img { -webkit-touch-callout: none; }
   .tt-foot { bottom: 8px; }
 }
 
-/* ================================================================ 紙芝居 */
-/* ---- 横持ち: 会話の箱とフッターを低くして、絵を大きく。絵の下のはしは、いつもどおり会話の箱の上下のまん中 */
+/* ================================================================ 紙芝居（PC の形は styles.css のいちばん下「紙芝居の会話」。12/23 夜 本人が決めた「全画面・浮いた文字」） */
+/* ---- 横持ち: 一枚絵は切らずに全部見せる（左右が黒。画面の幅に合わせると、上下が3割ほど切れるので。12/23 夜 本人）。背景は画面いっぱい。
+   文字とフッターを小さく、下のグラデーションの中におさめる */
 @container ks (orientation: landscape) and (max-height: 520px) {
-  .ks-canvas, .ks-mirror, .ks-shade { --ks-pic-bottom: 70px; }
-  .ks-box { bottom: 32px; min-height: 76px; width: calc(100% - 56px); padding: 15px 22px 9px; }
-  .ks-text { font-size: 0.98rem; line-height: 1.62; }
-  .ks-who { left: 20px; gap: 8px; padding: 2px 12px 3px; font-size: 0.8rem; }
+  .ks-on-cg .ks-canvas { left: 50%; top: 50%; width: min(100cqw, 100cqh * 1.5); height: min(100cqh, 100cqw / 1.5); translate: -50% -50%; }
+  .ks > .ks-box, .ks > .ks-box.narr { bottom: 25px; width: calc(100% - 90px); }
+  .ks > .ks-box .ks-text { min-height: 3.3em; font-size: 1.02rem; line-height: 1.65; }
+  .ks > .ks-box .ks-who { margin-bottom: 4px; padding: 0 0 10px 24px; font-size: 0.86rem; }
+  .ks > .ks-box .ks-who::before { bottom: -6px; width: 260px; height: 23px; background-size: 260px 23px; }
   .ks-next { margin-left: 6px; }
-  .ks-base { left: 6px; right: 6px; bottom: 5px; height: 30px; }
-  .ks-base::after { display: none; }
-  .ks-bar { left: 24px; right: 24px; bottom: 3px; flex-direction: row; gap: 10px; }
+  .ks-base { left: 6px; right: 6px; bottom: 5px; height: 17px; }
+  .ks-bar { left: 24px; right: 24px; bottom: 0; flex-direction: row; gap: 10px; }
   .ks-foot { flex-wrap: nowrap; }
-  .ks-foot button { padding: 2px 6px; font-size: 0.62rem; letter-spacing: 0.06em; }
+  .ks-foot button { padding: 0 6px; font-size: 0.62rem; letter-spacing: 0.06em; }
   .ks-foot button svg { width: 11px; height: 11px; }
   .ks-credit { font-size: 0.52rem; }
   .gf { inset: 3px; --k: 0.5; }
   .ks > .gf-emblem { top: 6px; width: 130px; }
-  /* 配信のコメント欄: 絵の右がわに、細く */
-  .ks-chat { right: 10px; top: 24px; bottom: 16%; width: 36%; padding: 4px 6px; gap: 3px; }
+  /* 配信のコメント欄: 右がわに細く。下は文字のところをあける */
+  .ks-chat { right: 10px; top: 24px; bottom: 36%; width: 34%; padding: 4px 6px; gap: 3px; }
   .ks-chat .ks-m, .ks-sc { font-size: 0.62rem; }
   .ks-chat .ks-m b, .ks-sc-head b { font-size: 0.54rem; }
   .ks-sc-head strong { font-size: 0.64rem; }
@@ -56,27 +57,24 @@ img { -webkit-touch-callout: none; }
   .ks-peek-hint { right: 16px; bottom: 12px; }
 }
 
-/* ---- 縦長の画面（スマホの縦持ち・タブレットの縦）: 絵の上があくので、立ち絵は絵の上へはみ出して大きく出す（絵の高さだけだと小さすぎる）。
-   配信のコメント欄は、絵の上のあいたところ */
-@container ks (orientation: portrait) {
-  .ks-canvas > .ks-sprites { top: -50%; }
-  .ks-chat { top: auto; bottom: calc(100% + 10px); left: 10px; right: auto; width: min(440px, calc(100% - 20px)); height: calc(100cqh - var(--ks-pic-bottom) - 100cqw / 1.5 - 64px); padding: 6px 8px; }
-}
-
-/* ---- 縦持ち: 下から、フッター（ボタン2段＋クレジット2行）→ 会話の箱 → 絵（下の1割が箱にかくれる）。
-   絵は 3:2 のまま画面の幅いっぱい。絵の上は、同じ絵のぼかしが続く（.ks-mirror）。
-   立ち絵は、絵の上へはみ出して大きく出す（絵の高さだけだと小さすぎるので）。配信のコメント欄は、絵の上のあいたところ */
+/* ---- 縦持ち: 一枚絵は幅いっぱい（上下が黒）。背景は画面いっぱい（左右が切れる。立ち絵は大きく出る）。
+   下から、フッター（ボタンが2〜3段＋クレジット）→ 文字。配信のコメント欄は、まん中あたり */
 @container ks (orientation: portrait) and (max-width: 640px) {
-  .ks-canvas, .ks-mirror, .ks-shade { --ks-pic-bottom: calc(262px - 100cqw / 15); }
-  .ks-base { left: 8px; right: 8px; bottom: 8px; height: 92px; }
-  .ks-bar { left: 8px; right: 8px; bottom: 4px; flex-direction: column-reverse; align-items: center; gap: 4px; }
+  .ks-under { background: linear-gradient(to top, rgba(6, 4, 12, 0.9) 0%, rgba(6, 4, 12, 0.75) 14%, rgba(6, 4, 12, 0.4) 26%, rgba(6, 4, 12, 0) 38%); }
+  .ks-base { left: 8px; right: 8px; bottom: 8px; height: 80px; }
+  .ks-bar { left: 8px; right: 8px; bottom: 0; flex-direction: column-reverse; align-items: center; gap: 2px; }
   .ks-foot { flex-wrap: wrap; justify-content: center; row-gap: 2px; }
-  .ks-foot button { padding: 4px 8px; font-size: 0.74rem; letter-spacing: 0.08em; }
-  .ks-box { bottom: 106px; min-height: 156px; width: calc(100% - 28px); padding: 24px 18px 16px; }
-  .ks-text { font-size: 1.04rem; line-height: 1.75; }
+  .ks-foot button { padding: 3px 7px; font-size: 0.72rem; letter-spacing: 0.08em; }
+  .ks-credit { white-space: normal; text-align: center; line-height: 1.4; font-size: 0.56rem; }
+  .ks > .ks-box, .ks > .ks-box.narr { bottom: 100px; width: calc(100% - 36px); }
+  .ks > .ks-box .ks-text { min-height: 5.2em; font-size: 1.06rem; line-height: 1.75; }
+  .ks > .ks-box .ks-who { font-size: 0.95rem; }
+  .ks > .ks-box .ks-who::before { width: 290px; height: 26px; background-size: 290px 26px; }
+  /* 配信のコメント欄: 顔にかからないように、画面のまん中あたり（文字の上）に */
+  .ks-chat { top: 36%; bottom: auto; left: 10px; right: 10px; width: auto; height: 26%; padding: 6px 8px; }
   .ks-chat .ks-m, .ks-sc { font-size: 0.74rem; }
   .ks-memory-badge { left: 14px; top: 12px; padding: 3px 12px 4px; font-size: 0.8rem; }
-  .ks-live-badge { top: 10px; left: 14px; }
+  .ks-live-badge { top: 18px; left: 14px; }
   .ks-choices { padding-bottom: 120px; }
 }
 
