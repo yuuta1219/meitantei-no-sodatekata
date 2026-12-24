@@ -12,7 +12,7 @@
  * 会話は箱なし。画面の下から 35% まで暗くして（.ks-under）、明朝体の文字を浮かせる。名前の下に赤い糸
  * 「絵を見る」（フッター・右クリック・H キー）で、会話の文字とフッターを消して、絵だけを見られる。どこかを押すか、もう一度で、もどる
  */
-import { CgPicture } from './CgPicture';
+import { CgPicture, cgUrls } from './CgPicture';
 import { BloodSplash } from './BloodSplash';
 import { useEffect, useRef, useState } from 'react';
 import { SFX_VOLUME, pageSfx, sfxFor, splitComments, spriteIdsOf, stageAt, type StoryPage } from './script';
@@ -36,6 +36,13 @@ import { channelAudio } from '../ui/iosAudio';
 const VOICES = new Set<string>(voiceList as string[]);
 /** ゲームは /play/ にあるので、public/ はひとつ上 */
 const IMG_BASE = '../story/';
+/** 先読みした画像（同じものを何度も頼まない） */
+const PRELOADED = new Set<string>();
+function preload(src: string) {
+  if (PRELOADED.has(src)) return;
+  PRELOADED.add(src);
+  new Image().src = src;
+}
 // 一枚絵（部品ごとに動かす・奥と手前の2枚・1枚）は CgPicture.tsx
 /** 立ち絵（背景を切りぬいた絵）。public/sprite/<id>.webp。だれがどの絵かは script.ts の SPRITE_ID */
 const SPRITE_BASE = '../sprite/';
@@ -150,10 +157,17 @@ export function Kamishibai({
   const peekRef = useRef(peek);
   peekRef.current = peek;
   const page = pages[pageIdx];
-  // このページで出るかもしれない立ち絵（差分）を、先に読みこんでおく
+  // 先に読みこんでおく: このページで出るかもしれない立ち絵（差分）と、このページ（文の途中で出る一枚絵）・次の2ページの一枚絵と背景
+  // （12/24 本人「そうしよ」。スマホで、ページをめくってから絵が遅れて出ないように）
   useEffect(() => {
     if (!page) return;
-    for (const id of spriteIdsOf(page)) new Image().src = `${SPRITE_BASE}${id}.webp`;
+    for (const id of spriteIdsOf(page)) preload(`${SPRITE_BASE}${id}.webp`);
+    for (const p of [page, pages[pageIdx + 1], pages[pageIdx + 2]]) {
+      if (!p) continue;
+      if (p.img) for (const u of cgUrls(IMG_BASE, p.img)) preload(u);
+      if (p.bg) preload(`${IMG_BASE}${p.bg}.jpg`);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page]);
 
   const line = page.lines[lineIdx];

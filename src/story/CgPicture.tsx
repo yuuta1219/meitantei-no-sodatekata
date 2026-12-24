@@ -27,6 +27,15 @@ export const cgKind = (key: string): 'parts' | 'layers' | 'flat' => (CG_PARTS[ke
 /** 動くか（部品・レイヤー・重ねる動きのどれかがある） */
 export const cgMoves = (key: string): boolean => cgKind(key) !== 'flat' || !!CG_PARTS[key]?.fx?.length;
 
+/** その絵を出すときに読む画像の URL（先読み用。12/24 本人「そうしよ」＝次のページの一枚絵も先に読む） */
+export function cgUrls(base: string, k: string): string[] {
+  const kind = cgKind(k);
+  if (kind === 'parts')
+    return CG_PARTS[k]!.parts!.map((p) => `${base}${k}.${p.id}.${p.bend ? 'webp' : (p.ext ?? (p.id === 'bg' || p.id === 'base' ? 'jpg' : 'webp'))}`);
+  if (kind === 'layers') return [`${base}${k}.bg.jpg`, `${base}${k}.fg.webp`];
+  return [`${base}${k}.jpg`];
+}
+
 /** 上に重ねる動き（ろうそく・ノイズ・ほこり など） */
 function Effects({ fx }: { fx?: Fx[] }) {
   return (
