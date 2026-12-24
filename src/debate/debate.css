@@ -144,6 +144,16 @@ button:disabled { cursor: default; }
 .fl-red { pointer-events: auto; display: inline; padding: 0 4px; margin: 0 2px; border: 0; border-bottom: 2px solid rgba(255, 90, 120, 0.85); background: rgba(120, 8, 28, 0.4); font: inherit; letter-spacing: inherit; color: #ff5a78; text-shadow: 2px 0 0 #3a0010, -2px 0 0 #3a0010, 0 2px 0 #3a0010, 0 -2px 0 #3a0010, 0 0 16px rgba(255, 40, 80, 0.85); cursor: crosshair; animation: fl-redglow 0.9s ease-in-out infinite; }
 .fl-red:hover { color: #fff; background: rgba(224, 30, 70, 0.75); }
 @keyframes fl-redglow { 50% { text-shadow: 2px 0 0 #3a0010, -2px 0 0 #3a0010, 0 2px 0 #3a0010, 0 -2px 0 #3a0010, 0 0 30px rgba(255, 40, 80, 1); } }
+/* 赤い言葉に軽く巻きついた赤い糸（12/24 本人「糸が軽く巻き込んでるほうがよくね」。Debate.tsx の RedWrap）。
+   奥の糸（.back）は文字の下にうすく、手前の糸（.front）は文字の上に。下線は糸にまかせて消す */
+.fl-red { position: relative; isolation: isolate; border-bottom-color: transparent; }
+.fl-wrap { position: absolute; inset: -14% -3%; width: 106%; height: 128%; overflow: visible; pointer-events: none; fill: none; stroke-linecap: round; }
+.fl-vert .fl-wrap { inset: -3% -14%; width: 128%; height: 106%; }
+.fl-wrap.back { z-index: -1; stroke: #b3123a; stroke-width: 1.5px; opacity: 0.42; }
+.fl-wrap.front { z-index: 1; stroke: #ff3a62; stroke-width: 2px; opacity: 0.9; filter: drop-shadow(0 0 3px rgba(255, 40, 80, 0.85)) drop-shadow(0 0 1px #3a0010); animation: fl-wrapglow 0.9s ease-in-out infinite; }
+@keyframes fl-wrapglow { 50% { opacity: 1; filter: drop-shadow(0 0 6px rgba(255, 60, 100, 1)) drop-shadow(0 0 1px #3a0010); } }
+.fl-red:hover .fl-wrap.front { stroke: #ffd0da; }
+.dg-pin .fl-wrap { display: none; }
 /* 出かたいろいろ */
 .fl-drift-l { animation-name: fl-drift-l, fl-in; }
 @keyframes fl-drift-l { from { transform: translateX(60px) skewX(-8deg); } to { transform: translateX(-50px) skewX(-8deg); } }

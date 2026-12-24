@@ -218,6 +218,57 @@ function Shards({ text, from }: { text: string; from: number }) {
 }
 
 /**
+ * 赤い言葉に、赤い糸を軽く巻きつけておく（12/24 本人「討論パートの赤文字、糸が軽く巻き込んでるほうがよくね」）。
+ * 糸は1本で、言葉のまわりを、文字数に合わせて何回か巻く（6文字で1回くらい。軽く）。奥を通るところは文字の下にうすく、手前を通るところは文字の上に。
+ * 正解もはずれも同じ巻き方（答えのヒントにしない）。巻き方のゆらぎは言葉から決める（毎回同じ形）。
+ * 座標は 0〜100（言葉の向き a × 言葉の幅 c）。縦書きのときは a を縦にする。押したあとに残すセリフ（.dg-pin）では出さない（正解の赤い糸を目立たせる）
+ */
+function RedWrap({ phrase, vert }: { phrase: string; vert: boolean }) {
+  let h = 7;
+  for (const ch of phrase) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const rnd = () => {
+    h = (h * 1103515245 + 12345) >>> 0;
+    return (h >>> 8) / 0xffffff;
+  };
+  const len = [...phrase].length;
+  const n = Math.max(2, Math.round(len / 6));
+  // 糸のはしの長さ（だいたい0.6文字ぶん。座標は言葉の長さで割った値なので、文字数で割る）
+  const tail = Math.min(10, 60 / len);
+  const w = 88 / n;
+  const p = (a: number, c: number) => (vert ? `${(100 - c).toFixed(1)} ${a.toFixed(1)}` : `${a.toFixed(1)} ${c.toFixed(1)}`);
+  // 巻くところの上・下（少しずつずらす）
+  const tops = Array.from({ length: n + 1 }, () => 4 + rnd() * 10);
+  const bots = Array.from({ length: n }, () => 86 + rnd() * 10);
+  const front: string[] = [];
+  const back: string[] = [];
+  for (let i = 0; i < n; i++) {
+    const a0 = 6 + i * w;
+    const am = a0 + w / 2;
+    const a1 = a0 + w;
+    const d = w / 2;
+    front.push(`M${p(a0, tops[i])} C${p(a0 + d * 0.2, 40)} ${p(am - d * 0.2, 62)} ${p(am, bots[i])}`);
+    back.push(`M${p(am, bots[i])} C${p(am + d * 0.25, 60)} ${p(a1 - d * 0.25, 38)} ${p(a1, tops[i + 1])}`);
+  }
+  // 両はしの、ゆるい糸のはし
+  back.push(`M${p(6 - tail * 1.6, 70)} C${p(6 - tail, 46)} ${p(6 - tail * 0.4, 18)} ${p(6, tops[0])}`);
+  front.push(`M${p(94, tops[n])} C${p(94 + tail * 0.5, 28)} ${p(94 + tail, 50)} ${p(94 + tail * 1.7, 44 + rnd() * 16)}`);
+  return (
+    <>
+      <svg className="fl-wrap back" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        {back.map((d) => (
+          <path key={d} d={d} vectorEffect="non-scaling-stroke" />
+        ))}
+      </svg>
+      <svg className="fl-wrap front" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        {front.map((d) => (
+          <path key={d} d={d} vectorEffect="non-scaling-stroke" />
+        ))}
+      </svg>
+    </>
+  );
+}
+
+/**
  * frozenAt = この時刻（出てからのミリ秒）の形で止める（押したセリフを、画面に残すとき）。shatter = 1文字ずつ砕け散る。
  * plain = 赤い言葉なし（渡せていない論点。12/21 本人「赤色はなし」）
  */
@@ -263,6 +314,7 @@ function FlyText({ f, onRed, frozenAt, shatter, plain, old }: { f: Fly; onRed: (
         {red && parts.length > 1 && (
           <>
             <button type="button" className="fl-red" onClick={(e) => onRed(red.id, e.currentTarget.getBoundingClientRect())}>
+              <RedWrap phrase={parts[1]} vert={f.v === 'vert'} />
               {parts[1]}
             </button>
             {parts[2]}
