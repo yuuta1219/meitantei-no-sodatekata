@@ -882,8 +882,28 @@ body:has(.ks) .sys-bar { display: none; }
 .tt-records li i { flex: none; width: 8px; height: 8px; transform: rotate(45deg); border: 1px solid rgba(217, 181, 106, 0.5); }
 .tt-records li.got { color: #f6efe0; border-color: rgba(217, 181, 106, 0.5); }
 .tt-records li.got i { background: #c0394f; border-color: #ecd39a; }
-@media (max-height: 620px) { .tt-logo { top: 4vh; } .tt-menu { bottom: 7vh; } .tt-item { padding-top: 4px; padding-bottom: 5px; } }
-@media (max-width: 760px) { .tt-logo { right: 50%; transform: translateX(50%); text-align: center; max-width: 92vw; animation: none; } .tt-menu { left: 50%; transform: translateX(-50%); animation: none; } }
+/* X にポスト（12/25 本人。src/ui/Share.tsx）: 右下。エンディングのあとは、上に「〇〇エンディングを見ました！」のカード */
+.tt-share { position: absolute; right: 4vw; bottom: 10vh; z-index: 4; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; animation: tt-share-in 0.55s ease-out both; }
+@keyframes tt-share-in { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
+.tt-share-card { position: relative; width: min(330px, 80vw); padding: 13px 42px 15px 18px; font-family: 'Noto Serif JP', serif; text-align: left; color: #f6efe0; background: linear-gradient(135deg, rgba(18, 9, 16, 0.94), rgba(44, 12, 24, 0.9)); border: 1px solid rgba(217, 181, 106, 0.55); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), 0 0 20px rgba(192, 57, 79, 0.35); }
+.tt-share-card small { display: block; font-family: 'Noto Sans JP', sans-serif; font-size: 0.6rem; letter-spacing: 0.42em; color: #e9b7bf; }
+.tt-share-card p { margin: 6px 0 0; font-size: 1rem; font-weight: 700; line-height: 1.6; letter-spacing: 0.06em; word-break: auto-phrase; }
+.tt-share-close { position: absolute; right: 6px; top: 6px; width: 30px; height: 30px; padding: 0; font-size: 1.05rem; line-height: 1; color: rgba(233, 226, 242, 0.6); background: none; border: 0; cursor: pointer; }
+.tt-share-close:hover { color: #fff; }
+.tt-share-btn { display: inline-flex; align-items: center; gap: 10px; padding: 9px 20px 10px 16px; font-family: 'Noto Sans JP', sans-serif; font-size: 0.82rem; font-weight: 700; letter-spacing: 0.16em; color: #f6efe0; text-decoration: none; background: rgba(8, 6, 12, 0.72); border: 1px solid rgba(236, 211, 154, 0.55); border-radius: 999px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5); transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease; }
+.tt-share-btn svg { width: 15px; height: 15px; fill: currentColor; }
+.tt-share-btn:hover, .tt-share-btn:focus-visible { color: #fff; background: rgba(192, 57, 79, 0.6); border-color: #ecd39a; outline: none; }
+.tt-share.big .tt-share-btn { padding: 11px 24px 12px 20px; font-size: 0.9rem; color: #fff; background: #b8334a; border-color: #ecd39a; box-shadow: 0 0 18px rgba(192, 57, 79, 0.6), 0 4px 16px rgba(0, 0, 0, 0.5); }
+.tt-share.big .tt-share-btn:hover { background: #d0425b; }
+@media (max-height: 620px) { .tt-logo { top: 4vh; } .tt-menu { bottom: 7vh; } .tt-item { padding-top: 4px; padding-bottom: 5px; } .tt-share { bottom: 7vh; } }
+/* せまい画面（スマホの縦など）: メニューがまん中に来るので、X のボタンは右上。カードはボタンの下（題字の上にかぶるので、すけない色） */
+@media (max-width: 760px) {
+  .tt-logo { right: 50%; transform: translateX(50%); text-align: center; max-width: 92vw; animation: none; }
+  .tt-menu { left: 50%; transform: translateX(-50%); animation: none; }
+  .tt-share { top: 20px; right: 20px; bottom: auto; gap: 8px; flex-direction: column-reverse; }
+  .tt-share-card { width: min(320px, calc(100vw - 40px)); background: linear-gradient(135deg, #140910, #2a0c17); }
+  .tt-share-btn, .tt-share.big .tt-share-btn { padding: 7px 16px 8px 13px; font-size: 0.78rem; }
+}
 
 /* ================================================================ 記録（12/22。src/ui/Records.tsx）: エンディング一覧と CG */
 .rec-eds { list-style: none; margin: 0; padding: 0 4px 0 0; display: grid; gap: 8px; overflow-y: auto; min-height: 0; overscroll-behavior: contain; }

@@ -3,6 +3,7 @@
  * - うしろは、テラスの一枚絵（ep1/cg-terrace-two。氷室とやにかわ。煙と雲が動く）
  * - はじめて開いたときは「クリックしてはじめる」（ここで押してもらうと、BGM が鳴らせる。ブラウザは、押す前の音を止めるため）
  * - メニュー: つづきから・はじめから・ロード・探索1から（1回クリアしたら）・記録・設定・紹介ページ。↑↓ と Enter でも選べる
+ * - 右下に X にポストするボタン（Share.tsx。エンディングのあとは「〇〇エンディングを見ました！」のカードつき）
  * パネル（ロード・設定）は SystemHost.tsx。記録（エンディング一覧・見つけた CG）は Records.tsx
  */
 import { useEffect, useRef, useState } from 'react';
@@ -14,6 +15,7 @@ import { useSlots } from '../game/saves';
 import { Records, type EndingRecord } from './Records';
 import { ALL_CG, backfillCg, useFoundCg } from '../story/gallery';
 import { uiSound, type UiKind } from './uiSound';
+import { ShareBox, type ShareEnding } from './Share';
 
 const IMG_BASE = '../story/';
 /** このタブで、もう「クリックしてはじめる」を押したか（ゲームからタイトルにもどったときは、もう出さない） */
@@ -38,7 +40,10 @@ export function TitleScreen({
   onContinue,
   onNew,
   onFromX1,
+  ended = null,
 }: {
+  /** いま見おわったエンディング（そのあとタイトルにもどったとき。右下の X のボタンが「〇〇エンディングを見ました！」になる） */
+  ended?: ShareEnding | null;
   /** 「つづきから」で始まる章（無ければ出さない） */
   resumeLabel: string | null;
   loops: number;
@@ -157,6 +162,8 @@ export function TitleScreen({
           </a>
         </nav>
       )}
+      {/* X にポスト（12/25 本人。src/ui/Share.tsx）。エンディングのあとは「〇〇エンディングを見ました！」 */}
+      {open && <ShareBox ended={ended} />}
 
       <footer className="tt-foot">
         {/* スマホ（12/23 本人「スマホ対応いけたりできる？縦持ち横持ち」で、縦でも横でも遊べるようにした）。縦のときだけ、横向きをすすめる（mobile.css） */}

@@ -164,6 +164,16 @@ export function App() {
   const [raise, setRaise] = useState<RaiseState>(newRaise);
   const [progress, setProgress] = useState<Progress>(loadProgress);
   const [end, setEnd] = useState<Ending>(GO_TRUE ? 'true' : 'bad');
+  /** いま見おわったエンディング（タイトルの右下の X のボタンが「〇〇エンディングを見ました！」になる。タイトルを出たら消す） */
+  const [shareEnd, setShareEnd] = useState<Seen | null>(null);
+  /** エンディングのおわりから、タイトルへ */
+  const endToTitle = (e: Seen) => {
+    setShareEnd(e);
+    setScreen('title');
+  };
+  useEffect(() => {
+    if (screen !== 'title') setShareEnd(null);
+  }, [screen]);
   /** いま何時間目か（調査の画面を出しているあいだは変えない） */
   const [hour, setHour] = useState(0);
   /** 法廷パロ: 探索1・2の結果、討論1の結果、討論2で決まった真の探偵 */
@@ -309,6 +319,8 @@ export function App() {
         setScreen('truth');
       },
       game: () => game,
+      // エンディングを見おわってタイトルにもどった形（右下の X のボタンの確認。例: __dev.endTitle('true')）
+      endTitle: (e: Seen) => endToTitle(e),
     };
   }, [game]);
 
@@ -356,7 +368,7 @@ export function App() {
         onDone={() => {
           recordSeen('nothing');
           clearResume();
-          setScreen('title');
+          endToTitle('nothing');
         }}
       />
     );
@@ -476,7 +488,7 @@ export function App() {
         onDone={() => {
           recordSeen('mad');
           clearResume();
-          setScreen('title');
+          endToTitle('mad');
         }}
       />
     );
@@ -533,15 +545,16 @@ export function App() {
         pages={NEW_ENDINGS[end].slice(from, isTrue ? TRUE_ED_AT : undefined)}
         onDone={() => {
           setEdPreview(false);
-          setScreen(isTrue ? 'ed' : 'title');
+          if (isTrue) setScreen('ed');
+          else endToTitle(end);
         }}
       />
     );
   }
-  if (screen === 'ending2') return <Kamishibai key={`e2${end}-${nonce}`} bgm={`ending:${end}`} chapter="エンディング" start={at('ending2')} pages={NEW_ENDINGS[end]} onDone={() => setScreen('title')} />;
-  if (screen === 'ed') return <EdMovie onDone={() => setScreen(TRUE_ED_AT < NEW_ENDINGS.true.length ? 'trueend' : 'title')} />;
-  if (screen === 'trueend') return <Kamishibai key={`e2true-last-${nonce}`} bgm="trueend" chapter="エンディング" start={at('trueend')} enter="fade" pages={NEW_ENDINGS.true.slice(TRUE_ED_AT)} onDone={() => setScreen('title')} />;
-  if (screen === 'ending') return <Kamishibai key={`e${end}`} pages={ENDINGS[ENDING_CHAPTER[end] - 1]} onDone={() => setScreen('title')} />;
+  if (screen === 'ending2') return <Kamishibai key={`e2${end}-${nonce}`} bgm={`ending:${end}`} chapter="エンディング" start={at('ending2')} pages={NEW_ENDINGS[end]} onDone={() => endToTitle(end)} />;
+  if (screen === 'ed') return <EdMovie onDone={() => (TRUE_ED_AT < NEW_ENDINGS.true.length ? setScreen('trueend') : endToTitle('true'))} />;
+  if (screen === 'trueend') return <Kamishibai key={`e2true-last-${nonce}`} bgm="trueend" chapter="エンディング" start={at('trueend')} enter="fade" pages={NEW_ENDINGS.true.slice(TRUE_ED_AT)} onDone={() => endToTitle('true')} />;
+  if (screen === 'ending') return <Kamishibai key={`e${end}`} pages={ENDINGS[ENDING_CHAPTER[end] - 1]} onDone={() => endToTitle(end)} />;
 
   return (
     <TitleScreen
@@ -557,6 +570,7 @@ export function App() {
         setScreen('ending2');
       }}
       touch={isTouch()}
+      ended={shareEnd}
       onContinue={() => resume && startFrom(resume)}
       onNew={() => startNight(true)}
       onFromX1={() => {
