@@ -68,16 +68,16 @@ function debateSection(id: 'd0' | 'd1' | 'd2'): string {
       const weak = reds.find((x) => x.red!.weak)!;
       const how =
         r.mode === 'himuro'
-          ? `<p class="ans">① 赤い言葉「<b class="red">${esc(weak.red!.phrase)}</b>」を押す<br>② 氷室の手持ちから「<b>${esc(itemName(r.answers[0]))}</b>」を${NAME[r.by]}に渡す</p>`
+          ? `<p class="ans">① 糸の言葉「<b class="red">${esc(weak.red!.phrase)}</b>」を押す<br>② 氷室の手持ちから「<b>${esc(itemName(r.answers[0]))}</b>」を${NAME[r.by]}に渡す</p>`
           : r.mode === 'self'
-            ? `<p class="ans">赤い言葉「<b class="red">${esc(weak.red!.phrase)}</b>」を押す → ${NAME[r.by]}が自分で気づく</p>`
-            : `<p class="ans">赤い言葉「<b class="red">${esc(weak.red!.phrase)}</b>」を押す → ${NAME[r.by]}が自分で気づく</p>
-<p class="need">${NAME[r.by]}が「<b>${esc(itemName(r.answers[0]))}</b>」を持っていること${spotOfItem(r.answers[0]) ? `（${XNAME[spotOfItem(r.answers[0])!.x]}の「${esc(spotOfItem(r.answers[0])!.place)}」で手に入る）` : ''}。持っていないと、赤い言葉が出ず、1周したところで氷室が言ってしまう</p>`;
+            ? `<p class="ans">糸の言葉「<b class="red">${esc(weak.red!.phrase)}</b>」を押す → ${NAME[r.by]}が自分で気づく</p>`
+            : `<p class="ans">糸の言葉「<b class="red">${esc(weak.red!.phrase)}</b>」を押す → ${NAME[r.by]}が自分で気づく</p>
+<p class="need">${NAME[r.by]}が「<b>${esc(itemName(r.answers[0]))}</b>」を持っていること${spotOfItem(r.answers[0]) ? `（${XNAME[spotOfItem(r.answers[0])!.x]}の「${esc(spotOfItem(r.answers[0])!.place)}」で手に入る）` : ''}。持っていないと、糸の言葉が出ず、1周したところで氷室が言ってしまう</p>`;
       const decoys = reds.filter((x) => !x.red!.weak).map((x) => `「${esc(x.red!.phrase)}」`);
       return `<div class="card">
   <div class="card-head"><span class="num">論点${i + 1}</span><span class="place">${id === 'd0' ? '' : 'やにかわ'}「${esc(r.title)}」</span><span class="tag">${NAME[r.by]}が気づく</span></div>
   ${how}
-  ${decoys.length ? `<p class="use">ほかの赤い言葉（${decoys.join('')}）は、まちがい</p>` : ''}
+  ${decoys.length ? `<p class="use">ほかの糸の言葉（${decoys.join('')}）は、まちがい</p>` : ''}
 </div>`;
     })
     .join('\n');
@@ -207,9 +207,9 @@ footer { margin-top: 40px; color: var(--muted); font-size: 12px; text-align: cen
       <li>途中でやめても、タイトルの「つづきから」で章の頭からやりなおせます。好きなところで残すなら、画面の下（紙芝居）か右下の「セーブ」（10個）。1回クリアすると「探索1から」も出ます。</li>
       <li>画面の下・右下のメニュー: ログ（章ごと）・オート・セーブ・ロード・メモ（人物と手がかり）・設定（音量・文字の速さ）。</li>
       <li><b>探索</b>: 地図で場所を選ぶと、探偵がついてきます。最後に、氷室がかけることばを3つから選びます。<b>相手が自分で気づけるヒント</b>が当たり（言いすぎ・関係ない話ははずれ）。当たると、その探偵が手がかりを持ちます。</li>
-      <li><b>討論</b>: やにかわのセリフが流れます。<b>まちがっているところ（赤い言葉）</b>を押します。正しい赤い言葉を押すと、手がかりを持っている探偵が自分で気づきます。</li>
+      <li><b>討論</b>: やにかわのセリフが流れます。<b>まちがっているところ（赤い糸が巻きついた言葉）</b>を押します。正しい言葉を押すと、手がかりを持っている探偵が自分で気づきます。</li>
       <li>討論に時間切れはありません。1つの論点でまちがえてよいのは ${MAX_MISS - 1}回まで（${MAX_MISS}回目で、氷室が答えを言ってしまいます）。</li>
-      <li>探偵が手がかりを持っていない論点は、赤い言葉が出ません。1周すると、氷室が自分で言ってしまいます（そういう演出です）。</li>
+      <li>探偵が手がかりを持っていない論点は、糸の言葉が出ません。1周すると、氷室が自分で言ってしまいます（そういう演出です）。</li>
     </ul>
   </div>
 </details>

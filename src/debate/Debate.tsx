@@ -218,53 +218,38 @@ function Shards({ text, from }: { text: string; from: number }) {
 }
 
 /**
- * 赤い言葉に、赤い糸を軽く巻きつけておく（12/24 本人「討論パートの赤文字、糸が軽く巻き込んでるほうがよくね」）。
- * 糸は1本で、言葉のまわりを、文字数に合わせて何回か巻く（6文字で1回くらい。軽く）。奥を通るところは文字の下にうすく、手前を通るところは文字の上に。
- * 正解もはずれも同じ巻き方（答えのヒントにしない）。巻き方のゆらぎは言葉から決める（毎回同じ形）。
- * 座標は 0〜100（言葉の向き a × 言葉の幅 c）。縦書きのときは a を縦にする。押したあとに残すセリフ（.dg-pin）では出さない（正解の赤い糸を目立たせる）
+ * 押せる言葉に、赤い糸を巻きつけておく（12/24 本人「討論パートの赤文字、糸が軽く巻き込んでるほうがよくね」→ 1回目の赤いジグザグは
+ * 「なんかださいな。巻きついてる感じで」「赤くなくていいよは文字の話ね。糸はあかで」「文字の後ろはみえないときれい」）。
+ * 言葉を芯にして巻いた糸を、正面から見た形: 見えるのは手前を通るところだけ（上のふちから下のふちへ、ななめに）。
+ * 奥を通るところは、言葉のうしろに隠れているので描かない。上下のふちで横向きになるので、ふちを回りこんで見える。
+ * 正解もはずれも同じ巻き方（答えのヒントにしない）。押したあとに残すセリフ（.dg-pin）では出さない（正解の赤い糸を目立たせる）。
+ * 座標は 0〜100（言葉の向き a × 言葉の幅 c）。縦書きのときは a を縦にする
  */
 function RedWrap({ phrase, vert }: { phrase: string; vert: boolean }) {
-  let h = 7;
-  for (const ch of phrase) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  const rnd = () => {
-    h = (h * 1103515245 + 12345) >>> 0;
-    return (h >>> 8) / 0xffffff;
-  };
   const len = [...phrase].length;
-  const n = Math.max(2, Math.round(len / 6));
-  // 糸のはしの長さ（だいたい0.6文字ぶん。座標は言葉の長さで割った値なので、文字数で割る）
-  const tail = Math.min(10, 60 / len);
-  const w = 88 / n;
-  const p = (a: number, c: number) => (vert ? `${(100 - c).toFixed(1)} ${a.toFixed(1)}` : `${a.toFixed(1)} ${c.toFixed(1)}`);
-  // 巻くところの上・下（少しずつずらす）
-  const tops = Array.from({ length: n + 1 }, () => 4 + rnd() * 10);
-  const bots = Array.from({ length: n }, () => 86 + rnd() * 10);
-  const front: string[] = [];
-  const back: string[] = [];
-  for (let i = 0; i < n; i++) {
-    const a0 = 6 + i * w;
-    const am = a0 + w / 2;
-    const a1 = a0 + w;
-    const d = w / 2;
-    front.push(`M${p(a0, tops[i])} C${p(a0 + d * 0.2, 40)} ${p(am - d * 0.2, 62)} ${p(am, bots[i])}`);
-    back.push(`M${p(am, bots[i])} C${p(am + d * 0.25, 60)} ${p(a1 - d * 0.25, 38)} ${p(a1, tops[i + 1])}`);
+  // 巻く回数（2.2文字で1回くらい）と、1回ぶんの長さ
+  const turns = Math.max(2, Math.round(len / 2.2));
+  const pitch = 92 / turns;
+  const p = (a: number, c: number) => (vert ? `${(100 - c).toFixed(2)} ${a.toFixed(2)}` : `${a.toFixed(2)} ${c.toFixed(2)}`);
+  const strands: string[] = [];
+  for (let i = 0; i < turns; i++) {
+    // らせんの手前半分（t = 0 → π）。上のふち（c ≈ 13）から下のふち（c ≈ 87）へ
+    const pts: string[] = [];
+    for (let j = 0; j <= 16; j++) {
+      const t = (Math.PI * j) / 16;
+      pts.push(p(4 + pitch * i + (pitch * 0.62 * j) / 16, 50 - 37 * Math.cos(t)));
+    }
+    strands.push(`M${pts.join(' L')}`);
   }
-  // 両はしの、ゆるい糸のはし
-  back.push(`M${p(6 - tail * 1.6, 70)} C${p(6 - tail, 46)} ${p(6 - tail * 0.4, 18)} ${p(6, tops[0])}`);
-  front.push(`M${p(94, tops[n])} C${p(94 + tail * 0.5, 28)} ${p(94 + tail, 50)} ${p(94 + tail * 1.7, 44 + rnd() * 16)}`);
   return (
-    <>
-      <svg className="fl-wrap back" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-        {back.map((d) => (
-          <path key={d} d={d} vectorEffect="non-scaling-stroke" />
-        ))}
-      </svg>
-      <svg className="fl-wrap front" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-        {front.map((d) => (
-          <path key={d} d={d} vectorEffect="non-scaling-stroke" />
-        ))}
-      </svg>
-    </>
+    <svg className="fl-wrap" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      {strands.map((d) => (
+        <path key={`e${d}`} className="edge" d={d} vectorEffect="non-scaling-stroke" />
+      ))}
+      {strands.map((d) => (
+        <path key={`c${d}`} className="core" d={d} vectorEffect="non-scaling-stroke" />
+      ))}
+    </svg>
   );
 }
 
@@ -1069,8 +1054,8 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
               <ul>
                 <li>
                   {/* 12/24 本人「A 説明のほうを直すでいこう」: はずれには氷室の崩せないうそも混ざるので、「本当のことだけ」と書かない */}
-                  <b>私の言い訳の、探偵が崩せる「うそ」の赤い言葉を押す。</b>
-                  私は、言い訳をする。うそは、いくつもある。崩せるのは、探偵が手がかりを持っているうそだけ。押すと、その探偵が、うそを崩す。手がかりは「持ち物」で見られる。
+                  <b>私の言い訳の、探偵が崩せる「うそ」を押す。</b>
+                  私は、言い訳をする。押せるのは、赤い糸が巻きついた言葉。うそは、いくつもある。崩せるのは、探偵が手がかりを持っているうそだけ。押すと、その探偵が、うそを崩す。手がかりは「持ち物」で見られる。
                 </li>
                 <li>
                   <b>間違えても、終わらない。</b>
@@ -1081,8 +1066,8 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
               // 練習の討論（12/22 本人が文を直して、本編に入れた。プレイヤーは氷室のまま、やにかわの推理を手伝う）
               <ul>
                 <li>
-                  <b>みんなの話の「怪しい」赤い言葉を押す。</b>
-                  みんなの話が、画面に流れる。おかしいところ・気になるところを押す。本当のことを言っているだけの赤い言葉も混ざっている。
+                  <b>みんなの話の「怪しい」言葉を押す。</b>
+                  みんなの話が、画面に流れる。押せるのは、赤い糸が巻きついた言葉。おかしいところ・気になるところを押す。本当のことを言っているだけの言葉も混ざっている。
                 </li>
                 <li>
                   <b>やにかわに記録を頼まれたら、手持ちから1つ見せる。</b>
@@ -1097,15 +1082,15 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
             <ul>
               <li>
                 {/* 12/24 本人「A 説明のほうを直すでいこう」: はずれには、やにかわのあやしい主張も混ざるので、「本当のことだけ」と書かない */}
-                <b>やにかわの話の、手がかりと食い違う赤い言葉を押す。</b>
-                あやしい赤い言葉は、いくつもある。正解は、探偵の手がかり（最初の論点は、私の手持ち）と、はっきり食い違う言葉だけ。正しければ、探偵が自分で気づいて言ってくれる。手がかりは「持ち物」で見られる。
+                <b>やにかわの話の、手がかりと食い違う言葉を押す。</b>
+                押せるのは、赤い糸が巻きついた言葉。あやしい言葉は、いくつもある。正解は、探偵の手がかり（最初の論点は、私の手持ち）と、はっきり食い違う言葉だけ。正しければ、探偵が自分で気づいて言ってくれる。手がかりは「持ち物」で見られる。
               </li>
               <li>
                 <b>探偵は、探索で手に入れた手がかりで気づく。</b>
                 私が手持ちから渡すのは、最初の論点だけ。
               </li>
               <li>
-                <b>手がかりを持っていない論点は、赤い言葉が出ない。</b>
+                <b>手がかりを持っていない論点は、糸が巻きついた言葉が出ない。</b>
                 会話が1周すると、私が答えを言ってしまう（その探偵は、自分で気づけなかったことになる）。
               </li>
               <li>

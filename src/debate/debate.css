@@ -141,18 +141,19 @@ button:disabled { cursor: default; }
 .fl-who { display: inline-block; margin-bottom: 6px; padding: 2px 12px 3px; font-family: 'Noto Serif JP', serif; font-weight: 700; font-size: 1.05rem; letter-spacing: 0.24em; color: #1a1426; background: var(--c); box-shadow: 0 0 0 2px rgba(10, 8, 18, 0.85); }
 /* 折り返しは文節ごと（「全員な」が「全／員な」に分かれないように。12/22。lang="ja" の Chrome で効く。ほかのブラウザはふつうの折り返し） */
 .fl-text { display: block; word-break: auto-phrase; font-family: 'Noto Serif JP', serif; font-weight: 700; font-size: 3.2rem; line-height: 1.4; letter-spacing: 0.04em; color: var(--c); text-shadow: 2px 0 0 var(--s), -2px 0 0 var(--s), 0 2px 0 var(--s), 0 -2px 0 var(--s), 2px 2px 0 var(--s), -2px -2px 0 var(--s), 2px -2px 0 var(--s), -2px 2px 0 var(--s), 0 0 22px rgba(0, 0, 0, 0.85); }
-.fl-red { pointer-events: auto; display: inline; padding: 0 4px; margin: 0 2px; border: 0; border-bottom: 2px solid rgba(255, 90, 120, 0.85); background: rgba(120, 8, 28, 0.4); font: inherit; letter-spacing: inherit; color: #ff5a78; text-shadow: 2px 0 0 #3a0010, -2px 0 0 #3a0010, 0 2px 0 #3a0010, 0 -2px 0 #3a0010, 0 0 16px rgba(255, 40, 80, 0.85); cursor: crosshair; animation: fl-redglow 0.9s ease-in-out infinite; }
-.fl-red:hover { color: #fff; background: rgba(224, 30, 70, 0.75); }
-@keyframes fl-redglow { 50% { text-shadow: 2px 0 0 #3a0010, -2px 0 0 #3a0010, 0 2px 0 #3a0010, 0 -2px 0 #3a0010, 0 0 30px rgba(255, 40, 80, 1); } }
-/* 赤い言葉に軽く巻きついた赤い糸（12/24 本人「糸が軽く巻き込んでるほうがよくね」。Debate.tsx の RedWrap）。
-   奥の糸（.back）は文字の下にうすく、手前の糸（.front）は文字の上に。下線は糸にまかせて消す */
-.fl-red { position: relative; isolation: isolate; border-bottom-color: transparent; }
-.fl-wrap { position: absolute; inset: -14% -3%; width: 106%; height: 128%; overflow: visible; pointer-events: none; fill: none; stroke-linecap: round; }
-.fl-vert .fl-wrap { inset: -3% -14%; width: 128%; height: 106%; }
-.fl-wrap.back { z-index: -1; stroke: #b3123a; stroke-width: 1.5px; opacity: 0.42; }
-.fl-wrap.front { z-index: 1; stroke: #ff3a62; stroke-width: 2px; opacity: 0.9; filter: drop-shadow(0 0 3px rgba(255, 40, 80, 0.85)) drop-shadow(0 0 1px #3a0010); animation: fl-wrapglow 0.9s ease-in-out infinite; }
-@keyframes fl-wrapglow { 50% { opacity: 1; filter: drop-shadow(0 0 6px rgba(255, 60, 100, 1)) drop-shadow(0 0 1px #3a0010); } }
-.fl-red:hover .fl-wrap.front { stroke: #ffd0da; }
+/* 押せる言葉（12/24 本人「赤くなくていいよは文字の話ね。糸はあかで」で、文字は赤くしない。目じるしは、巻きついた赤い糸＝.fl-wrap）。
+   文字は白、ふちどりはそのセリフの人の色のまま。押せるところだけ、うすい光 */
+.fl-red { pointer-events: auto; display: inline; padding: 0 4px; margin: 0 2px; border: 0; background: none; font: inherit; letter-spacing: inherit; color: #fff; text-shadow: inherit; cursor: crosshair; }
+.fl-red:hover { color: #ffe9ee; }
+/* 押せる言葉に巻きついた赤い糸（12/24 本人「巻きついてる感じで」「糸はあかで」「文字の後ろはみえないときれい」。Debate.tsx の RedWrap）。
+   見えるのは手前を通る糸だけ（文字の上に）。黒いふちどり（.edge）＋赤（.core）。ゆっくり光る */
+.fl-red { position: relative; isolation: isolate; }
+.fl-wrap { position: absolute; z-index: 1; top: -12%; left: -2%; width: 104%; height: 124%; overflow: visible; pointer-events: none; fill: none; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 4px rgba(255, 30, 70, 0.5)); animation: fl-wrapglow 1.2s ease-in-out infinite; }
+.fl-vert .fl-wrap { top: -2%; left: -12%; width: 124%; height: 104%; }
+@keyframes fl-wrapglow { 50% { filter: drop-shadow(0 0 8px rgba(255, 50, 90, 0.95)); } }
+.fl-wrap .edge { stroke: rgba(30, 0, 8, 0.9); stroke-width: 4.4px; }
+.fl-wrap .core { stroke: #e8233f; stroke-width: 2.4px; }
+.fl-red:hover .fl-wrap .core { stroke: #ff6a84; }
 .dg-pin .fl-wrap { display: none; }
 /* 出かたいろいろ */
 .fl-drift-l { animation-name: fl-drift-l, fl-in; }
@@ -181,7 +182,7 @@ button:disabled { cursor: default; }
 /* ---- 正解の言葉を押したセリフ（押した瞬間の形で止めて、糸がほどけるまで出しておく） */
 .dg-pin { position: absolute; inset: 0 320px 0 0; z-index: 4; pointer-events: none; }
 .dg-pin .fl.frozen, .dg-pin .fl.frozen .fl-text { animation-play-state: paused !important; animation-delay: var(--fz) !important; }
-.dg-pin .fl-red { pointer-events: none; color: #ff7a92; background: rgba(160, 10, 40, 0.55); }
+.dg-pin .fl-red { pointer-events: none; color: #fff; }
 /* 砕け散る: 一瞬ふるえて光ったあと、1文字ずつ、ばらばらの向きに回りながら飛んで消える */
 .dg-pin.breaking .fl { animation-play-state: paused !important; }
 .fl.shatter .sh { display: inline-block; animation: sh-fly 0.75s cubic-bezier(0.25, 0.6, 0.35, 1) var(--sd) both; }
