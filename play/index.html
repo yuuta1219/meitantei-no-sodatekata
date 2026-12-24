@@ -18,6 +18,13 @@
     <link rel="apple-touch-icon" href="../apple-touch-icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&family=Noto+Serif+JP:wght@500;700&display=swap" rel="stylesheet" />
+    <script>
+      // アクセス解析（Vercel Web Analytics。12/24 本人「どのページに何人・どこから・どの端末か、これだけわかりゃいい」）。本番のドメインだけで読む
+      if (location.hostname === 'meitantei-no-sodatekata.com') {
+        window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+        var vaTag = document.createElement('script'); vaTag.defer = true; vaTag.src = '/_vercel/insights/script.js'; document.head.appendChild(vaTag);
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

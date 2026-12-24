@@ -129,7 +129,7 @@ function debateSection(id: DebateId): TextSection {
 
     // ハズレの赤い言葉ごとのやりとり（decoys.ts。12/23 本人「ハズレ回答は面白いやり取り」）
     const decoyLines = r.loop.filter((x) => x.red && !x.red.weak).flatMap((x) => [fx(`── 「${x.red!.phrase}」を押す（${x.who}）`), ...lines(DECOY_REPLY[x.red!.id] ?? [])]);
-    if (decoyLines.length) pages.push({ label: `${t} はずれ`, note: '本当のことを言っているだけの赤い言葉を押したとき（言葉ごとのやりとり）', lines: decoyLines });
+    if (decoyLines.length) pages.push({ label: `${t} はずれ`, note: 'はずれの赤い言葉（本当のこと・崩す手がかりのない言葉）を押したとき（言葉ごとのやりとり）', lines: decoyLines });
 
     // 3回まちがえる（氷室が言ってしまう）。練習の討論・最後の討論は、まちがえても終わらないので無い
     if (!practice && !final) {

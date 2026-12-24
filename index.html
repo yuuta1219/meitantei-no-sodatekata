@@ -139,6 +139,13 @@
         .cast { gap: 12px; }
       }
     </style>
+    <script>
+      // アクセス解析（Vercel Web Analytics。12/24 本人）。本番のドメインだけで読む。play/index.html も同じ
+      if (location.hostname === 'meitantei-no-sodatekata.com') {
+        window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+        var vaTag = document.createElement('script'); vaTag.defer = true; vaTag.src = '/_vercel/insights/script.js'; document.head.appendChild(vaTag);
+      }
+    </script>
   </head>
   <body>
     <header class="hero">
