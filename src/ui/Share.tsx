@@ -14,8 +14,8 @@ import { useState } from 'react';
 export const SHARE_TAG = '名探偵の育てかた';
 /** クリスマス企画のしめきり（2027/1/3 23:59:59 日本時間）。これを過ぎたら、札とカードの1行を出さない */
 export const CAMPAIGN_END = Date.parse('2027-01-03T23:59:59+09:00');
-/** 企画のポスト（きまりはリプ欄）。本人から正しい URL をもらったら入れる。空なら、札は押せない */
-export const CAMPAIGN_URL = '';
+/** 企画のポスト（きまりはリプ欄。12/25 本人）。空にすると、札は押せない */
+export const CAMPAIGN_URL = 'https://x.com/yanikawa_ch/status/2136247468635697168';
 export const campaignOn = (now = Date.now()) => now <= CAMPAIGN_END;
 /** ポストにつける URL（LP。OGP の絵が出る） */
 export const SHARE_URL = 'https://meitantei-no-sodatekata.com/';
