@@ -43,8 +43,18 @@ import { DECOY_REPLY } from './decoys';
 import { FINAL_STAGE_OF_ROUND } from './chat';
 
 export const DEADLINE = 120;
+/** 1つの論点で、この回数まちがえると、氷室が言ってしまう（まちがえてよいのは MAX_MISS - 1 回） */
 export const MAX_MISS = 3;
+/** 1つの論点で、まちがえてよい回数（説明・左上の丸・渡す窓の「あと◯回」は、これを使う） */
+export const SAFE_MISS = MAX_MISS - 1;
+/**
+ * 左上の時計の進み（分）。12/24 本人「間違えていい回数で」: 時間切れはなくした（失敗は、まちがいの回数だけ）。
+ * 時計は、しめきり（deadline）の1分前で止まる（やにかわの配信の時刻をこえて見えないように）
+ */
 export const COST = { lap: 3, give: 5, miss: 8 } as const;
+function tick(s: GState, m: number) {
+  s.t = Math.min(s.t + m, Math.max(s.t, s.deadline - 1));
+}
 /** 氷室の手持ち（氷室の論点で、ここから選んで渡す） */
 export const HAND = ['E1', 'E6', 'E7', 'E8'];
 /** 討論の前のゲームで、探偵に渡せていた（はずの）アイテム */
@@ -444,7 +454,7 @@ export const DEBATES: Record<DebateId, Debate> = {
     until: 'やにかわの配信まで',
     kicker: '第1回討論',
     heading: '密室の話を、崩させる',
-    goal: '23時15分（やにかわが配信でまとめる）までに、2つの論点を崩させれば成功。',
+    goal: '2つの論点を、探偵に崩させれば成功。',
     hand: ['K1', 'K2', 'E4', 'E7'],
     held: { kiryu: ['K4'], kamishiro: [], tsukishiro: [] },
     rounds: D1_ROUNDS,
@@ -458,7 +468,7 @@ export const DEBATES: Record<DebateId, Debate> = {
     until: 'まとめの配信まで',
     kicker: '第2回討論',
     heading: 'やにかわの説を、崩させる',
-    goal: '2時の「まとめの配信」までに、5つの論点を崩させれば成功。',
+    goal: '5つの論点を、探偵に崩させれば成功。',
     hand: HAND,
     held: HELD,
     rounds: ROUNDS,
@@ -662,18 +672,12 @@ function clear(s: GState, lines: Line[], via: Via, used?: string) {
   }
 }
 
-function endCheck(s: GState, lines: Line[]) {
-  if (noFail(debateOf(s))) return; // 練習の討論・最後の討論は、時間切れなし
-  if (!s.result && s.t >= s.deadline) {
-    s.result = 'time';
-    lines.push({ who: '', kind: 'sys', text: clockText(s.deadline, debateOf(s).start) }, ...debateOf(s).lose);
-  }
-}
+// 時間切れは、なくした（12/24 本人「間違えていい回数で」）。result の 'time' は、前の画面のために型だけ残してある
 
 function miss(s: GState, lines: Line[]) {
   s.misses++;
   s.logs[s.round] = { ...s.logs[s.round], misses: s.logs[s.round].misses + 1 };
-  s.t += COST.miss;
+  tick(s, COST.miss);
   shift(s, { kuroda: 4, fan: 1, unsure: -3, evidence: -2 });
   if (s.misses >= MAX_MISS && !noFail(debateOf(s))) {
     lines.push({ who: '', kind: 'sys', text: 'もう、やりなおせない。' }, ...current(s).forced);
@@ -708,7 +712,6 @@ export function clickRed(s0: GState, redId: string): Step {
     const used = r.answers.find((c) => r.by !== 'yanikawa' && s.held[r.by].includes(c))!;
     clear(s, lines, 'hand', used);
   }
-  endCheck(s, lines);
   return { s, lines };
 }
 
@@ -718,7 +721,7 @@ export function give(s0: GState, card: string): Step {
   const lines: Line[] = [];
   if (s.result || !s.awaiting || !s.hand.includes(card)) return { s, lines };
   const r = current(s);
-  s.t += COST.give;
+  tick(s, COST.give);
   const ok = r.answers.includes(card);
   lines.push({ who: '氷室', text: r.giveLine ?? `${NAME[r.by]}${r.by === 'kamishiro' ? 'くん' : 'さん'}。これを` });
   if (ok && r.given) lines.push(...r.given);
@@ -731,7 +734,6 @@ export function give(s0: GState, card: string): Step {
     if (!w.some((l) => l.who === 'やにかわ')) lines.push(YANI_WIN[s.logs[s.round].misses % YANI_WIN.length]);
     miss(s, lines);
   }
-  endCheck(s, lines);
   return { s, lines };
 }
 
@@ -756,13 +758,12 @@ export function lapEnd(s0: GState): Step {
     }
     return { s, lines };
   }
-  s.t += COST.lap;
+  tick(s, COST.lap);
   shift(s, { kuroda: 2, unsure: -1, evidence: -1 });
   if (isLost(s)) {
     lines.push(...current(s).forced);
     clear(s, lines, 'told');
   }
-  endCheck(s, lines);
   return { s, lines };
 }
 

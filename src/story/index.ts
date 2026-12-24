@@ -121,8 +121,8 @@ export const ENDING_SPLIT: Partial<Record<keyof typeof NEW_ENDINGS, EndingSplit>
   true: { debate: 'd3', head: TRUE_DEBATE_AT, resume: TRUE_RESUME_AT, resumeLine: TRUE_RESUME_LINE },
   // 雨宮: 「どうぞ。もう解決してるけどね」まで → 討論（ポケットの合鍵まで）→ やにかわ「……スタッフだったんだね」から
   kamishiro: splitOf(NEW_ENDINGS.kamishiro, 'd4', 'どうぞ。もう解決してるけどね', '……スタッフだったんだね。ぼくも、あやしいと思ってたよ'),
-  // 月城: 「理由の話です」まで → 討論（「妹さん、ですか」「はい」まで）→ 氷室「金庫に、3年前の映像があります」から
-  tsukishiro: splitOf(NEW_ENDINGS.tsukishiro, 'd5', '理由の話です', '金庫に、3年前の映像があります。編集される前の'),
+  // 月城: 「理由の話です」まで → 討論（「妹さん、ですか」「はい」まで）→ 氷室「かばんの底に、3年前の映像があります」から（12/24 本人「金庫じゃなくて自分のバッグ」）
+  tsukishiro: splitOf(NEW_ENDINGS.tsukishiro, 'd5', '理由の話です', 'かばんの底に、3年前の映像があります。編集される前の'),
 };
 /**
  * 真エンドの ED（12/21 本人「ページ32と33の間で、この ED 流せるといいね」）: 真エンドの紙芝居の、船の一枚絵のページ（32ページ目）のあと、

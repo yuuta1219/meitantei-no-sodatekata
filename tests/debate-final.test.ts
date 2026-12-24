@@ -170,13 +170,13 @@ describe('雨宮・月城のエンディングの討論（12/23 本人「ほか�
     expect(lines.some((l) => l.text === '妹さん、ですか')).toBe(true);
     expect(lines.some((l) => l.img === 'story/end/cg-key.jpg')).toBe(false);
   });
-  it('紙芝居の分け目: 雨宮は「どうぞ。もう解決してるけどね」まで →「……スタッフだったんだね」から、月城は「理由の話です」まで →「金庫に、3年前の映像があります」から', () => {
+  it('紙芝居の分け目: 雨宮は「どうぞ。もう解決してるけどね」まで →「……スタッフだったんだね」から、月城は「理由の話です」まで →「かばんの底に、3年前の映像があります」から', () => {
     const k = ENDING_SPLIT.kamishiro!;
     expect(NEW_ENDINGS.kamishiro[k.head - 1].lines.at(-1)?.text).toBe('どうぞ。もう解決してるけどね');
     expect(NEW_ENDINGS.kamishiro[k.resume].lines[k.resumeLine].text).toBe('……スタッフだったんだね。ぼくも、あやしいと思ってたよ');
     const t = ENDING_SPLIT.tsukishiro!;
     expect(NEW_ENDINGS.tsukishiro[t.head - 1].lines.at(-1)?.text).toBe('理由の話です');
-    expect(NEW_ENDINGS.tsukishiro[t.resume].lines[t.resumeLine].text).toBe('金庫に、3年前の映像があります。編集される前の');
+    expect(NEW_ENDINGS.tsukishiro[t.resume].lines[t.resumeLine].text).toBe('かばんの底に、3年前の映像があります。編集される前の');
     // 霧生の答え・船は、だれも名指ししないので討論なし
     expect(ENDING_SPLIT.kiryu).toBeUndefined();
     expect(ENDING_SPLIT.bad).toBeUndefined();

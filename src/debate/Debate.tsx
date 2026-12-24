@@ -18,7 +18,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { BaseEmblem, EdgeBlur, GameFrame } from '../ui/Frame';
 import { CARDS, NAME, type Line, type Op } from './data';
 import { chatMaker } from './chat';
-import { DEBATES, MAX_MISS, RETRY_TEXT, clickRed, clockText, current, debateOf, give, insight, isLost, lapEnd, loopOf, newGame, noFail, solvedBy, type DebateId, type GState, type Step, type Stmt } from './rounds';
+import { DEBATES, MAX_MISS, SAFE_MISS, RETRY_TEXT, clickRed, clockText, current, debateOf, give, insight, isLost, lapEnd, loopOf, newGame, noFail, solvedBy, type DebateId, type GState, type Step, type Stmt } from './rounds';
 import type { Det } from './data';
 import Stage3D, { type StageWho, type Tone } from './Stage3D';
 import { FACES, faceOf } from './faces';
@@ -779,8 +779,8 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
               {/* 練習の討論・最後の討論は、まちがえても終わらないので、まちがえてよい回数は出さない */}
               {!noFail(debateOf(shown)) && (
                 <span className="dg-tries" title="この論点で、間違えてよい回数">
-                  {Array.from({ length: MAX_MISS }, (_, i) => (
-                    <i key={i} className={i < MAX_MISS - shown.misses ? 'on' : ''} />
+                  {Array.from({ length: SAFE_MISS }, (_, i) => (
+                    <i key={i} className={i < SAFE_MISS - shown.misses ? 'on' : ''} />
                   ))}
                 </span>
               )}
@@ -861,7 +861,7 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
           })()}
           {!debateOf(ds).practice && (
             <p className="dg-give-tries">
-              間違えてよいのは、あと <b>{MAX_MISS - ds.misses}</b> 回
+              間違えてよいのは、あと <b>{Math.max(0, SAFE_MISS - ds.misses)}</b> 回
             </p>
           )}
           <div className="dg-give-items">
@@ -1049,7 +1049,7 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
                 会話が1周すると、私が答えを言ってしまう（その探偵は、自分で気づけなかったことになる）。
               </li>
               <li>
-                <b>間違えてよいのは、1つの論点につき{MAX_MISS - 1}回まで。</b>
+                <b>間違えてよいのは、1つの論点につき{SAFE_MISS}回まで。</b>
                 {MAX_MISS}回目は、私が言ってしまう。1周しても気づけないときは、右の窓を押すと、もう一度話してもらえる。
               </li>
             </ul>

@@ -150,10 +150,11 @@ describe('失敗', () => {
     expect(s.grown).toEqual(['kamishiro', 'tsukishiro']);
   });
 
-  it('会話を何周もして2時をこえると、失敗', () => {
+  it('会話を何周しても、時間切れにならない（12/24 本人「間違えていい回数で」）。時計は2時の1分前で止まる', () => {
     let s = start();
     for (let i = 0; i < 80 && !s.result; i++) s = lapEnd(s).s;
-    expect(s.result).toBe('time');
+    expect(s.result).not.toBe('time');
+    expect(s.t).toBeLessThan(s.deadline);
   });
 
   it('立ち絵の差分は、その人の絵があるものだけ。カットインは決め台詞', () => {
@@ -261,9 +262,10 @@ describe('討論1「地下の密室」', () => {
     expect(toldDets(l.s)).toEqual(['kiryu']);
     expect(l.lines).toContain(D1_END[0]);
   });
-  it('時間切れ（23:15）は失敗', () => {
+  it('時間切れはない（23:15 をこえても失敗にならない）', () => {
     let s = d1();
     for (let i = 0; i < 40 && !s.result; i++) s = lapEnd(s).s;
-    expect(s.result).toBe('time');
+    expect(s.result).not.toBe('time');
+    expect(s.t).toBeLessThan(s.deadline);
   });
 });

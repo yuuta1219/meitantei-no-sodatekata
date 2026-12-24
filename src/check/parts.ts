@@ -3,7 +3,7 @@
  * 正解の道・3回まちがえた道・渡しまちがい・結末。赤い言葉の正解／はずれ、立ち絵の差分、声も、ゲームと同じ決め方。セリフを直すと、すぐ出る。
  * 12/21 本人「直す案とかだと意味わからないから、完全バージョンを」: 直す案・つなぎの案・参考のページはやめて、ゲームで流れる形だけにした
  */
-import { CARDS, LOSE_TIME, NAME, WIN_BASE, WIN_LED, WIN_OWN, type Line } from '../debate/data';
+import { CARDS, NAME, WIN_BASE, WIN_LED, WIN_OWN, type Line } from '../debate/data';
 import { FACE_LABEL, faceOf } from '../debate/faces';
 import { D1_END } from '../debate/debate1';
 import { DECOY_REPLY } from '../debate/decoys';
@@ -205,7 +205,6 @@ function debateSection(id: DebateId): TextSection {
 
   if (id === 'd1') {
     pages.push({ label: '終わり → 2章 ボタンへ', note: '2つともくずれたとき', lines: lines(D1_END) });
-    pages.push({ label: '失敗（時間切れ）', note: '23時15分（やにかわが配信でまとめる）をこえた → バッドエンド（船）', lines: lines(D.lose) });
     return {
       kind: 'text',
       part: '討論',
@@ -237,7 +236,6 @@ function debateSection(id: DebateId): TextSection {
   });
   const crack = wl.findIndex((l) => l.kind === 'crack' && l.text.startsWith('やにかわの説は'));
   pages.push({ label: '失敗（真の探偵が0人）', note: 'やにかわの説はくずれたが、氷室があやしまれる → バッドエンド（船）', lines: lines(crack >= 0 ? wl.slice(crack) : []) });
-  pages.push({ label: '失敗（時間切れ）', note: '2時（やにかわのまとめの配信）をこえた → バッドエンド（船）', lines: lines(LOSE_TIME) });
 
   return {
     kind: 'text',

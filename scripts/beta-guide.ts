@@ -6,7 +6,7 @@
  */
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { CARDS, NAME, type Det } from '../src/debate/data';
-import { COST, DEBATES, MAX_MISS } from '../src/debate/rounds';
+import { DEBATES, MAX_MISS } from '../src/debate/rounds';
 
 /** 探偵の手がかりを使う討論（討論1・2）。練習の討論と、エンディングの討論（真エンド・雨宮・月城）は数えない */
 const MAIN_DEBATES = [DEBATES.d1, DEBATES.d2];
@@ -208,7 +208,7 @@ footer { margin-top: 40px; color: var(--muted); font-size: 12px; text-align: cen
       <li>画面の下・右下のメニュー: ログ（章ごと）・オート・セーブ・ロード・メモ（人物と手がかり）・設定（音量・文字の速さ）。</li>
       <li><b>探索</b>: 地図で場所を選ぶと、探偵がついてきます。最後に、氷室がかけることばを3つから選びます。<b>相手が自分で気づけるヒント</b>が当たり（言いすぎ・関係ない話ははずれ）。当たると、その探偵が手がかりを持ちます。</li>
       <li><b>討論</b>: やにかわのセリフが流れます。<b>まちがっているところ（赤い言葉）</b>を押します。正しい赤い言葉を押すと、手がかりを持っている探偵が自分で気づきます。</li>
-      <li>討論は時間制限つき。会話が1周すると ${COST.lap}分、まちがえると ${COST.miss}分、氷室が渡すと ${COST.give}分すすみます。1つの論点でまちがえてよいのは ${MAX_MISS - 1}回まで（${MAX_MISS}回目で、氷室が答えを言ってしまいます）。</li>
+      <li>討論に時間切れはありません。1つの論点でまちがえてよいのは ${MAX_MISS - 1}回まで（${MAX_MISS}回目で、氷室が答えを言ってしまいます）。</li>
       <li>探偵が手がかりを持っていない論点は、赤い言葉が出ません。1周すると、氷室が自分で言ってしまいます（そういう演出です）。</li>
     </ul>
   </div>
@@ -260,7 +260,7 @@ footer { margin-top: 40px; color: var(--muted); font-size: 12px; text-align: cen
       <tr><th>真の探偵</th><th>エンディング</th></tr>
       <tr><td>3人</td><td>「だれに、真実をまかせる？」で<b>「3人に、まかせる」→ TRUE END「三人の答え」</b>（途中で ED の動画が流れます）。ひとりを選ぶと、その人のエンディング</td></tr>
       <tr><td>1〜2人</td><td>「だれに、真実をまかせる？」で選んだ人のエンディング（<b>霧生の答え</b>／<b>雨宮の答え</b>／<b>月城の答え</b>）。真の探偵になれなかった人は、選べません</td></tr>
-      <tr><td>0人・討論で時間切れ</td><td><b>BAD END「船」</b></td></tr>
+      <tr><td>0人</td><td><b>BAD END「船」</b></td></tr>
       <tr><td>3章で「自供する」</td><td><b>狂人END</b></td></tr>
       <tr><td>TRUE END を見たあと</td><td>プロローグで盾を取ったところに「なにもしない」がふえる → 確認4回とも「なにもしない」→ <b>なにもしないEND</b>（完全なネタバレ。見るとエンディングと CG が全部開放されます）</td></tr>
     </table>
