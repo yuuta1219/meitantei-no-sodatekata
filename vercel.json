@@ -25,6 +25,11 @@
       ],
       "destination": "https://meitantei-no-sodatekata.com/$1",
       "permanent": false
+    },
+    {
+      "source": "/",
+      "destination": "/play/",
+      "permanent": false
     }
   ]
 }

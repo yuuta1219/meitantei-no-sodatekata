@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>名探偵の育てかた — 犯人が、探偵を育てるミステリーADV</title>
+    <meta name="description" content="犯人が、探偵を育てる。無人島の24時間生配信で起きた密室殺人。自称名探偵の迷推理で、関係ない男が犯人にされた。朝7時の船までに、本物の探偵を育てるミステリーADV。ブラウザで遊べます（フルボイス）。" />
+    <meta name="theme-color" content="#0b0a12" />
+    <!-- OGP（画像は scripts/og.mts で作る。URL は絶対 URL。harness.config.mts の siteUrl とそろえる） -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="名探偵の育てかた" />
+    <meta property="og:title" content="名探偵の育てかた — 犯人が、探偵を育てるミステリーADV" />
+    <meta property="og:description" content="無人島の24時間生配信で起きた密室殺人。自称名探偵の迷推理を、本物の探偵に崩させろ。ブラウザで遊べるフルボイスのミステリーADV。" />
+    <meta property="og:url" content="https://meitantei-no-sodatekata.com/lp/" />
+    <meta property="og:image" content="https://meitantei-no-sodatekata.com/ogp.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://meitantei-no-sodatekata.com/ogp.jpg" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&family=Noto+Serif+JP:wght@600;900&display=swap" rel="stylesheet" />
+    <style>
+      /* 紹介ページ（LP）。ゲームは ./play/。色はゲームの画面とそろえる（src/ui/styles.css） */
+      :root {
+        --bg: #0b0a12;
+        --panel: rgba(22, 18, 34, 0.86);
+        --line: rgba(255, 255, 255, 0.12);
+        --text: #ece8f2;
+        --muted: #a9a2b8;
+        --red: #8b1e2d;
+        --red2: #c0394f;
+        --gold: #d9b56a;
+        --serif: 'Noto Serif JP', serif;
+      }
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body { margin: 0; background: var(--bg); color: var(--text); font-family: 'Noto Sans JP', sans-serif; line-height: 1.9; overflow-x: hidden; }
+      img { max-width: 100%; display: block; }
+      a { color: inherit; }
+      .wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
+
+      /* ---- ボタン */
+      .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 34px; border-radius: 999px; font-weight: 900; font-size: 1.05rem; text-decoration: none; letter-spacing: 0.08em; transition: transform 0.15s, box-shadow 0.15s, background 0.15s; }
+      .btn-play { background: linear-gradient(180deg, var(--red2), var(--red)); color: #fff; box-shadow: 0 8px 30px rgba(192, 57, 79, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+      .btn-play:hover { transform: translateY(-2px); box-shadow: 0 12px 36px rgba(192, 57, 79, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+      .btn-sub { border: 1px solid rgba(255, 255, 255, 0.35); color: #fff; background: rgba(10, 8, 18, 0.4); font-weight: 700; font-size: 0.95rem; padding: 12px 26px; }
+      .btn-sub:hover { background: rgba(255, 255, 255, 0.1); }
+
+      /* ---- いちばん上 */
+      .hero { position: relative; min-height: 100vh; min-height: 100svh; display: flex; align-items: center; overflow: hidden; }
+      .hero-bg { position: absolute; inset: 0; background: url('/story/ep1/cg-terrace-two.jpg') 58% center / cover; animation: hero-zoom 24s ease-in-out infinite alternate; }
+      @keyframes hero-zoom { from { transform: scale(1.02); } to { transform: scale(1.08); } }
+      .hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(8, 6, 14, 0.94) 0%, rgba(8, 6, 14, 0.72) 42%, rgba(8, 6, 14, 0.05) 75%), linear-gradient(0deg, var(--bg) 0%, transparent 22%); }
+      .hero-in { position: relative; z-index: 1; width: 100%; padding-top: 48px; padding-bottom: 72px; }
+      .kick { font-family: var(--serif); letter-spacing: 0.32em; color: #e9b7bf; font-size: clamp(0.95rem, 2.4vw, 1.2rem); }
+      .hero h1 { margin: 10px 0 18px; font-family: var(--serif); font-weight: 900; font-size: clamp(2.7rem, 9vw, 5.6rem); line-height: 1.12; letter-spacing: 0.08em; background: linear-gradient(180deg, #fff, #f0d9b0); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 22px rgba(192, 57, 79, 0.7)); }
+      .hero h1 span { display: inline-block; }
+      .lead { max-width: 30em; font-size: clamp(0.98rem, 2.2vw, 1.1rem); color: #ddd6e6; text-shadow: 0 2px 10px #000; }
+      .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; align-items: center; }
+      .cta-note { margin-top: 14px; font-size: 0.82rem; color: var(--muted); }
+      .scroll { position: absolute; z-index: 1; left: 50%; bottom: 18px; transform: translateX(-50%); font-size: 0.75rem; letter-spacing: 0.3em; color: var(--muted); text-decoration: none; }
+      .scroll::after { content: ''; display: block; width: 1px; height: 28px; margin: 6px auto 0; background: linear-gradient(var(--muted), transparent); animation: drip 1.8s ease-in-out infinite; }
+      @keyframes drip { 0% { transform: scaleY(0); transform-origin: top; } 50% { transform: scaleY(1); transform-origin: top; } 51% { transform-origin: bottom; } 100% { transform: scaleY(0); transform-origin: bottom; } }
+
+      /* ---- 見出し */
+      section { padding: 84px 0; }
+      .h2 { display: flex; align-items: baseline; gap: 14px; margin: 0 0 32px; font-family: var(--serif); font-size: clamp(1.5rem, 4vw, 2.1rem); letter-spacing: 0.14em; }
+      .h2 small { font-family: 'Noto Sans JP', sans-serif; font-size: 0.72rem; letter-spacing: 0.3em; color: var(--gold); }
+      .h2::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, var(--line), transparent); }
+
+      /* ---- あらすじ */
+      .story { display: grid; grid-template-columns: 1.05fr 1fr; gap: 40px; align-items: center; }
+      .story p { margin: 0 0 1.1em; }
+      .story em { font-style: normal; color: #f3d9a8; }
+      .quote { margin: 26px 0 0; padding: 18px 22px; border-left: 3px solid var(--red2); background: rgba(139, 30, 45, 0.14); font-family: var(--serif); font-size: 1.05rem; line-height: 2; }
+      .quote cite { display: block; margin-top: 6px; font-family: 'Noto Sans JP', sans-serif; font-style: normal; font-size: 0.78rem; color: var(--muted); }
+      .shot { border-radius: 10px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5); }
+      .shot img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
+
+      /* ---- 遊び方 */
+      .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; counter-reset: step; }
+      .step { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+      .step img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-bottom: 1px solid var(--line); }
+      .step-body { padding: 18px 20px 22px; }
+      .step h3 { margin: 0 0 8px; font-family: var(--serif); font-size: 1.2rem; letter-spacing: 0.1em; }
+      .step h3::before { counter-increment: step; content: counter(step); display: inline-grid; place-items: center; width: 1.7em; height: 1.7em; margin-right: 10px; border-radius: 50%; background: var(--red); color: #fff; font-family: 'Noto Sans JP', sans-serif; font-size: 0.8rem; vertical-align: 2px; }
+      .step p { margin: 0; font-size: 0.92rem; color: #d6d0e0; }
+      .ending { margin-top: 26px; padding: 22px 24px; border: 1px solid rgba(217, 181, 106, 0.35); border-radius: 12px; background: rgba(217, 181, 106, 0.06); text-align: center; font-family: var(--serif); font-size: 1.05rem; }
+      .ending b { color: var(--gold); }
+
+      /* ---- 登場人物 */
+      .cast { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+      .cast .who { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+      .cast .who img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; object-position: 50% 12%; background: #1a1626; }
+      .cast .who div { padding: 12px 14px 16px; }
+      .cast .tag { display: inline-block; padding: 0 8px; border-radius: 4px; font-size: 0.7rem; letter-spacing: 0.1em; background: rgba(139, 30, 45, 0.5); color: #fff; }
+      .cast .tag.det { background: rgba(217, 181, 106, 0.28); color: #f3e3bd; }
+      .cast .tag.gray { background: rgba(255, 255, 255, 0.12); color: #ddd; }
+      .cast h3 { margin: 6px 0 2px; font-family: var(--serif); font-size: 1.15rem; letter-spacing: 0.08em; }
+      .cast h3 small { margin-left: 6px; font-family: 'Noto Sans JP', sans-serif; font-size: 0.7rem; color: var(--muted); letter-spacing: 0.05em; }
+      .cast p { margin: 0; font-size: 0.82rem; line-height: 1.7; color: #cfc8da; }
+
+      /* ---- 遊ぶまえに */
+      .notes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin: 0; padding: 0; list-style: none; }
+      .notes li { padding: 16px 18px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255, 255, 255, 0.02); font-size: 0.92rem; }
+      .notes b { display: block; margin-bottom: 2px; color: #f3d9a8; }
+
+      /* ---- 最後 */
+      .last { position: relative; text-align: center; padding: 96px 0; overflow: hidden; }
+      .last::before { content: ''; position: absolute; inset: 0; background: url('/story/ep1/cg-island.jpg') center / cover; opacity: 0.28; }
+      .last::after { content: ''; position: absolute; inset: 0; background: linear-gradient(var(--bg), transparent 30%, transparent 70%, var(--bg)); }
+      .last .wrap { position: relative; z-index: 1; }
+      .last p { font-family: var(--serif); font-size: clamp(1.1rem, 3vw, 1.45rem); letter-spacing: 0.1em; margin: 0 0 26px; }
+      footer { padding: 34px 0 48px; border-top: 1px solid var(--line); font-size: 0.78rem; color: var(--muted); line-height: 2; }
+      footer .credit { color: #bdb6cc; }
+
+      /* ---- 出てくるとき */
+      .rise { opacity: 0; transform: translateY(18px); transition: opacity 0.8s ease, transform 0.8s ease; }
+      .rise.on { opacity: 1; transform: none; }
+      @media (prefers-reduced-motion: reduce) { .hero-bg, .scroll::after { animation: none; } .rise { opacity: 1; transform: none; transition: none; } }
+
+      /* ---- せまい画面 */
+      @media (max-width: 900px) {
+        .story { grid-template-columns: 1fr; }
+        .steps { grid-template-columns: 1fr; }
+        .cast { grid-template-columns: repeat(2, 1fr); }
+        .notes { grid-template-columns: 1fr; }
+        .hero-bg { background-position: 48% center; }
+        .hero::after { background: linear-gradient(0deg, rgba(8, 6, 14, 0.97) 0%, rgba(8, 6, 14, 0.82) 48%, rgba(8, 6, 14, 0.25) 100%); }
+        .hero { align-items: flex-end; }
+        .scroll { display: none; }
+      }
+      @media (max-width: 480px) {
+        section { padding: 64px 0; }
+        .btn { width: 100%; }
+        .cast { gap: 12px; }
+      }
+    </style>
+    <script>
+      // アクセス解析（Vercel Web Analytics。12/24 本人）。本番のドメインだけで読む。play/index.html も同じ
+      if (location.hostname === 'meitantei-no-sodatekata.com') {
+        window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+        var vaTag = document.createElement('script'); vaTag.defer = true; vaTag.src = '/_vercel/insights/script.js'; document.head.appendChild(vaTag);
+      }
+    </script>
+  </head>
+  <body>
+    <header class="hero">
+      <div class="hero-bg" aria-hidden="true"></div>
+      <div class="wrap hero-in">
+        <div class="kick">犯人が、探偵を育てる。</div>
+        <h1><span>名探偵の</span><span>育てかた</span></h1>
+        <p class="lead">無人島の24時間生配信。密室で死んだ大物YouTuber。<br />自称名探偵のトンデモ推理で、関係ない男が犯人にされた。<br />殺したのは、わたしなのに。</p>
+        <div class="cta">
+          <a class="btn btn-play" href="/play/">あそぶ</a>
+          <a class="btn btn-sub" href="#story">どんなゲーム？</a>
+        </div>
+        <div class="cta-note">ブラウザですぐ遊べます（無料・登録なし）　PC がおすすめ・音が出ます</div>
+      </div>
+      <a class="scroll" href="#story">SCROLL</a>
+    </header>
+
+    <main>
+      <section id="story">
+        <div class="wrap">
+          <h2 class="h2">あらすじ<small>STORY</small></h2>
+          <div class="story">
+            <div class="rise">
+              <p>大物YouTuber・ミナトの企画「<em>無人島スマホ断ち、一億円チャレンジ</em>」。孤島の館に集められたインフルエンサーたちの、24時間生配信がはじまった。</p>
+              <p>その夜、ミナトは<em>密室</em>で死んでいた。</p>
+              <p>居合わせた自称名探偵・やにかわは、配信のカメラの前でトンデモ推理を披露し、議員の黒田を犯人にしてしまう。コメント欄は「#黒田を逮捕しろ」で埋まっていく。</p>
+              <p>ミナトを殺したのは、企画スタッフの<em>氷室</em>――つまり、あなただ。</p>
+              <div class="quote">
+                ……あの人じゃ、一生たどりつけない。<br />私が、本物の名探偵を育てなきゃ
+                <cite>— 氷室</cite>
+              </div>
+            </div>
+            <div class="shot rise"><img src="/story/c1/cg-accuse.jpg" alt="ソファの上から黒田を指さす、自称名探偵のやにかわ" loading="lazy" /></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="howto">
+        <div class="wrap">
+          <h2 class="h2">遊び方<small>HOW TO PLAY</small></h2>
+          <div class="steps">
+            <article class="step rise">
+              <img src="/lp/story.jpg" alt="紙芝居の画面" loading="lazy" />
+              <div class="step-body">
+                <h3>紙芝居</h3>
+                <p>物語は、フルボイスの紙芝居で進みます。一枚絵は、少しずつ動きます。</p>
+              </div>
+            </article>
+            <article class="step rise">
+              <img src="/lp/explore.jpg" alt="探索の地図の画面" loading="lazy" />
+              <div class="step-body">
+                <h3>探索</h3>
+                <p>館の地図から、行く場所をえらぶ。ついてきた探偵に、気づけそうなヒントを3つの中からえらんで言う。うまく言えたら、その探偵が手がかりを持つ。動ける回数には、かぎりがあります。</p>
+              </div>
+            </article>
+            <article class="step rise">
+              <img src="/lp/debate.jpg" alt="討論の画面。流れるセリフに、赤い糸が巻きついた言葉がある" loading="lazy" />
+              <div class="step-body">
+                <h3>討論</h3>
+                <p>やにかわの配信で、迷推理を崩す。流れるセリフの、赤い糸が巻きついた言葉を押す。正しい言葉なら、手がかりを持っている探偵が、自分の口で気づいてくれる。犯人のあなたが言ってしまうと、だれの推理にもなりません。</p>
+              </div>
+            </article>
+          </div>
+          <div class="ending rise">自分の目で気づいた探偵だけが、真実にたどりつく。<br /><b>だれを、どこまで育てられたか</b>で、結末が変わります。</div>
+        </div>
+      </section>
+
+      <section id="cast">
+        <div class="wrap">
+          <h2 class="h2">登場人物<small>CHARACTERS</small></h2>
+          <div class="cast">
+            <div class="who rise"><img src="/cast/himuro.jpg" alt="氷室" loading="lazy" /><div><span class="tag">主人公・犯人</span><h3>氷室<small>ひむろ</small></h3><p>ミナトの企画スタッフ。館の案内役。白い手袋をしている。</p></div></div>
+            <div class="who rise"><img src="/cast/yanikawa.jpg" alt="やにかわ" loading="lazy" /><div><span class="tag gray">自称名探偵</span><h3>やにかわ</h3><p>名探偵兼エンジニア系YouTuber。タバコと、トンデモ推理が好き。</p></div></div>
+            <div class="who rise"><img src="/cast/kamishiro.jpg" alt="雨宮" loading="lazy" /><div><span class="tag det">探偵候補</span><h3>雨宮<small>あまみや</small></h3><p>実験系YouTuber。笑い顔の仮面は、ぜったいに外さない。</p></div></div>
+            <div class="who rise"><img src="/cast/kiryu.jpg" alt="霧生" loading="lazy" /><div><span class="tag det">探偵候補</span><h3>霧生<small>きりゅう</small></h3><p>占い系インフルエンサー。元マジシャン。</p></div></div>
+            <div class="who rise"><img src="/cast/tsukishiro.jpg" alt="月城" loading="lazy" /><div><span class="tag det">探偵候補</span><h3>月城<small>つきしろ</small></h3><p>暴露系インフルエンサー。黒い革表紙の手帳を持ち歩く。</p></div></div>
+            <div class="who rise"><img src="/cast/kuroda.jpg" alt="黒田" loading="lazy" /><div><span class="tag gray">犯人にされた男</span><h3>黒田<small>くろだ</small></h3><p>元・炎上系YouTuber。いまは議員。</p></div></div>
+            <div class="who rise"><img src="/cast/minato.jpg" alt="ミナト" loading="lazy" /><div><span class="tag gray">被害者</span><h3>ミナト</h3><p>大物YouTuber。この企画の主催。</p></div></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="notes">
+        <div class="wrap">
+          <h2 class="h2">遊ぶまえに<small>NOTES</small></h2>
+          <ul class="notes">
+            <li class="rise"><b>PC がおすすめです</b>討論のパートは、マウスでの操作を前提にしています。</li>
+            <li class="rise"><b>音が出ます</b>セリフはフルボイスです（地の文には声がありません）。BGM もあります。</li>
+            <li class="rise"><b>章の頭から、つづきを始められます</b>進み具合は、このブラウザに残ります。Safari は、7日ほど開かないと消えることがあります。</li>
+            <li class="rise"><b>無料・登録なし</b>ブラウザだけで遊べます。インストールはいりません。</li>
+          </ul>
+        </div>
+      </section>
+
+      <div class="last">
+        <div class="wrap">
+          <p>朝7時の船が来るまでに、<br />本物の探偵を、育てられるか。</p>
+          <a class="btn btn-play" href="/play/">あそぶ</a>
+        </div>
+      </div>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <div class="credit">音声: VOICEVOX:あんこもん / VOICEVOX:青山龍星 / VOICEVOX:猫使ビィ / VOICEVOX:離途 / VOICEVOX:もち子(cv 明日葉よもぎ) / ElevenLabs</div>
+        <div class="credit">効果音: 効果音ラボ</div>
+        <div>この物語はフィクションです。実在の人物・団体・配信とは関係ありません。</div>
+        <div>© 名探偵の育てかた</div>
+      </div>
+    </footer>
+
+    <script>
+      // 見えてきたところから、ふわっと出す（動きを減らす設定のときは、はじめから出しておく）
+      const items = document.querySelectorAll('.rise');
+      if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && (e.target.classList.add('on'), io.unobserve(e.target))), { rootMargin: '0px 0px -8% 0px' });
+        items.forEach((el) => io.observe(el));
+      } else items.forEach((el) => el.classList.add('on'));
+    </script>
+  </body>
+</html>

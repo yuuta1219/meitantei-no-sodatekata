@@ -156,7 +156,8 @@ export function TitleScreen({
               {it.sub && <small className="tt-sub">{it.sub}</small>}
             </button>
           ))}
-          <a className="tt-item tt-link" href="../">
+          {/* 紹介ページは /lp/（12/25 からルートはゲームへ飛ぶので） */}
+          <a className="tt-item tt-link" href="../lp/">
             <i className="tt-mark" aria-hidden="true" />
             <span className="tt-label">紹介ページ</span>
           </a>
