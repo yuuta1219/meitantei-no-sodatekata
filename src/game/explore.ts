@@ -35,7 +35,10 @@ export interface Spot {
   with: Det | null;
   /** 手に入るもの（討論のカードの id か、エンディングの手がかりの id） */
   item: string;
-  /** 当たりの選択肢（0〜2。explore.txt に書いた順） */
+  /**
+   * 当たりの選択肢（0〜2。explore.txt に書いた順）。12/24 本人「いい感じに直して」: 当たりの位置は 0・1・2 にちらす。
+   * 当たりだけが問いかけの形にならないように、はずれにも「〜ですよね」「〜でしょうか」を入れる（はずれの順＝だめ1・だめ2 は、そのまま）
+   */
   ok?: number;
   /** 地図（public/map/<floor>.jpg）の上で、立ち絵の足もとを置くところ（絵の左上からの %）。12/21 本人「2D キャラをマップの上に配置」 */
   at: [number, number];
@@ -78,18 +81,18 @@ export const ITEM_NAME: Record<string, string> = {
 
 export const SPOTS: Spot[] = [
   // ---- 探索1（討論1「地下の密室」の前）
-  { id: 'x1-doors', x: 'x1', floor: 'b1', place: '地下の廊下', with: 'kiryu', item: 'K4', ok: 0, at: [49.7, 57] },
+  { id: 'x1-doors', x: 'x1', floor: 'b1', place: '地下の廊下', with: 'kiryu', item: 'K4', ok: 2, at: [49.7, 57] },
   { id: 'x1-kitchen', x: 'x1', floor: 'f1', place: '厨房', with: null, item: 'K1', at: [30.4, 45] },
-  { id: 'x1-clip', x: 'x1', floor: 'f1', place: 'リビングの機械', with: 'tsukishiro', item: 'clip', ok: 0, at: [14, 64] },
+  { id: 'x1-clip', x: 'x1', floor: 'f1', place: 'リビングの機械', with: 'tsukishiro', item: 'clip', ok: 1, at: [14, 64] },
   // ---- 探索2（討論2「やにかわの説を崩す」の前）
   { id: 'x2-reserve', x: 'x2', floor: 'f1', place: 'リビングの機械', with: null, item: 'E1', at: [11, 58] },
   { id: 'x2-cam', x: 'x2', floor: 'f2', place: '2階の廊下', with: 'kamishiro', item: 'E2', ok: 0, at: [33, 57] },
-  { id: 'x2-phone', x: 'x2', floor: 'f1', place: 'リビングのテーブル', with: 'kamishiro', item: 'E4', ok: 0, at: [22, 74] },
-  { id: 'x2-blood', x: 'x2', floor: 'f1', place: '離れ', with: 'kiryu', item: 'E3', ok: 1, at: [83, 61] },
-  { id: 'x2-word', x: 'x2', floor: 'f1', place: '物置の前', with: 'tsukishiro', item: 'E5', ok: 2, at: [46, 51] },
-  { id: 'x2-note', x: 'x2', floor: 'f2', place: 'ミナトの控室', with: 'tsukishiro', item: 'note', ok: 1, at: [49.7, 71] },
-  { id: 'x2-resume', x: 'x2', floor: 'f2', place: '氷室の控室', with: 'tsukishiro', item: 'resume', ok: 2, at: [12.3, 71] },
-  { id: 'x2-shoes', x: 'x2', floor: 'f1', place: '玄関', with: 'kamishiro', item: 'shoes', ok: 2, at: [33, 80] },
+  { id: 'x2-phone', x: 'x2', floor: 'f1', place: 'リビングのテーブル', with: 'kamishiro', item: 'E4', ok: 2, at: [22, 74] },
+  { id: 'x2-blood', x: 'x2', floor: 'f1', place: '離れ', with: 'kiryu', item: 'E3', ok: 0, at: [83, 61] },
+  { id: 'x2-word', x: 'x2', floor: 'f1', place: '物置の前', with: 'tsukishiro', item: 'E5', ok: 1, at: [46, 51] },
+  { id: 'x2-note', x: 'x2', floor: 'f2', place: 'ミナトの控室', with: 'tsukishiro', item: 'note', ok: 2, at: [49.7, 71] },
+  { id: 'x2-resume', x: 'x2', floor: 'f2', place: '氷室の控室', with: 'tsukishiro', item: 'resume', ok: 0, at: [12.3, 71] },
+  { id: 'x2-shoes', x: 'x2', floor: 'f1', place: '玄関', with: 'kamishiro', item: 'shoes', ok: 1, at: [33, 80] },
   // ---- 自由行動（1章。金庫にスマホを入れたあと、夕食まで。12/23 本人「みんなバラバラんとこいて、テラスやにかわとかね」）
   { id: 'free-terrace', x: 'free', floor: 'f1', place: 'テラス', with: null, item: '', talk: true, people: ['yanikawa'], bgm: 'dusk-terrace', at: [16.3, 80] },
   { id: 'free-court', x: 'free', floor: 'f1', place: '中庭', with: null, item: '', talk: true, people: ['kiryu', 'kamishiro'], at: [66.4, 62] },
@@ -106,7 +109,7 @@ export const SPOTS: Spot[] = [
     place: '厨房',
     with: null,
     item: 'cellar',
-    ok: 1,
+    ok: 0,
     ends: true,
     hidden: true,
     people: ['kuroda', 'yanikawa', 'kamishiro', 'tsukishiro', 'kiryu'],

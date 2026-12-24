@@ -68,7 +68,7 @@ describe('決まり', () => {
     expect(finished(t)).toBe(true);
   });
   it('はずれの話は、書いた順に だめ1・だめ2', () => {
-    const sp = SPOTS.find((x) => x.id === 'x2-blood')!; // 当たりは2番目
+    const sp = SPOTS.find((x) => x.id === 'x2-word')!; // 当たりは2番目
     expect(missNo(sp, 0)).toBe(1);
     expect(missNo(sp, 2)).toBe(2);
   });
@@ -86,7 +86,8 @@ describe('決まり', () => {
   });
   it('手に入らなかったものは、討論で「持っていない」。エンディングの手がかりがない探偵は、真の探偵になれない', () => {
     let s1 = newExplore('x1');
-    s1 = visit(s1, SPOTS.find((x) => x.id === 'x1-clip')!, 0).state;
+    const clip = SPOTS.find((x) => x.id === 'x1-clip')!;
+    s1 = visit(s1, clip, clip.ok).state;
     expect(lackFor(DEBATES.d1.held, s1)).toEqual(['K4']);
     let s2 = newExplore('x2');
     for (const x of spotsOf('x2').filter((x) => x.item !== 'shoes')) s2 = visit(s2, x, x.ok).state;
