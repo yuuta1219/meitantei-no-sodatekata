@@ -160,6 +160,8 @@ body:has(.db-modal) .sys-bar { display: none; }
   .fl-vert .fl-text { font-size: 1.45rem; }
   .fl-wrap .edge { stroke-width: 3px; }
   .fl-wrap .core { stroke-width: 1.4px; }
+  .fl-wrap .edge.t1 { stroke-width: 2.4px; }
+  .fl-wrap .core.t1 { stroke-width: 1px; }
   /* 会話の箱: コメント欄の左 */
   .dg-box { left: 14px; right: 218px; width: auto; bottom: 12px; transform: none; min-height: 70px; padding: 15px 20px 9px; }
   .dg-who { left: 18px; gap: 8px; padding: 2px 12px 3px; font-size: 0.82rem; }
@@ -226,6 +228,8 @@ body:has(.db-modal) .sys-bar { display: none; }
   .fl-vert .fl-text { font-size: 1.55rem; }
   .fl-wrap .edge { stroke-width: 3px; }
   .fl-wrap .core { stroke-width: 1.4px; }
+  .fl-wrap .edge.t1 { stroke-width: 2.4px; }
+  .fl-wrap .core.t1 { stroke-width: 1px; }
   /* 会話の箱: 下に、幅いっぱい（右下のボタンの上） */
   .dg-box { left: 10px; right: 10px; width: auto; bottom: 52px; transform: none; min-height: 112px; padding: 22px 16px 14px; }
   .dg-who { left: 14px; gap: 8px; padding: 2px 12px 3px; font-size: 0.9rem; }

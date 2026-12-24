@@ -14,7 +14,7 @@
  * 決まりは rounds.ts。試すときは ?lack=E3 のように書くと「討論の前に、そのアイテムを渡せていなかった」にできる。
  * 開発用: window.__debate（state / click / give / retry / flush / start）
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { BaseEmblem, EdgeBlur, GameFrame } from '../ui/Frame';
 import { CARDS, NAME, type Line, type Op } from './data';
 import { chatMaker } from './chat';
@@ -218,38 +218,150 @@ function Shards({ text, from }: { text: string; from: number }) {
 }
 
 /**
- * 押せる言葉に、赤い糸を巻きつけておく（12/24 本人「討論パートの赤文字、糸が軽く巻き込んでるほうがよくね」→ 1回目の赤いジグザグは
- * 「なんかださいな。巻きついてる感じで」「赤くなくていいよは文字の話ね。糸はあかで」「文字の後ろはみえないときれい」）。
- * 言葉を芯にして巻いた糸を、正面から見た形: 見えるのは手前を通るところだけ（上のふちから下のふちへ、ななめに）。
- * 奥を通るところは、言葉のうしろに隠れているので描かない。上下のふちで横向きになるので、ふちを回りこんで見える。
- * 正解もはずれも同じ巻き方（答えのヒントにしない）。押したあとに残すセリフ（.dg-pin）では出さない（正解の赤い糸を目立たせる）。
+ * 押せる言葉に、赤い糸を巻きつけておく（12/24 本人「討論パートの赤文字、糸が軽く巻き込んでるほうがよくね」→「巻きついてる感じで」
+ * 「赤くなくていいよは文字の話ね。糸はあかで」→「糸がもっと乱雑に絡みついて欲しい。文字ブロックの塊ごと、半分は文字の後ろになるようにしたら
+ * 自然に隠れるかも。いろおなじで」）。
+ * 糸は2本。言葉のかたまりを、上のふちと下のふちのあいだで行ったり来たりしながら、ばらばらの間かく・角度で巻く（1本は左から、1本は右から）。
+ * ふちで折りかえすたびに、手前（文字の上）と奥（文字のうしろ。字に隠れて、字と字のあいだだけ見える）が入れかわる。色は手前も奥も同じ。
+ * ときどき少しもどる（からまって見えるように）。糸のはしは、すっとうすれて消える（本人「紐の端は薄れてる感じで。ぶつぎりださい」）。
+ * 形は言葉から決める（毎回同じ）。正解もはずれも同じ決め方（答えのヒントにしない）。
+ * 押したあとに残すセリフ（.dg-pin）では出さない（正解の赤い糸を目立たせる）。
  * 座標は 0〜100（言葉の向き a × 言葉の幅 c）。縦書きのときは a を縦にする
  */
 function RedWrap({ phrase, vert }: { phrase: string; vert: boolean }) {
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
+  let h = 2166136261;
+  for (const ch of phrase) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  const rnd = () => {
+    h = (Math.imul(h, 1103515245) + 12345) >>> 0;
+    return (h >>> 8) / 0xffffff;
+  };
   const len = [...phrase].length;
-  // 巻く回数（2.2文字で1回くらい）と、1回ぶんの長さ
-  const turns = Math.max(2, Math.round(len / 2.2));
-  const pitch = 92 / turns;
-  const p = (a: number, c: number) => (vert ? `${(100 - c).toFixed(2)} ${a.toFixed(2)}` : `${a.toFixed(2)} ${c.toFixed(2)}`);
-  const strands: string[] = [];
-  for (let i = 0; i < turns; i++) {
-    // らせんの手前半分（t = 0 → π）。上のふち（c ≈ 13）から下のふち（c ≈ 87）へ
-    const pts: string[] = [];
-    for (let j = 0; j <= 16; j++) {
-      const t = (Math.PI * j) / 16;
-      pts.push(p(4 + pitch * i + (pitch * 0.62 * j) / 16, 50 - 37 * Math.cos(t)));
+  const xy = (a: number, c: number): [number, number] => (vert ? [100 - c, a] : [a, c]);
+  const p = (a: number, c: number) => xy(a, c).map((v) => v.toFixed(2)).join(' ');
+  // ふちの高さ（字の少し外。SVG の箱は、ボタンの上下 12% はみ出している）
+  const top = () => 3 + rnd() * 13;
+  const bot = () => 84 + rnd() * 13;
+  /** fade = 糸のはし（'in' はこの区間の頭が、'out' はおしまいが、うすれて消える）。from・to は区間の頭とおしまい（SVG の座標） */
+  type Seg = { d: string; t: number; fade?: 'in' | 'out'; from: [number, number]; to: [number, number] };
+  const front: Seg[] = [];
+  const back: Seg[] = [];
+  for (let k = 0; k < 2; k++) {
+    const dir = k === 0 ? 1 : -1;
+    const passes = Math.max(3, Math.round(len * 0.55));
+    const span = 106 / passes;
+    let a = dir > 0 ? -3 + rnd() * 4 : 103 - rnd() * 4;
+    let up = rnd() < 0.5;
+    let c = up ? top() : bot();
+    for (let i = 0; i < passes; i++) {
+      let step = dir * span * (0.55 + rnd() * 0.9);
+      if (i > 0 && rnd() < 0.18) step = -step * 0.45;
+      const a1 = Math.max(-5, Math.min(105, a + step));
+      const c1 = up ? bot() : top();
+      const sgn = Math.sign(a1 - a) || dir;
+      const d1 = sgn * (1.5 + rnd() * span * 0.7);
+      const d2 = sgn * (1.5 + rnd() * span * 0.7);
+      const d = `M${p(a, c)} C${p(a + d1, c)} ${p(a1 - d2, c1)} ${p(a1, c1)}`;
+      const fade = i === 0 ? 'in' : i === passes - 1 ? 'out' : undefined;
+      ((i + k) % 2 === 0 ? front : back).push({ d, t: k, fade, from: xy(a, c), to: xy(a1, c1) });
+      a = a1;
+      c = c1;
+      up = !up;
     }
-    strands.push(`M${pts.join(' L')}`);
   }
+  // 糸のはしの区間は、頭（またはおしまい）に向かって、うすれるグラデーションで描く
+  const gid = (x: Seg, part: string) => `fw${uid}${x.t}${x.fade}${part}`;
+  const draw = (list: Seg[]) => (
+    <>
+      <defs>
+        {list
+          .filter((x) => x.fade)
+          .flatMap((x) =>
+            (['e', 'c'] as const).map((part) => (
+              <linearGradient key={gid(x, part)} id={gid(x, part)} gradientUnits="userSpaceOnUse" x1={x.from[0]} y1={x.from[1]} x2={x.to[0]} y2={x.to[1]}>
+                <stop offset={x.fade === 'in' ? 0 : 0.25} stopColor={part === 'e' ? '#1e0008' : '#e8233f'} stopOpacity={x.fade === 'in' ? 0 : part === 'e' ? 0.9 : 1} />
+                <stop offset={x.fade === 'in' ? 0.75 : 1} stopColor={part === 'e' ? '#1e0008' : '#e8233f'} stopOpacity={x.fade === 'in' ? (part === 'e' ? 0.9 : 1) : 0} />
+              </linearGradient>
+            )),
+          )}
+      </defs>
+      {list.map((x) => (
+        <path key={`e${x.d}`} className={`edge t${x.t}`} d={x.d} vectorEffect="non-scaling-stroke" style={x.fade ? { stroke: `url(#${gid(x, 'e')})` } : undefined} />
+      ))}
+      {list.map((x) => (
+        <path key={`c${x.d}`} className={`core t${x.t}`} d={x.d} vectorEffect="non-scaling-stroke" style={x.fade ? { stroke: `url(#${gid(x, 'c')})` } : undefined} />
+      ))}
+    </>
+  );
   return (
-    <svg className="fl-wrap" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-      {strands.map((d) => (
-        <path key={`e${d}`} className="edge" d={d} vectorEffect="non-scaling-stroke" />
+    <>
+      <svg className="fl-wrap back" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        {draw(back)}
+      </svg>
+      <svg className="fl-wrap front" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        {draw(front)}
+      </svg>
+    </>
+  );
+}
+
+/**
+ * 押せる言葉の文字と、行ごとの糸（12/24。言葉が2行に折り返すと、2行ぶんの高さに1つの糸を巻いて、大きくはみ出していた）。
+ * 1文字ずつ span にして、どの行にあるかを offsetLeft・offsetTop（動きの transform がかからない、もとの位置）で調べ、行ごとに RedWrap を置く。
+ * 大きさが変わったら（字の読みこみ・画面の大きさ）、調べなおす
+ */
+function RedWords({ text, vert }: { text: string; vert: boolean }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [lines, setLines] = useState<{ x: number; y: number; w: number; h: number; s: string }[]>([]);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const box = el?.parentElement;
+    if (!el || !box) return;
+    const measure = () => {
+      const out: { x: number; y: number; w: number; h: number; s: string; key: number }[] = [];
+      for (const c of el.querySelectorAll<HTMLElement>('.fl-ch')) {
+        const key = vert ? c.offsetLeft : c.offsetTop;
+        const at = vert ? c.offsetTop : c.offsetLeft;
+        const size = vert ? c.offsetHeight : c.offsetWidth;
+        const l = out.find((o) => Math.abs(o.key - key) < 4);
+        if (!l) {
+          out.push(vert ? { key, x: c.offsetLeft, y: at, w: c.offsetWidth, h: size, s: c.textContent ?? '' } : { key, x: at, y: c.offsetTop, w: size, h: c.offsetHeight, s: c.textContent ?? '' });
+          continue;
+        }
+        l.s += c.textContent ?? '';
+        if (vert) {
+          const end = Math.max(l.y + l.h, at + size);
+          l.y = Math.min(l.y, at);
+          l.h = end - l.y;
+        } else {
+          const end = Math.max(l.x + l.w, at + size);
+          l.x = Math.min(l.x, at);
+          l.w = end - l.x;
+        }
+      }
+      setLines((old) => {
+        const next = out.map(({ x, y, w, h, s }) => ({ x, y, w, h, s }));
+        return JSON.stringify(old) === JSON.stringify(next) ? old : next;
+      });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, [text, vert]);
+  return (
+    <span ref={ref}>
+      {[...text].map((ch, i) => (
+        <span key={i} className="fl-ch">
+          {ch}
+        </span>
       ))}
-      {strands.map((d) => (
-        <path key={`c${d}`} className="core" d={d} vectorEffect="non-scaling-stroke" />
+      {lines.map((l, i) => (
+        <span key={`${i}${l.s}`} className="fl-line" style={{ left: l.x, top: l.y, width: l.w, height: l.h }}>
+          <RedWrap phrase={`${l.s}${i}`} vert={vert} />
+        </span>
       ))}
-    </svg>
+    </span>
   );
 }
 
@@ -299,8 +411,7 @@ function FlyText({ f, onRed, frozenAt, shatter, plain, old }: { f: Fly; onRed: (
         {red && parts.length > 1 && (
           <>
             <button type="button" className="fl-red" onClick={(e) => onRed(red.id, e.currentTarget.getBoundingClientRect())}>
-              <RedWrap phrase={parts[1]} vert={f.v === 'vert'} />
-              {parts[1]}
+              <RedWords text={parts[1]} vert={f.v === 'vert'} />
             </button>
             {parts[2]}
           </>

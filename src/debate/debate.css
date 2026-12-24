@@ -145,14 +145,18 @@ button:disabled { cursor: default; }
    文字は白、ふちどりはそのセリフの人の色のまま。押せるところだけ、うすい光 */
 .fl-red { pointer-events: auto; display: inline; padding: 0 4px; margin: 0 2px; border: 0; background: none; font: inherit; letter-spacing: inherit; color: #fff; text-shadow: inherit; cursor: crosshair; }
 .fl-red:hover { color: #ffe9ee; }
-/* 押せる言葉に巻きついた赤い糸（12/24 本人「巻きついてる感じで」「糸はあかで」「文字の後ろはみえないときれい」。Debate.tsx の RedWrap）。
-   見えるのは手前を通る糸だけ（文字の上に）。黒いふちどり（.edge）＋赤（.core）。ゆっくり光る */
+/* 押せる言葉に絡みついた赤い糸（12/24 本人「巻きついてる感じで」「糸はあかで」「もっと乱雑に絡みついて。半分は文字の後ろに。いろおなじで」。Debate.tsx の RedWrap）。
+   手前（.front）は文字の上、奥（.back）は文字のうしろ（字に隠れる）。色・太さは手前も奥も同じ。黒いふちどり（.edge）＋赤（.core）。糸は2本（.t1 は少し細い） */
 .fl-red { position: relative; isolation: isolate; }
-.fl-wrap { position: absolute; z-index: 1; top: -12%; left: -2%; width: 104%; height: 124%; overflow: visible; pointer-events: none; fill: none; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 4px rgba(255, 30, 70, 0.5)); animation: fl-wrapglow 1.2s ease-in-out infinite; }
-.fl-vert .fl-wrap { top: -2%; left: -12%; width: 124%; height: 104%; }
-@keyframes fl-wrapglow { 50% { filter: drop-shadow(0 0 8px rgba(255, 50, 90, 0.95)); } }
-.fl-wrap .edge { stroke: rgba(30, 0, 8, 0.9); stroke-width: 4.4px; }
-.fl-wrap .core { stroke: #e8233f; stroke-width: 2.4px; }
+.fl-line { position: absolute; pointer-events: none; }
+.fl-wrap { position: absolute; top: -18%; left: -2%; width: 104%; height: 136%; overflow: visible; pointer-events: none; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.fl-vert .fl-wrap { top: -2%; left: -18%; width: 136%; height: 104%; }
+.fl-wrap.back { z-index: -1; }
+.fl-wrap.front { z-index: 1; filter: drop-shadow(0 0 3px rgba(255, 30, 70, 0.45)); }
+.fl-wrap .edge { stroke: rgba(30, 0, 8, 0.9); stroke-width: 4px; }
+.fl-wrap .core { stroke: #e8233f; stroke-width: 2.2px; }
+.fl-wrap .edge.t1 { stroke-width: 3.2px; }
+.fl-wrap .core.t1 { stroke-width: 1.5px; }
 .fl-red:hover .fl-wrap .core { stroke: #ff6a84; }
 .dg-pin .fl-wrap { display: none; }
 /* 出かたいろいろ */
