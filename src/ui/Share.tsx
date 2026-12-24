@@ -5,11 +5,18 @@
  * - エンディングのあとにタイトルへもどったときは、上に「〇〇エンディングを見ました！」のカードを出し、ボタンもその文でポストする
  *   （記録から見なおしたエンディングも同じ。タイトルを出ると消える）
  * ポストの文: 文・ハッシュタグ・LP の URL を、それぞれ1行に（X の intent に url を別にわたすと、つなぎ方が X まかせになるので、本文に入れる）
+ * クリスマス企画（12/25 本人。感想を #名探偵の育てかた でポスト → 抽選、しめきり 1/3 23:59）: しめきりまでは、タイトルのボタンの上に「クリスマス企画中！」の札、
+ * エンディングのカードに「このままポストで応募できます」を出す（本人「エンディングを見ました！だけのポストも数えていい。ランダム企画だから」）。しめきりを過ぎたら、日付で自動で消える
  */
 import { useState } from 'react';
 
-/** ハッシュタグ（# なし）。本人の指定どおり「育て方」（ゲームの名前は「育てかた」） */
-export const SHARE_TAG = '名探偵の育て方';
+/** ハッシュタグ（# なし）。12/25 に「育て方」で作ったが、クリスマス企画のタグ（#名探偵の育てかた）にそろえた。ゲームの名前と同じ */
+export const SHARE_TAG = '名探偵の育てかた';
+/** クリスマス企画のしめきり（2027/1/3 23:59:59 日本時間）。これを過ぎたら、札とカードの1行を出さない */
+export const CAMPAIGN_END = Date.parse('2027-01-03T23:59:59+09:00');
+/** 企画のポスト（きまりはリプ欄）。本人から正しい URL をもらったら入れる。空なら、札は押せない */
+export const CAMPAIGN_URL = '';
+export const campaignOn = (now = Date.now()) => now <= CAMPAIGN_END;
 /** ポストにつける URL（LP。OGP の絵が出る） */
 export const SHARE_URL = 'https://meitantei-no-sodatekata.com/';
 /** エンディングのあとでないときの文 */
@@ -43,15 +50,57 @@ function XLogo() {
   );
 }
 
+/** プレゼントの箱（クリスマス企画の札） */
+function Gift() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round">
+      <rect x="3.5" y="8" width="17" height="4" />
+      <path d="M5 12v8.5h14V12M12 8v12.5" />
+      <path d="M12 8C10.6 4.6 6.6 4 6.6 6.3 6.6 8 9.5 8 12 8zM12 8c1.4-3.4 5.4-4 5.4-1.7C17.4 8 14.5 8 12 8z" />
+    </svg>
+  );
+}
+
+/** タイトルの「クリスマス企画中！」の札。企画のポストの URL があれば、押すとそれを開く */
+function CampaignBadge() {
+  const body = (
+    <>
+      <Gift />
+      <span>
+        <b>クリスマス企画中！</b>
+        <small>ポストで抽選プレゼント・1/3 まで</small>
+      </span>
+    </>
+  );
+  return CAMPAIGN_URL ? (
+    <a className="tt-camp" href={CAMPAIGN_URL} target="_blank" rel="noopener noreferrer" data-sfx="open">
+      {body}
+    </a>
+  ) : (
+    <div className="tt-camp">{body}</div>
+  );
+}
+
 export function ShareBox({ ended }: { ended: ShareEnding | null }) {
   const [hide, setHide] = useState(false);
   const card = ended && !hide;
+  const camp = campaignOn();
   return (
     <div className={`tt-share${card ? ' big' : ''}`}>
+      {camp && !card && <CampaignBadge />}
       {card && (
         <div className="tt-share-card" role="status">
           <small>ENDING</small>
           <p>{endingShareText(ended)}</p>
+          {camp && (
+            <p className="tt-share-cp">
+              <Gift />
+              <span>
+                <span>1/3 まで、クリスマス企画中！</span>
+                <span>このままポストで応募できます</span>
+              </span>
+            </p>
+          )}
           <button type="button" className="tt-share-close" aria-label="閉じる" data-sfx="back" onClick={() => setHide(true)}>
             ×
           </button>

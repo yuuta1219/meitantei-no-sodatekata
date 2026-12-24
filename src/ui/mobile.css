@@ -29,6 +29,12 @@ img { -webkit-touch-callout: none; }
   .tt-share-card { width: min(280px, 46vw); padding: 9px 34px 10px 14px; }
   .tt-share-card p { margin-top: 3px; font-size: 0.86rem; line-height: 1.5; }
   .tt-share-btn, .tt-share.big .tt-share-btn { padding: 6px 16px 7px 13px; font-size: 0.74rem; }
+  .tt-camp { padding: 5px 11px 6px 9px; gap: 8px; }
+  .tt-camp svg { width: 18px; height: 18px; }
+  .tt-camp b { font-size: 0.74rem; }
+  .tt-camp small { font-size: 0.58rem; }
+  .tt-share-card .tt-share-cp { margin-top: 6px; padding-top: 6px; font-size: 0.68rem; line-height: 1.45; }
+  .tt-share-cp svg { width: 15px; height: 15px; }
 }
 
 /* ================================================================ 紙芝居（PC の形は styles.css のいちばん下「紙芝居の会話」。12/23 夜 本人が決めた「全画面・浮いた文字」） */
