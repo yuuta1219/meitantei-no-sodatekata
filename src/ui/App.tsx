@@ -1,6 +1,6 @@
 /**
  * 画面の流れ（法廷パロ。12/21 本人「一旦これで作って」）:
- *   タイトル → 開幕（20時30分、氷室がミナトを殴る。story/opening.txt）→ タイトルが出る → プロローグ → 1章（ページ1〜43 → 練習の討論「やにかわの推理」→ ページ61〜。12/22）→ 2章 カフェ → 探索1（入りの紙芝居 → 地図）→ 討論1「地下の密室」
+ *   タイトル → 開幕（20時30分、氷室がミナトを殴る。story/opening.txt）→ タイトルが出る → プロローグ → 1章（ページ1〜41 → 練習の討論「やにかわの推理」→ ページ59〜。12/22）→ 2章 カフェ → 探索1（入りの紙芝居 → 地図）→ 討論1「地下の密室」
  *     （時間切れは、なくした。12/24 本人「間違えていい回数で」）
  *   → 2章 ボタン（直す案入り）→ 2章 選択 → 自供する → 狂人END ／ なにもしない → 2章 確定（直す案入り）→ ケーキの箱
  *   → 探索2 → 討論2「やにかわの説を崩す」
@@ -20,7 +20,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Kamishibai } from '../story/Kamishibai';
-import { AFTER_MID, CAFE, CHAPTER1, CHAPTER1_AFTER, CHAPTER1_SEARCH_AFTER, CHAPTER1_SEARCH_BEFORE, COURT_AFTER_MID, PROLOGUE_BEFORE, PROLOGUE_EVENING, PROLOGUE_NIGHT, PROLOGUE_NIGHT_AT, NOTHING_END, OPENING, COURT_MIDPOINT, ENDINGS, HOWTO, MAD_END, MIDPOINT, ENDING_SPLIT, MAD_CHOICE, NEW_ENDINGS, NIGHT, PROLOGUE, TRUE_ED_AT, exploreScene } from '../story';
+import { AFTER_MID, CAFE, CHAPTER1, CHAPTER1_AFTER, CHAPTER1_SEARCH_AFTER, CHAPTER1_SEARCH_BEFORE, COURT_AFTER_MID, PROLOGUE_BEFORE, PROLOGUE_EVENING, PROLOGUE_NIGHT, relocateSave, NOTHING_END, OPENING, COURT_MIDPOINT, ENDINGS, HOWTO, MAD_END, MIDPOINT, ENDING_SPLIT, MAD_CHOICE, NEW_ENDINGS, NIGHT, PROLOGUE, TRUE_ED_AT, exploreScene } from '../story';
 import { Debate } from '../debate/Debate';
 import { DEBATES, toldDets, type GState } from '../debate/rounds';
 import type { Det } from '../debate/data';
@@ -258,11 +258,10 @@ export function App() {
     setGrown(s.grown ?? []);
     setEnd(s.end);
     setEdPreview(false);
-    // 12/23: 1章の夕食から（prologue2）を、20:30 の探索の前後に分けた。前のセーブで、分け目よりあとのページは、そのつづき（prologue3）から
-    const split = s.screen === 'prologue2' && s.page !== undefined && s.page >= PROLOGUE_NIGHT_AT;
-    const scr = (split ? 'prologue3' : s.screen) as Screen;
-    const page = split ? s.page! - PROLOGUE_NIGHT_AT : s.page;
-    setStartAt({ screen: scr, page, line: s.line, explore: s.explore });
+    // 12/25: 1章・2章のページを削ったので、前のセーブは、残した文で場所をさがしなおす（12/23 に分けた prologue2 → prologue3 の読みかえも、この中。src/story/index.ts）
+    const r = relocateSave(s);
+    const scr = r.screen as Screen;
+    setStartAt({ screen: scr, page: r.page, line: r.line, explore: s.explore });
     setNonce((n) => n + 1);
     setScreen(scr);
   };
@@ -379,7 +378,7 @@ export function App() {
   if (screen === 'prologue2') return <Kamishibai key={`prologue2-${nonce}`} bgm="prologue2" chapter="1章" start={at('prologue2')} pages={PROLOGUE_EVENING} onDone={() => setScreen('kill')} />;
   if (screen === 'kill') return <Explore key={`kill-${nonce}`} x="kill" initial={startAt?.screen === 'kill' ? startAt.explore : undefined} onEnd={() => setScreen('prologue3')} />;
   if (screen === 'prologue3') return <Kamishibai key={`prologue3-${nonce}`} bgm="prologue2" chapter="1章" start={at('prologue3')} pages={PROLOGUE_NIGHT} onDone={() => setScreen(CHAPTER1.length ? 'chapter1' : CAFE.length ? 'cafe' : 'x1in')} />;
-  // 2章（ep1.txt の1章）: 離れにミナトがいない → 探索「ミナトさがし」（12/23 本人）→ 厨房のふたから → やにかわの推理（ページ44〜60）を練習の討論「やにかわの推理」で遊ぶ（12/22 本人「本編に入れて」）→ 討論のあと（ページ61〜）
+  // 2章（ep1.txt の1章）: 離れにミナトがいない → 探索「ミナトさがし」（12/23 本人）→ 厨房のふたから → やにかわの推理（ページ42〜58）を練習の討論「やにかわの推理」で遊ぶ（12/22 本人「本編に入れて」）→ 討論のあと（ページ59〜）
   if (screen === 'chapter1') return <Kamishibai key={`chapter1-${nonce}`} bgm="chapter1" chapter="2章" start={at('chapter1')} pages={CHAPTER1_SEARCH_BEFORE} onDone={() => setScreen('search')} />;
   if (screen === 'search') return <Explore key={`search-${nonce}`} x="search" initial={startAt?.screen === 'search' ? startAt.explore : undefined} onEnd={() => setScreen('chapter1m')} />;
   if (screen === 'chapter1m') return <Kamishibai key={`chapter1m-${nonce}`} bgm="chapter1m" chapter="2章" start={at('chapter1m')} pages={CHAPTER1_SEARCH_AFTER} onDone={() => setScreen('d0')} />;

@@ -117,7 +117,7 @@ export const SPOTS: Spot[] = [
   },
   { id: 'search-b1', x: 'search', floor: 'b1', place: '地下', with: null, item: '', hidden: true, sealed: '入り口が、まだ見つからない', at: [49.7, 57] },
   // ---- 1章の 20:30（氷室がリビングを出たあと。12/23 本人「行き先は自分の部屋 → 部屋で鍵を取る選択肢 → マップに離れへ行くが出てきて、選ぶとプロローグのシーン」「プロローグと途中で2回やる」）
-  // 控室で合鍵を取る（3択。はずれは、ひとこと返って選びなおせる）→ 離れが地図に出る → 離れを選ぶと、殺す場面（explore.txt「1章 離れ」）→ 探索がおわって、1章のページ38へ
+  // 控室で合鍵を取る（3択。はずれは、ひとこと返って選びなおせる）→ 離れが地図に出る → 離れを選ぶと、殺す場面（explore.txt「1章 離れ」）→ 探索がおわって、1章のページ32へ
   { id: 'kill-room', x: 'kill', floor: 'f2', place: '氷室の控室', with: null, item: 'spare', ok: 1, opens: ['kill-annex'], at: [12.3, 71] },
   { id: 'kill-annex', x: 'kill', floor: 'f1', place: '離れ', with: null, item: '', talk: true, hidden: true, ends: true, tag: 'ミナトさんがいる', plan: 'kill', at: [83, 61] },
 ];

@@ -162,9 +162,9 @@ function debateSection(id: DebateId): TextSection {
     s = st.s;
   });
 
-  // 練習の討論（1章のまん中。ページ44〜60 のかわり）
+  // 練習の討論（1章のまん中。ページ42〜58 のかわり）
   if (practice) {
-    pages.push({ label: '終わり → 1章 ページ61 へ', note: '3つともくずれたとき（黒田が、覆面は自分だと認める）', lines: lines(D.end ?? []) });
+    pages.push({ label: '終わり → 1章 ページ59 へ', note: '3つともくずれたとき（黒田が、覆面は自分だと認める）', lines: lines(D.end ?? []) });
     if (D.retry) pages.push({ label: '1周しても、気づけない', note: 'やにかわの窓（押すと、討論をもう一度）', lines: D.retry.text.map((text) => fromLine({ who: D.retry!.who, text })) });
     return {
       kind: 'text',
@@ -172,7 +172,7 @@ function debateSection(id: DebateId): TextSection {
       status: '遊べる',
       name: '練習の討論「やにかわの推理」',
       after: '1章',
-      about: '/debate/?d=0 で遊べる。ゲームの1章は、ページ44〜60 を紙芝居ではなく、この討論で遊ぶ（12/22 本人が文を直して、本編に入れた）。プレイヤーは氷室のまま、やにかわに記録を見せて推理を手伝う。ゲームオーバーなし。決まり（rounds.ts の DEBATES.d0、データは debate0.ts）を動かして、流れる順に並べている。',
+      about: '/debate/?d=0 で遊べる。ゲームの1章は、ページ42〜58 を紙芝居ではなく、この討論で遊ぶ（12/22 本人が文を直して、本編に入れた）。プレイヤーは氷室のまま、やにかわに記録を見せて推理を手伝う。ゲームオーバーなし。決まり（rounds.ts の DEBATES.d0、データは debate0.ts）を動かして、流れる順に並べている。',
       pages,
     };
   }

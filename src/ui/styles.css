@@ -424,13 +424,13 @@ button:disabled { cursor: not-allowed; opacity: 0.4; }
 .ks-flows { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 /* ミナトの配信のコメント欄（src/story/streamChat.ts。討論のコメント欄 .dg-chat と同じ見た目。動かさない＝12/23 本人「コメントは動かないでいい」） */
 .ks-chat { position: absolute; z-index: 2; right: 34px; top: 64px; bottom: 30%; width: 262px; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; padding: 8px 10px; overflow: hidden; pointer-events: none; background: linear-gradient(90deg, rgba(8, 6, 14, 0.12), rgba(8, 6, 14, 0.6)); border-left: 1px solid rgba(217, 181, 106, 0.18); backdrop-filter: blur(3px); -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 40px); mask-image: linear-gradient(to bottom, transparent 0, #000 40px); }
-.ks-chat .ks-m { flex: none; font-size: 0.8rem; line-height: 1.4; color: #fff; text-shadow: 0 1px 3px #000, 0 0 2px #000; overflow-wrap: anywhere; }
+.ks-chat .ks-m { flex: none; font-size: 0.8rem; line-height: 1.4; color: #fff; text-shadow: 0 1px 3px #000, 0 0 2px #000; overflow-wrap: anywhere; word-break: auto-phrase; }
 .ks-chat .ks-m b { margin-right: 6px; color: #b9b3c6; font-weight: 400; font-size: 0.68rem; }
 .ks-sc { flex: none; overflow: hidden; border-radius: 5px; font-size: 0.76rem; line-height: 1.4; color: #fff; background: var(--sc2); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45); overflow-wrap: anywhere; }
 .ks-sc-head { display: flex; align-items: baseline; gap: 6px; padding: 3px 8px 2px; background: var(--sc1); }
 .ks-sc-head b { font-weight: 400; font-size: 0.66rem; opacity: 0.92; }
 .ks-sc-head strong { font-size: 0.8rem; letter-spacing: 0.02em; }
-.ks-sc > span { display: block; padding: 3px 8px 5px; font-weight: 700; }
+.ks-sc > span { display: block; padding: 3px 8px 5px; font-weight: 700; word-break: auto-phrase; }
 .ks-sc.t1 { --sc1: #1565c0; --sc2: #1e88e5; }
 .ks-sc.t2 { --sc1: #00a4bf; --sc2: #00b8d4; }
 .ks-sc.t3 { --sc1: #00bfa5; --sc2: #1de9b6; color: #062a24; }

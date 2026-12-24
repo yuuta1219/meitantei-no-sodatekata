@@ -185,7 +185,7 @@ describe('練習の討論「やにかわの推理」（1章のまん中）', () 
       for (const c of Object.keys(r.wrong ?? {})) expect(DEBATES.d0.hand).toContain(c);
     }
   });
-  it('3つとも崩すと、黒田が覆面だと認めて終わる（このあと 1章 ページ61）。カットインは、やにかわの決め台詞', () => {
+  it('3つとも崩すと、黒田が覆面だと認めて終わる（このあと 1章 ページ59）。カットインは、やにかわの決め台詞', () => {
     let s = d0();
     const lines = [];
     for (let i = 0; i < DEBATES.d0.rounds.length; i++) {

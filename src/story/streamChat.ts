@@ -136,24 +136,14 @@ export const STREAM_CHAT: Entry[] = [
     ],
   },
   {
-    at: 'うちのスタッフは1人だけ',
-    items: [
-      { user: 'ねこまんま', text: 'スタッフさん有能' },
-      { user: 'あさがお', text: '1人で全部やってるの？' },
-      { user: REG.box, text: '氷室さんいつもありがとう', yen: RED },
-      { user: 'りんご飴', text: '氷室さん見たい' },
-      { user: 'カズ', text: '編集の人か' },
-      { user: 'しおから', text: 'ちょっとこわいは草' },
-    ],
-  },
-  {
-    at: '『氷室さんって、どんな人ですか』',
+    // 12/25 本人: ミナトがスタッフを紹介するページ（「うちのスタッフは1人だけ」）を削って、このコメントを「スタッフの氷室さん」に
+    at: '『スタッフの氷室さんって、どんな人ですか』',
     items: [
       { user: '夜ふかし部', text: '氷室さん気になる' },
       { user: 'ぽてと', text: '顔出しNG？' },
       { user: REG.mf, text: '氷室さんも島でがんばって', yen: RED },
       { user: 'こたつ', text: 'スタッフ紹介たすかる' },
-      { user: 'user-w4n9x', text: '氷室さんって、どんな人ですか', yen: RED },
+      { user: 'user-w4n9x', text: 'スタッフの氷室さんって、どんな人ですか', yen: RED },
     ],
   },
   {
@@ -164,27 +154,6 @@ export const STREAM_CHAT: Entry[] = [
       { user: REG.hp, text: 'ずっと見てるよ！', yen: RED },
       { user: 'あさがお', text: '夜の島いいな' },
       { user: 'user-c8v1r', text: '島の夜はさむいですか', yen: 100 },
-    ],
-  },
-  {
-    at: '島の夜は、本当に静かだよ',
-    items: [
-      { user: 'りんご飴', text: '波の音いいね' },
-      { user: 'カズ', text: 'こわいこと言うなｗ' },
-      { user: 'ねこまんま', text: '波の音だけ流してほしい' },
-      { user: REG.box, text: '静かな島のミナトも見たい', yen: RED },
-      { user: '夜ふかし部', text: 'フラグ？' },
-      { user: 'ぽてと', text: 'ホラー回きた' },
-    ],
-  },
-  {
-    at: '月城さんが、手帳に何か書きこんだ',
-    items: [
-      { user: 'さば缶', text: 'ミナトずっと楽しそう' },
-      { user: 'しおから', text: '今日テンション高い' },
-      { user: 'こたつ', text: '何かいいことあった？' },
-      { user: REG.mf, text: '楽しそうでうれしい', yen: RED },
-      { user: 'ゆでたまご', text: '本題まだ？' },
     ],
   },
   {

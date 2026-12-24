@@ -46,7 +46,7 @@ export const BGM_PLAN: Record<string, BgmPlan> = {
   },
   // 1章: 入ってすぐから search-night（配信が切れたあと → 離れへ走る）→ 地下室 → リビング（だまりこむ）→ やにかわの推理 → 氷室の回想・頭をかかえる
   // 12/21 本人「1章はいってすぐ、BGM はミナトをさがせ！のやつでいい」
-  // 1章 ページ44〜60 は、練習の討論「やにかわの推理」（討論の画面で yanikawa-theory を鳴らす。12/22 本編に入れた）。紙芝居は、その前（chapter1）とあと（chapter1b）
+  // 1章 ページ42〜58 は、練習の討論「やにかわの推理」（討論の画面で yanikawa-theory を鳴らす。12/22 本編に入れた）。紙芝居は、その前（chapter1）とあと（chapter1b）
   // 12/23: 離れにミナトがいない（chapter1）→ 探索「ミナトさがし」（地図も search-night）→ 厨房のふたから（chapter1m）
   chapter1: { start: 'search-night' },
   chapter1m: {
@@ -56,7 +56,7 @@ export const BGM_PLAN: Record<string, BgmPlan> = {
       { at: bg('living-night'), bgm: 'night-calm' },
     ],
   },
-  // 討論のあと（1章 ページ61〜）: やにかわの推理の曲のまま → 氷室が頭をかかえる（「ちがう。あの人を殴ったのは、わたしだ」）で氷室の曲。
+  // 討論のあと（1章 ページ59〜）: やにかわの推理の曲のまま → 氷室が頭をかかえる（「ちがう。あの人を殴ったのは、わたしだ」）で氷室の曲。
   // 20:30 の回想は、12/22 に消した（ゲームの頭の開幕と同じ話になるため。本人）
   chapter1b: {
     start: 'yanikawa-theory',

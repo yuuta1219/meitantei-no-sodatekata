@@ -776,7 +776,7 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
     setFaces({});
     setStarted(true);
     setHelp(false);
-    // 練習の討論は、1章のやにかわの推理の曲のまま（紙芝居の 1章 ページ44 から鳴っていた曲）
+    // 練習の討論は、1章のやにかわの推理の曲のまま（紙芝居の 1章 ページ42 から鳴っていた曲）
     playBgm(DEBATES[debate].bgm ?? (debate === 'd0' ? 'yanikawa-theory' : debate === 'd1' ? 'debate-1' : 'debate-2'), A(''));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debate]);
