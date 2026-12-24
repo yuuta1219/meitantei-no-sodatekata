@@ -103,7 +103,7 @@ function save() {
   }
   listeners.forEach((f) => f());
 }
-/** 全部の CG を見つけたことにする（なにもしないEND の「エンディングと CG を、全部開放します」。12/22 本人） */
+/** 全部の CG を見つけたことにする（/play/?go=all。なにもしないEND での開放は 12/24 本人「全部の CG とか解放もなしで」でやめた） */
 export function unlockAllCg(): void {
   found = [...new Set([...all(), ...ALL_CG.map((c) => c.key)])];
   save();

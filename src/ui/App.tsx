@@ -185,14 +185,9 @@ export function App() {
       return true;
     }
   });
-  /** なにもしないEND に入る。エンディングと CG を、全部開放する（3回目の確認で言ったとおり） */
+  /** なにもしないEND に入る（12/24 本人「全部の CG とか解放もなしで」で、エンディングと CG の全部開放はやめた。見たものだけ残る） */
   const startNothing = () => {
     setConfirmNothing(false);
-    const p = { loops: progress.loops, endings: [...new Set([...progress.endings, ...ALL_SEEN])] };
-    setProgress(p);
-    saveProgress(p);
-    unlockAllCg();
-    unlockAllBgm();
     setScreen('nothing');
   };
 
@@ -319,7 +314,7 @@ export function App() {
 
   const view = ((): ReactNode => {
   // 開幕（12/22 本人「殺すパートを、プロローグの開幕すぐに」）→ タイトルロゴ → プロローグ
-  // 盾を取ったところで「殴る／なにもしない」。なにもしないは、真エンドを見た人だけ（12/22 本人「しょうもない END」）。選ぶと、4回の確認
+  // 盾を取ったところで「殴る／なにもしない」。なにもしないは、真エンドを見た人だけ（12/22 本人「しょうもない END」）。選ぶと、1回の確認
   if (screen === 'opening')
     return (
       <>

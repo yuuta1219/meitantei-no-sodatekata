@@ -4,7 +4,7 @@
  * - 聞いた曲だけ開く（まだのものは「？？？」で押せない）。playBgm が鳴らした曲（FALLBACK のあとの、本当に鳴る曲）を localStorage の smaho.bgm に残す
  * - エンドロール（真エンドの ED の動画）は、一度流れたら開く（smaho.ed）
  * - この仕組みを入れる前に遊んだ人は、見たエンディングから、通った場面の曲を1回だけうめる（backfillBgm。gallery.ts の backfillCg と同じ考え）
- * - 全部開放（/play/?go=all・なにもしないEND）では、曲とエンドロールも全部開く（unlockAllBgm）
+ * - 全部開放（/play/?go=all）では、曲とエンドロールも全部開く（unlockAllBgm）
  * 画面は src/ui/Records.tsx。ここは、ほかの画面の部品を読みこまない（bgm.ts から呼ぶので、軽く）
  */
 import { useSyncExternalStore } from 'react';
@@ -96,7 +96,7 @@ export function markEdSeen(): void {
   edSeen = true;
   save();
 }
-/** 全部開放（/play/?go=all・なにもしないEND） */
+/** 全部開放（/play/?go=all。なにもしないEND での開放は 12/24 にやめた） */
 export function unlockAllBgm(): void {
   heard = [...new Set([...all(), ...BGM_TRACKS.map((t) => t.name)])];
   edSeen = true;

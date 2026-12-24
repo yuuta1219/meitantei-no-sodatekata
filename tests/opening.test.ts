@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { NOTHING_END, OPENING, PROLOGUE_EVENING, PROLOGUE_NIGHT, exploreScene } from '../src/story';
 import { SPOTS, newExplore, shown, visit } from '../src/game/explore';
-import { STEPS } from '../src/ui/NothingConfirm';
+import { CONFIRM_TEXT } from '../src/ui/NothingConfirm';
 
 describe('プロローグ（開幕）', () => {
   it('盾を取ったところで「殴る／なにもしない」（なにもしないは、真エンドを見た人だけ。App.tsx の showChoice）', () => {
@@ -49,11 +49,9 @@ describe('1章の 20:30（12/23 本人「プロローグと途中で2回やる�
 });
 
 describe('なにもしないEND', () => {
-  it('確認は4回（ボタンは「殴る」「なにもしない」）。3回目で全部開放の話、4回目には注意書き', () => {
-    expect(STEPS).toHaveLength(4);
-    expect(STEPS[2].text.join('')).toContain('全部開放');
-    expect(STEPS[3].note).toContain('「なにもしない」を選んだ場合');
-    expect(STEPS.flatMap((s) => [...s.text, s.note ?? '']).join('')).not.toMatch(/「はい」|「いいえ」/);
+  it('確認は1回だけ（12/24 本人「本当に何もしないですか？の確認だけでいいや」）。全部開放の話はしない', () => {
+    expect(CONFIRM_TEXT).toBe('本当に、なにもしないですか？');
+    expect(CONFIRM_TEXT).not.toMatch(/開放/);
   });
   it('ドッキリが成功した世界。ミナトが引退を言って、配信のあと氷室が言って泣く。1億円は氷室に。最後は「なにもしないEND」の札', () => {
     const lines = NOTHING_END.flatMap((p) => p.lines.map((l) => l.text));

@@ -1,44 +1,25 @@
 /**
- * プロローグで「なにもしない」を選んだときの、4回の確認（12/22 本人「しょうもない END」）。
+ * プロローグで「なにもしない」を選んだときの確認（12/22 本人「しょうもない END」）。
+ * 12/24 本人「なにもしないくどすぎるから、本当に何もしないですか？の確認だけでいいや」で、4回 → 1回に。
  * ボタンは「殴る」「なにもしない」（12/22 本人「はい・いいえだとわかりづらい。殴る・なにもしないでいこう」）。
- * なにもしない → 次の確認へ。4回ぬけると、なにもしないEND（3回目で言ったとおり、エンディングと CG を全部開放する）。
+ * なにもしない → なにもしないEND（エンディングと CG の全部開放は、12/24 本人「全部の CG とか解放もなしで」でやめた）。
  * 殴る → 確認を閉じて、そのまま殴る場面へ（ふつうの話にもどる）。
  * 出すのは App.tsx（真エンドを見た人だけ「なにもしない」が出る）
  */
-import { useState } from 'react';
 import { toKanji } from '../story/kanji';
 
-interface Step {
-  text: string[];
-  note?: string;
-}
-export const STEPS: Step[] = [
-  { text: ['本当に、なにもしませんか？'] },
-  { text: ['なにもしないと、ゲームとして面白くないですけど……', 'ほんとうに、なにもしないんですか？'] },
-  { text: ['わかりました。あなた、つまんない人ですね。', '早く、ストーリーを進めたらどうですか？', 'それでも「なにもしない」を選ぶなら、エンディングと CG を、全部開放しますよ？　いいんですか？'] },
-  {
-    text: ['これが、最後の確認ですよ。', '本当に、なにもしませんか？'],
-    note: '「なにもしない」を選んだ場合、本当に何も起こりません。完全にネタバレを含むエンディングが再生されます。ほんとうによろしいですか？（クリア後の開放をおすすめします）',
-  },
-];
+export const CONFIRM_TEXT = '本当に、なにもしないですか？';
 
 export function NothingConfirm({ onHit, onGo }: { onHit: () => void; onGo: () => void }) {
-  const [i, setI] = useState(0);
-  const st = STEPS[i];
-  const nothing = () => (i + 1 < STEPS.length ? setI(i + 1) : onGo());
   return (
     <div className="nt-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="確認">
-      <div className="nt-box" key={i}>
-        <small className="nt-step">確認 {i + 1} / {STEPS.length}</small>
-        {st.text.map((t) => (
-          <p key={t}>{toKanji(t)}</p>
-        ))}
-        {st.note && <p className="nt-note">※ {toKanji(st.note)}</p>}
+      <div className="nt-box">
+        <p>{toKanji(CONFIRM_TEXT)}</p>
         <div className="nt-btns">
           <button type="button" onClick={onHit}>
             殴る
           </button>
-          <button type="button" onClick={nothing}>
+          <button type="button" onClick={onGo}>
             何もしない
           </button>
         </div>

@@ -55,7 +55,7 @@ describe('記録の BGM（音楽室）', () => {
     expect(isEdSeen()).toBe(true);
   });
 
-  it('全部開放（/play/?go=all・なにもしないEND）で、19曲とエンドロールが全部開く', () => {
+  it('全部開放（/play/?go=all）で、19曲とエンドロールが全部開く', () => {
     unlockAllBgm();
     for (const t of BGM_TRACKS) expect(isHeard(t.name)).toBe(true);
     expect(isEdSeen()).toBe(true);
