@@ -139,6 +139,8 @@ body:has(.db-modal) .sys-bar { display: none; }
   .dg-round strong { font-size: 1rem; }
   .dg-round strong em { font-size: 0.66rem; }
   .dg-help { left: auto; right: 222px; top: 12px; bottom: auto; padding: 3px 10px 4px; font-size: 0.68rem; }
+  .dg-memo-btn { right: 290px; }
+  .db-memo li img { width: 96px; }
   /* コメント欄: 細く。下は右下のボタンのぶんあける */
   .dg-chat { right: 8px; top: 8px; bottom: 38px; width: 200px; }
   .dg-poll { margin: 4px 4px 2px; padding: 5px 8px; border-radius: 6px; }
@@ -200,6 +202,9 @@ body:has(.db-modal) .sys-bar { display: none; }
   .dg-round strong { font-size: 1.05rem; white-space: nowrap; }
   .dg-round strong em { font-size: 0.7rem; }
   .dg-help { left: auto; right: 12px; top: 22px; bottom: auto; padding: 4px 10px 5px; font-size: 0.72rem; }
+  .dg-memo-btn { right: 84px; }
+  .db-memo li { flex-direction: column; }
+  .db-memo li img { width: 100%; }
   /* コメント欄: 上の帯 */
   .dg-chat { left: 10px; right: 10px; top: 66px; bottom: auto; width: auto; height: 25vh; }
   .dg-poll { margin: 4px 4px 2px; padding: 5px 8px; border-radius: 6px; }

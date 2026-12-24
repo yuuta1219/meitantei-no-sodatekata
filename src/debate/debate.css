@@ -78,6 +78,15 @@ button:disabled { cursor: default; }
 .dg-tries i.on { background: #e0455e; box-shadow: 0 0 6px rgba(224, 69, 94, 0.8); }
 .dg-help { position: absolute; left: 64px; bottom: 40px; z-index: 6; pointer-events: auto; padding: 5px 14px 6px; font-family: 'Noto Serif JP', serif; font-size: 0.9rem; letter-spacing: 0.16em; color: #f3e6c4; background: linear-gradient(180deg, rgba(44, 33, 58, 0.9), rgba(16, 12, 26, 0.9)); border: 1px solid rgba(217, 181, 106, 0.45); }
 .dg-help:hover { border-color: var(--gold); color: #fff; }
+/* 持ち物のメモ（12/24 本人「持ち物メモは欲しいね」）。遊び方の上（となりだと会話の箱の角にかかる） */
+.dg-memo-btn { bottom: 82px; }
+.db-memo ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.db-memo li { display: flex; gap: 12px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255, 255, 255, 0.03); }
+.db-memo li img { flex: none; width: 120px; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 4px; }
+.db-memo li b { display: block; font-size: 0.92rem; letter-spacing: 0.04em; }
+.db-memo li p { margin: 2px 0 0; font-size: 0.8rem; line-height: 1.65; color: #cfc8da; white-space: pre-line; }
+.db-memo-used li { opacity: 0.62; }
+.db-memo .db-go { margin-top: 16px; }
 
 /* ---- 右はし: コメント（背景は半透明。討論ターンのあいだは出さない） */
 /* コメント欄は、背景のすぐ上（いちばん下）。セリフ・会話の箱・カットインなどは、ぜんぶこの上（12/21 本人） */

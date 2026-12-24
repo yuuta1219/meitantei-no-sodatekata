@@ -317,6 +317,8 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
   const [flies, setFlies] = useState<Fly[]>([]);
   const [started, setStarted] = useState(false);
   const [help, setHelp] = useState(false);
+  /** 持ち物のメモ（12/24 本人「持ち物メモは欲しいね」）。開いているあいだは、遊び方と同じく、討論の会話を止める */
+  const [memo, setMemo] = useState(false);
   /** カットインが出ていくところ（決め台詞の声が終わったあと） */
   const [cutOut, setCutOut] = useState(false);
   /** うしろに出したままの一枚絵（最後の討論で、氷室が笑いながら話すところ） */
@@ -353,7 +355,8 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
   /** いまの論点は、渡せていない（赤い言葉なし。1周したら、氷室が言ってしまう） */
   const lost = isLost(ds);
   const giving = started && !busy && !ds.result && ds.awaiting;
-  const looping = started && !busy && !ds.result && !ds.awaiting && !retry;
+  // 遊び方・持ち物の窓を開いているあいだは、会話を止める（閉じると、いまのセリフの頭から）
+  const looping = started && !busy && !ds.result && !ds.awaiting && !retry && !help && !memo;
   const stmt: Stmt | undefined = looping && li < loop.length ? loop[li] : undefined;
   const over = !!ds.result && !busy;
 
@@ -791,6 +794,9 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
       <button type="button" className="dg-help" onClick={() => setHelp(true)}>
         遊び方
       </button>
+      <button type="button" className="dg-help dg-memo-btn" data-sfx="open" onClick={() => setMemo(true)}>
+        持ち物
+      </button>
 
       {/* ================= 右はし: コメント（いつも出す。渡すものを選ぶ窓は、この上に出る） */}
       {showChat && (
@@ -1061,8 +1067,60 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
           </div>
         </div>
       )}
+      {memo && <ItemsMemo s={ds} onClose={() => setMemo(false)} />}
       {over && !(debateOf(ds).final && onEnd) && <Result s={ds} onRetry={begin} onNext={onEnd ? () => leave(() => onEnd(ds)) : undefined} />}
       <TransitionLayer t={crt} />
+    </div>
+  );
+}
+
+/**
+ * 持ち物のメモ（12/24 本人「持ち物メモは欲しいね」）: わたしの手持ち・探偵が持っている手がかり・討論で出たもの（渡した・出てきた記録）。
+ * 書くのはカードの名前と中身だけ（どの論点に使うかは書かない）
+ */
+function ItemsMemo({ s, onClose }: { s: GState; onClose: () => void }) {
+  const dets = (['kiryu', 'kamishiro', 'tsukishiro'] as const).filter((d) => s.held[d]?.length);
+  const card = (id: string) => {
+    const c = CARDS[id];
+    if (!c) return null;
+    return (
+      <li key={id}>
+        {c.img && <img src={A(c.img)} alt="" />}
+        <div>
+          <b>{toKanji(c.title)}</b>
+          <p>{toKanji(c.text)}</p>
+        </div>
+      </li>
+    );
+  };
+  return (
+    <div className="db-modal" onClick={onClose}>
+      <div className="db-panel db-memo" onClick={(e) => e.stopPropagation()}>
+        <small className="db-kicker">メモ</small>
+        <h2>持ち物</h2>
+        {s.hand.length > 0 && (
+          <>
+            <h3>わたしの手持ち</h3>
+            <ul>{s.hand.map(card)}</ul>
+          </>
+        )}
+        {dets.map((d) => (
+          <section key={d}>
+            <h3>{NAME[d]}が持っている手がかり</h3>
+            <ul>{s.held[d].map(card)}</ul>
+          </section>
+        ))}
+        {s.table.length > 0 && (
+          <>
+            <h3>討論で出たもの</h3>
+            <ul className="db-memo-used">{s.table.map(card)}</ul>
+          </>
+        )}
+        {s.hand.length + dets.length + s.table.length === 0 && <p className="db-r-note">まだ、何も持っていない。</p>}
+        <button type="button" className="db-go" data-sfx="back" onClick={onClose}>
+          戻る
+        </button>
+      </div>
     </div>
   );
 }
