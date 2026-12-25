@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { DEBATES } from '../src/debate/rounds';
-import { ENDING_NEEDS, EXPLORE_HELP, EXPLORE_NAME, ITEM_NAME, MOVES, SPOTS, canGo, finished, floorsOf, lackFor, missNo, missingEnding, newExplore, shown, spotsOf, visit, type ExploreId } from '../src/game/explore';
+import { ENDING_NEEDS, EXPLORE_HELP, EXPLORE_NAME, ITEM_NAME, MOVES, SPOTS, canGo, finished, floorsOf, goneFrom, lackFor, missNo, missingEnding, newExplore, shown, spotsOf, visit, type ExploreId } from '../src/game/explore';
 import { parseScript } from '../scripts/lib/story.mts';
 
 const SC = parseScript(readFileSync(new URL('../story/explore.txt', import.meta.url), 'utf8'));
@@ -12,8 +12,8 @@ const title = (x: ExploreId, place: string) => `${EXPLORE_NAME[x]} ${place}`;
 describe('台本', () => {
   it('どの場所にも話があり、ついてくる人のいる場所は、最後に3択と「気づいた」「だめ1」「だめ2」がある', () => {
     for (const sp of SPOTS) {
-      // まだ行けない場所（ミナトさがしの地下）は、話がない
-      if (sp.sealed) continue;
+      // まだ行けない場所（ミナトさがしの地下）・見るだけの場所（自由行動の食堂の前のやにかわ）は、話がない
+      if (sp.sealed || sp.watch) continue;
       const c = chapter(title(sp.x, sp.place));
       expect(c, sp.id).toBeTruthy();
       // 当てると探索がおわる場所（ミナトさがしの厨房）: 3択と、はずれの「だめ1」「だめ2」（当たりは、そのまま紙芝居へ）
@@ -73,8 +73,8 @@ describe('決まり', () => {
     expect(missNo(sp, 2)).toBe(2);
   });
   it('討論の前に探偵へ渡すもの（held）は、全部、探索の当たりで、その探偵が持てる', () => {
-    // 練習の討論（d0）は、探索を使わない
-    for (const d of Object.values(DEBATES).filter((x) => !x.practice)) {
+    // 練習の討論（d0）・小さな討論（dn。夕食で霧生が見た、ふたの取っ手の毛）は、探索を使わない
+    for (const d of Object.values(DEBATES).filter((x) => !x.practice && !x.mini)) {
       for (const [det, items] of Object.entries(d.held)) for (const i of items) expect(SPOTS.some((sp) => sp.item === i && sp.with === det), `${d.id} ${det} ${i}`).toBe(true);
       // 氷室の論点の答えは、氷室ひとりの場所で手に入る（討論1・2とも。最後の討論には、氷室の論点がない）
       const himuro = d.rounds.find((r) => r.mode === 'himuro');
@@ -82,7 +82,7 @@ describe('決まり', () => {
       else expect(SPOTS.some((sp) => sp.with === null && himuro!.answers.includes(sp.item))).toBe(true);
     }
     for (const [det, items] of Object.entries(ENDING_NEEDS)) for (const i of items) expect(SPOTS.some((sp) => sp.item === i && sp.with === det)).toBe(true);
-    for (const sp of SPOTS) if (!sp.talk && !sp.sealed) expect(ITEM_NAME[sp.item], sp.id).toBeTruthy();
+    for (const sp of SPOTS) if (!sp.talk && !sp.sealed && !sp.watch) expect(ITEM_NAME[sp.item], sp.id).toBeTruthy();
   });
   it('手に入らなかったものは、討論で「持っていない」。エンディングの手がかりがない探偵は、真の探偵になれない', () => {
     let s1 = newExplore('x1');
@@ -107,21 +107,35 @@ describe('自由行動（1章）・ミナトさがし（2章）', () => {
     expect(MOVES.search).toBe(Infinity);
     for (const x of Object.keys(MOVES) as ExploreId[]) expect(EXPLORE_HELP[x].rules.length).toBeGreaterThan(0);
   });
-  it('自由行動: 話すだけ（選択肢なし）。地下は出さない。全員と話したら、おわり', () => {
-    const spots = spotsOf('free');
+  it('自由行動: 話すだけ（選択肢なし）。地下は出さない。全員と話すと厨房が出て、夕食の支度をしたら、おわり', () => {
+    const spots = spotsOf('free').filter((p) => !p.watch);
     expect(spots.every((p) => p.talk && !p.with)).toBe(true);
     for (const p of spots) expect(chapter(title('free', p.place))!.before.some((pg) => pg.choices)).toBe(false);
+    const people = spots.filter((p) => !p.hidden);
+    const kitchen = SPOTS.find((p) => p.id === 'free-kitchen')!;
+    const dining = SPOTS.find((p) => p.id === 'free-dining')!;
+    const terrace = SPOTS.find((p) => p.id === 'free-terrace')!;
     let s = newExplore('free');
     expect(floorsOf(s)).not.toContain('b1');
-    for (const p of spots.slice(0, -1)) s = visit(s, p).state;
+    for (const p of people.slice(0, -1)) s = visit(s, p).state;
+    expect(shown(s, kitchen)).toBe(false);
+    s = visit(s, people.at(-1)!).state;
+    // 12/25 本人「全部回った後に料理作る」: 全員と話すと、厨房が出る。まだ、おわりではない
+    expect(shown(s, kitchen)).toBe(true);
     expect(finished(s)).toBe(false);
-    s = visit(s, spots.at(-1)!).state;
+    expect(shown(s, dining)).toBe(false);
+    s = visit(s, kitchen).state;
+    // 夕食の支度のあと、食堂の前に、やにかわが立つ（見るだけ。押せない）。テラスのやにかわは、いなくなる
+    expect(shown(s, dining)).toBe(true);
+    expect(canGo(s, dining)).toBe(false);
+    expect(goneFrom(s, terrace)).toBe(true);
     expect(finished(s)).toBe(true);
     // 同じ人と、2回は話さない
-    expect(canGo(s, spots[0])).toBe(false);
+    expect(canGo(s, people[0])).toBe(false);
   });
   it('自由行動の場所で、あとで使う事実が全部出る（2階の廊下のカメラ・中庭の砂を毎朝ならす・離れへは中庭からだけ・屋根の管・合鍵は1本・テラスで吸う）', () => {
     const text = spotsOf('free')
+      .filter((p) => !p.watch)
       .flatMap((p) => chapter(title('free', p.place))!.before.flatMap((pg) => pg.lines))
       .map((l) => l.text)
       .join('\n');

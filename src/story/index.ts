@@ -49,14 +49,22 @@ export const PROLOGUE_NIGHT_AT = PROLOGUE_AFTER.findIndex((p) => p.lines.some((l
 export const PROLOGUE_EVENING: StoryPage[] = PROLOGUE_AFTER.slice(0, PROLOGUE_NIGHT_AT);
 export const PROLOGUE_NIGHT: StoryPage[] = PROLOGUE_AFTER.slice(PROLOGUE_NIGHT_AT);
 /**
+ * 12/25 本人「食事シーンを入れかえて、にんじん消失事件」: 夕食から 20:30 まで（PROLOGUE_EVENING）を、ふたを開けて、やにかわの皿にだけにんじんがないページで分けて、
+ * 小さな討論「にんじん消失事件」（src/debate/debaten.ts。App の dn）をはさむ → にんじんをのせなおすページ（にんじんの一枚絵）から（PROLOGUE_EVENING_B）
+ */
+export const DINNER_DEBATE_AT = PROLOGUE_EVENING.findIndex((p) => p.lines.some((l) => l.text === '……ぼくのにんじんが、ないね')) + 1;
+export const PROLOGUE_DINNER: StoryPage[] = PROLOGUE_EVENING.slice(0, DINNER_DEBATE_AT);
+export const PROLOGUE_EVENING_B: StoryPage[] = PROLOGUE_EVENING.slice(DINNER_DEBATE_AT);
+/**
  * 12/25 本人が「序盤のけずり帳」で、1章（ep1 プロローグ）9ページと2章（ep1 1章）2ページを削った（X の感想「展開トロい」）。
  * 前のセーブはページの番号がずれるので、セーブに残した文（SaveData.text＝その行の頭40文字）で場所をさがしなおす（同じ文が2つあれば、もとの番号に近いほう）。
  * 見つからないとき（その行を削った・コメントの行で文がない）は番号のまま（ページの数をこえたら最後のページの頭）。
- * 12/23 に分けた夕食から（prologue2）の前のセーブは、そのつづき（prologue3）もさがす
+ * 12/23 に分けた夕食から（prologue2）の前のセーブは、そのつづき（12/25 に分けた prologue2b と、prologue3）もさがす
  */
 const SAVE_PAGES: Record<string, StoryPage[]> = {
   prologue: PROLOGUE_BEFORE,
-  prologue2: PROLOGUE_EVENING,
+  prologue2: PROLOGUE_DINNER,
+  prologue2b: PROLOGUE_EVENING_B,
   prologue3: PROLOGUE_NIGHT,
   chapter1: CHAPTER1_SEARCH_BEFORE,
   chapter1m: CHAPTER1_SEARCH_AFTER,
@@ -72,7 +80,8 @@ export function relocateSave(s: SavedAt & { text?: string }): SavedAt {
   if (!pages || s.page === undefined) return { screen: s.screen, page: s.page, line: s.line };
   const page0 = s.page;
   const cands = [{ screen: s.screen, pages, off: 0 }];
-  if (s.screen === 'prologue2') cands.push({ screen: 'prologue3', pages: PROLOGUE_NIGHT, off: PROLOGUE_EVENING.length });
+  if (s.screen === 'prologue2')
+    cands.push({ screen: 'prologue2b', pages: PROLOGUE_EVENING_B, off: DINNER_DEBATE_AT }, { screen: 'prologue3', pages: PROLOGUE_NIGHT, off: PROLOGUE_EVENING.length });
   if (s.text) {
     let best: (SavedAt & { d: number }) | null = null;
     for (const c of cands)
@@ -84,11 +93,15 @@ export function relocateSave(s: SavedAt & { text?: string }): SavedAt {
         }
     if (best) return { screen: best.screen, page: best.page, line: best.line };
   }
-  const split = s.screen === 'prologue2' && page0 >= PROLOGUE_NIGHT_AT;
-  const list = split ? PROLOGUE_NIGHT : pages;
-  const want = split ? page0 - PROLOGUE_NIGHT_AT : page0;
+  // 文で見つからない: 番号のまま。夕食から（prologue2）の前のセーブで、分け目よりあとのページは、そのつづきの画面へ
+  const [scr, list, want] =
+    s.screen === 'prologue2' && page0 >= PROLOGUE_NIGHT_AT
+      ? (['prologue3', PROLOGUE_NIGHT, page0 - PROLOGUE_NIGHT_AT] as const)
+      : s.screen === 'prologue2' && page0 >= DINNER_DEBATE_AT
+        ? (['prologue2b', PROLOGUE_EVENING_B, page0 - DINNER_DEBATE_AT] as const)
+        : ([s.screen, pages, page0] as const);
   const page = Math.max(0, Math.min(want, list.length - 1));
-  return { screen: split ? 'prologue3' : s.screen, page, line: page === want ? s.line : 0 };
+  return { screen: scr, page, line: page === want ? s.line : 0 };
 }
 /** 2章は、midplot の話ごとにチャプターが分かれている（「## チャプター2「2章 カフェ」」など）。名前でさがす */
 const chapter2 = (name: string): StoryPage[] => EP1.chapters.find((c) => c.title === `2章 ${name}`)?.before ?? [];

@@ -24,7 +24,7 @@ import voiceList from '../story/voices.json';
 import '../ui/styles.css';
 import './check.css';
 import { TEXT_SECTIONS, type TextLine, type TextSection } from './parts';
-import { CHAPTER1_DEBATE, CHAPTER1_SEARCH_BEFORE, ENDING_SPLIT, PROLOGUE_BEFORE, PROLOGUE_NIGHT_AT, courtPages, exploreScene, type EndingSplit } from '../story';
+import { CHAPTER1_DEBATE, CHAPTER1_SEARCH_BEFORE, ENDING_SPLIT, DINNER_DEBATE_AT, PROLOGUE_BEFORE, PROLOGUE_NIGHT_AT, courtPages, exploreScene, type EndingSplit } from '../story';
 import { EXPLORE_NAME, ITEM_NAME, MOVES, SPOTS, type ExploreId } from '../game/explore';
 
 /** このページは /check/ にあるので、public/ はひとつ上（ゲームの /play/ と同じ） */
@@ -105,6 +105,7 @@ const markExplore = (name: string, pages: CheckPage[]): CheckPage[] => {
     name === 'プロローグ'
       ? [
           [PROLOGUE_BEFORE.length - 1, '自由行動'],
+          [PROLOGUE_BEFORE.length + DINNER_DEBATE_AT - 1, '小さな討論「にんじん消失事件」'],
           [PROLOGUE_BEFORE.length + PROLOGUE_NIGHT_AT - 1, '1章 20:30'],
         ]
       : name === '1章'
@@ -112,7 +113,8 @@ const markExplore = (name: string, pages: CheckPage[]): CheckPage[] => {
         : [];
   return pages.map((pg, i) => {
     const x = marks.find(([at]) => at === i)?.[1];
-    return x ? { ...pg, label: pg.label ?? `ゲームでは、このあと探索「${x}」`, note: pg.note ?? `このページのあと、探索「${x}」（すぐあとの帯）。そのあと、次のページから紙芝居にもどる` } : pg;
+    const kind = x?.startsWith('小さな討論') ? x : `探索「${x}」`;
+    return x ? { ...pg, label: pg.label ?? `ゲームでは、このあと${kind}`, note: pg.note ?? `このページのあと、${kind}（すぐあとの帯）。そのあと、次のページから紙芝居にもどる` } : pg;
   });
 };
 const STORY: Section[] = [{ name: '開幕', pages: parseScript(opening).prologue }, { name: 'プロローグ', pages: markExplore('プロローグ', SC.prologue) }, ...SC.chapters.map((c) => ({ name: c.title, pages: markExplore(c.title, markD0(c.title, courtPages(c.title, [...c.before, ...c.after]))) }))]
@@ -139,6 +141,8 @@ function exploreSection(x: ExploreId, after: string): StorySection {
       sp.place,
       sp.talk && sp.ends
         ? '選ぶと、この紙芝居のあと、探索がおわって、1章 ページ32「20:50 わたしは、リビングにもどった」へ'
+        : sp.talk && !who
+        ? `ひとりで行く（${sp.tag ?? ''}）。選択肢なし${sp.after ? `。${sp.after.map((id) => SPOTS.find((p) => p.id === id)?.place).join('・')}で全員と話すと、地図に出る` : ''}${open}`
         : sp.talk
         ? `${who}がいる。話すだけ（選択肢なし）${open}`
         : sp.ends
@@ -167,7 +171,7 @@ function exploreSection(x: ExploreId, after: string): StorySection {
       x === 'kill'
         ? `1章で、20:30 にリビングを出たあと（12/23 本人「行き先は自分の部屋 → 部屋で鍵を取る選択肢 → マップに離れへ行くが出てきて、選ぶとプロローグのシーン」「プロローグと途中で2回やる」。プロローグは探索なし）。回数の制限なし。2階の自分の控室で、持っていくものの3択（はずれても選びなおせる）。当たりで、1階に「離れ」が出る。離れを選ぶと、殺す場面（プロローグの場面から回想・選択肢をのぞいて、合鍵で開けて入る）→ 1章 ページ32 へ`
         : x === 'free'
-        ? `1章で、金庫にスマホを入れたあと、夕食（18時）までの自由な時間（12/23 本人「金庫開けた後は自由行動」）。地図で場所を選ぶと、そこにいる人と話す。選択肢なし・回数の制限なし。全員と話したら、夕食へ（ep1 プロローグの夕食のページから）。地下は出さない。場所: ${spots.map((sp) => sp.place).join('・')}`
+        ? `1章で、金庫にスマホを入れたあと、夕食（18時）までの自由な時間（12/23 本人「金庫開けた後は自由行動」）。地図で場所を選ぶと、そこにいる人と話す。選択肢なし・回数の制限なし。全員と話すと、厨房が出る（12/25 本人「全部回った後に料理作る」）。厨房で夕食の支度（皿に銀のふた）→ 地図の食堂の前に、やにかわが立つ（見るだけ。「どうしたんだろう」）→ 夕食へ（ep1 プロローグの夕食のページから。にんじん消失事件）。地下は出さない。場所: ${spots.map((sp) => sp.place).join('・')}`
         : x === 'search'
           ? `2章で、離れにミナトさんがいなかったあと（12/23 本人「そこも探索パートにして」）。回数の制限なし。玄関ホールのやにかわと話すと、厨房と地下が地図に出る。厨房で、入り口の3択（はずれても選びなおせる）。当たりで、そのまま紙芝居（1章 ページ30「厨房のすみの床に、四角いふたがあった」）。場所: ${spots.filter((sp) => !sp.sealed).map((sp) => sp.place).join('・')}`
           : `地図で場所を選ぶと、探偵がついてくる。紙芝居のあと、画面のまん中に、わたしが言うヒントの3択が出る。相手が自分で気づけるヒントなら、その探偵が手がかりを持つ（次の討論で、その人が気づける）。動ける回数は${MOVES[x]}回。場所: ${spots.map((sp) => sp.place).join('・')}`,

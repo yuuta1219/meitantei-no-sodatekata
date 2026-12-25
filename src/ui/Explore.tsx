@@ -14,7 +14,7 @@
  */
 import { useEffect, useState, type CSSProperties } from 'react';
 import { toKanji } from '../story/kanji';
-import { EXPLORE_BGM, EXPLORE_HELP, EXPLORE_NAME, EXPLORE_TIME, ITEM_NAME, MOVES, canGo, done as doneAt, finished, floorsOf, left, missNo, newExplore, shown, spotsOf, unlimited, visit, type ExploreId, type ExploreState, type Floor, type Spot } from '../game/explore';
+import { EXPLORE_BGM, EXPLORE_HELP, EXPLORE_NAME, EXPLORE_TIME, ITEM_NAME, MOVES, canGo, done as doneAt, finished, floorsOf, goneFrom, left, missNo, newExplore, shown, spotsOf, unlimited, visit, type ExploreId, type ExploreState, type Floor, type Spot } from '../game/explore';
 import { exploreScene } from '../story';
 import { Kamishibai } from '../story/Kamishibai';
 import { playSfx } from '../story/script';
@@ -45,8 +45,12 @@ export function Explore({ x, onEnd, initial }: { x: ExploreId; onEnd: (s: Explor
   const [floor, setFloor] = useState<Floor>(x === 'x1' ? 'b1' : x === 'kill' ? 'f2' : 'f1');
   /** 入ったときの遊び方のモーダル（12/23 本人「討論みたいにモーダルで探索方法の説明」。全部の探索で） */
   const [help, setHelp] = useState(true);
-  /** 地図に新しい場所が出たときの知らせ（ミナトさがしで、やにかわと話したあと） */
-  const [notice, setNotice] = useState<string | null>(null);
+  /** 地図に新しい場所が出たときの知らせ（ミナトさがしで、やにかわと話したあと）。場所に notice があれば、その文（自由行動の厨房・食堂の前） */
+  const [notice, setNotice] = useState<{ title: string; text: string } | null>(null);
+  const noticeOf = (opened: Spot[]) =>
+    opened[0]?.notice
+      ? { title: opened[0].watch ? opened[0].place : '地図が、ひろがった', text: opened.map((p) => p.notice).join('') }
+      : { title: '地図が、ひろがった', text: `${opened.map((p) => p.place).join('と')}が、地図に出た。` };
   const [scene, setScene] = useState<Scene>(null);
   /** さっき行ったところ（地図にもどったとき、そこだけ、はんこを押す動きをする） */
   const [last, setLast] = useState<string | null>(null);
@@ -116,7 +120,7 @@ export function Explore({ x, onEnd, initial }: { x: ExploreId; onEnd: (s: Explor
             setSt(r.state);
             setScene(null);
             setLast(sp.id);
-            if (opened.length) setNotice(`${opened.map((p) => p.place).join('と')}が、地図に出た。`);
+            if (opened.length) setNotice(noticeOf(opened));
           }}
           onChoice={(c) => {
             const i = choices.indexOf(c);
@@ -126,7 +130,7 @@ export function Explore({ x, onEnd, initial }: { x: ExploreId; onEnd: (s: Explor
             setLast(sp.id);
             // 当てて地図に新しい場所が出たら（1章の控室で合鍵を取る → 離れ）、知らせて、その階を見せる
             if (opened.length) {
-              setNotice(`${opened.map((p) => p.place).join('と')}が、地図に出た。`);
+              setNotice(noticeOf(opened));
               setFloor(opened[0].floor);
             }
             // 当たりで探索がおわる場所（ミナトさがしの厨房）: そのまま紙芝居へ（12/23 本人「見つけるとそのまま紙芝居始まる」）
@@ -198,6 +202,8 @@ export function Explore({ x, onEnd, initial }: { x: ExploreId; onEnd: (s: Explor
             const who = (sp.people ?? []).map((p) => NAME[p]);
             const tag = sp.sealed
               ? sp.sealed
+              : sp.watch
+                ? sp.watch
               : sp.tag && !fin
                 ? sp.tag
               : sp.talk
@@ -211,11 +217,11 @@ export function Explore({ x, onEnd, initial }: { x: ExploreId; onEnd: (s: Explor
                     : sp.with
                       ? `${NAME[sp.with]}が、ついてくる`
                       : 'ひとりで行く';
-            const figs = sp.sealed ? [] : FIGS(sp);
+            const figs = sp.sealed || goneFrom(st, sp) ? [] : FIGS(sp);
             return (
               <button
                 key={sp.id}
-                className={`xp-pin${go ? ' go' : ''}${mark ? ` ${mark}` : ''}${last === sp.id ? ' new' : ''}${sp.sealed ? ' sealed' : ''}`}
+                className={`xp-pin${go ? ' go' : ''}${mark ? ` ${mark}` : ''}${last === sp.id ? ' new' : ''}${sp.sealed ? ' sealed' : ''}${sp.watch ? ' watch' : ''}`}
                 style={{ left: `${sp.at[0]}%`, top: `${sp.at[1]}%`, zIndex: Math.round(sp.at[1]) } as CSSProperties}
                 disabled={!go}
                 onClick={() => setScene({ spot: sp, step: 'talk' })}
@@ -319,8 +325,8 @@ export function Explore({ x, onEnd, initial }: { x: ExploreId; onEnd: (s: Explor
         </Panel>
       )}
       {notice && (
-        <Panel title="地図が、ひろがった" sub={EXPLORE_NAME[x]} onClose={() => setNotice(null)}>
-          <p className="hub-item-text">{toKanji(notice)}</p>
+        <Panel title={notice.title} sub={EXPLORE_NAME[x]} onClose={() => setNotice(null)}>
+          <p className="hub-item-text">{toKanji(notice.text)}</p>
           <div className="hub-actions">
             <button className="hub-btn primary" onClick={() => setNotice(null)}>
               OK
@@ -328,16 +334,7 @@ export function Explore({ x, onEnd, initial }: { x: ExploreId; onEnd: (s: Explor
           </div>
         </Panel>
       )}
-      {x === 'free' && done && !help && !scene && (
-        <Panel title="夕食の時間" sub="18:00">
-          <p className="hub-item-text">{toKanji('全員と話した。そろそろ、夕食の支度をしないと。')}</p>
-          <div className="hub-actions">
-            <button className="hub-btn primary" onClick={() => onEnd(st)}>
-              食堂へ
-            </button>
-          </div>
-        </Panel>
-      )}
+      {/* 12/25: 全員と話したあとの「夕食の時間」の窓はやめた（厨房で支度 → 食堂の前のやにかわを地図で見てから、下のボタンで夕食へ） */}
 
       {!free && done && !leaving && left(st) <= 0 && (
         <Panel title="時間です" sub={EXPLORE_NAME[x]}>

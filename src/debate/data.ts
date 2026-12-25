@@ -187,6 +187,14 @@ export const CARDS: Record<string, Card> = {
     stamp: '食堂　18:00 → 19:00',
     text: '夕食のようす。ミナトさんも、みんなといっしょに食べている。\n19時に、夕食が終わる。',
   },
+  // 小さな討論「にんじん消失事件」（debaten.ts）で、霧生が持っている手がかり
+  fur: {
+    id: 'fur',
+    kind: 'evidence',
+    title: 'ふたの取っ手の白い毛',
+    img: 'story/ep1/cg-carrot-gone.jpg',
+    text: '夕食の銀のふた。開けたふたは、皿のよこに置いてある。\nやにかわさんの席のふたの取っ手にだけ、白くてふわふわの毛が、からまっていた。',
+  },
   K4: {
     id: 'K4',
     kind: 'evidence',

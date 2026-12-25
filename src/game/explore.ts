@@ -60,6 +60,14 @@ export interface Spot {
   plan?: string;
   /** その場所の紙芝居のあいだだけ鳴らす曲（自由行動のテラス＝夕方のテラスの曲。地図にもどると、地図の曲） */
   bgm?: string;
+  /** ここに書いた場所を全部話したら（行ったら）、地図に出る（自由行動の厨房＝全員と話したら、夕食の支度） */
+  after?: string[];
+  /** 地図に出たときの知らせの文（無ければ「〜が、地図に出た。」） */
+  notice?: string;
+  /** 見るだけの場所（押せない。人の絵と、この文の札だけ出す。探索のおわりの数にも入れない）。自由行動の食堂の前のやにかわ */
+  watch?: string;
+  /** この場所が地図に出たら、ここにいた人はいなくなる（ちびキャラを消す）。自由行動のテラスのやにかわ → 食堂の前へ */
+  away?: string;
 }
 
 /** 手がかりの名前（地図の画面・確認ページに出す） */
@@ -94,9 +102,27 @@ export const SPOTS: Spot[] = [
   { id: 'x2-resume', x: 'x2', floor: 'f2', place: '氷室の控室', with: 'tsukishiro', item: 'resume', ok: 0, at: [12.3, 71] },
   { id: 'x2-shoes', x: 'x2', floor: 'f1', place: '玄関', with: 'kamishiro', item: 'shoes', ok: 1, at: [33, 80] },
   // ---- 自由行動（1章。金庫にスマホを入れたあと、夕食まで。12/23 本人「みんなバラバラんとこいて、テラスやにかわとかね」）
-  { id: 'free-terrace', x: 'free', floor: 'f1', place: 'テラス', with: null, item: '', talk: true, people: ['yanikawa'], bgm: 'dusk-terrace', at: [16.3, 80] },
+  { id: 'free-terrace', x: 'free', floor: 'f1', place: 'テラス', with: null, item: '', talk: true, people: ['yanikawa'], bgm: 'dusk-terrace', away: 'free-dining', at: [16.3, 80] },
   { id: 'free-court', x: 'free', floor: 'f1', place: '中庭', with: null, item: '', talk: true, people: ['kiryu', 'kamishiro'], at: [66.4, 62] },
   { id: 'free-hall2', x: 'free', floor: 'f2', place: '2階の廊下', with: null, item: '', talk: true, people: ['kuroda', 'tsukishiro'], at: [33, 57] },
+  // 12/25 本人「全部回った後に料理作る」「食堂の前の廊下にやにかわのアイコン。やにかわさんだ、どうしたんだろ？ぐらいの氷室の感想」:
+  // 全員と話すと厨房が出る（夕食の支度。皿に銀のふたをかぶせる）→ 食堂の前に、やにかわが立つ（見るだけ）→ 夕食へ（にんじん消失事件）
+  {
+    id: 'free-kitchen',
+    x: 'free',
+    floor: 'f1',
+    place: '厨房',
+    with: null,
+    item: '',
+    talk: true,
+    hidden: true,
+    after: ['free-terrace', 'free-court', 'free-hall2'],
+    notice: '全員と話した。そろそろ、夕食の支度をしないと。（厨房が、地図に出た）',
+    tag: '夕食の支度',
+    opens: ['free-dining'],
+    at: [33.5, 43],
+  },
+  { id: 'free-dining', x: 'free', floor: 'f1', place: '食堂の前', with: null, item: '', hidden: true, people: ['yanikawa'], watch: 'やにかわさんがいる', notice: '食堂の前に、やにかわさんがいる。……どうしたんだろう。', at: [25, 57] },
   // ---- ミナトさがし（2章。離れにミナトがいない → 館の中をさがす。12/23 本人）
   { id: 'search-studio', x: 'search', floor: 'f1', place: '離れ', with: null, item: '', talk: true, people: ['kiryu'], at: [83, 61] },
   { id: 'search-hall2', x: 'search', floor: 'f2', place: '2階の廊下', with: null, item: '', talk: true, people: ['kamishiro'], at: [33, 57] },
@@ -150,7 +176,7 @@ export const EXPLORE_HELP: Record<ExploreId, { heading: string; rules: [string, 
       ['回数の制限は、ない。', '好きな順に回っていい。選ぶものは、何もない。'],
       ['階は、右の見出しで切りかえる。', ''],
     ],
-    goal: '全員と話したら、夕食（18時）へ。',
+    goal: '全員と話したら、厨房で夕食の支度。そのあと、食堂へ（18時）。',
   },
   search: {
     heading: 'ミナトさんを、さがす',
@@ -208,14 +234,22 @@ export const shown = (s: ExploreState, spot: Spot): boolean => !spot.hidden || (
 /** 話した・手に入れた（地図で○） */
 export const done = (s: ExploreState, spot: Spot): boolean => (spot.talk ? (s.seen ?? []).includes(spot.id) : s.got[spot.item] !== undefined);
 /** その場所に行けるか（地図に出ていて、まだ話していない・手に入れていない・動ける回数が残っている） */
-export const canGo = (s: ExploreState, spot: Spot): boolean => shown(s, spot) && !spot.sealed && left(s) > 0 && !done(s, spot);
+export const canGo = (s: ExploreState, spot: Spot): boolean => shown(s, spot) && !spot.sealed && !spot.watch && left(s) > 0 && !done(s, spot);
 /** もう行くところがない（全部手に入れた）か、動けない。ミナトさがしは、入り口を見つけたら */
 export const finished = (s: ExploreState): boolean => {
   const spots = spotsOf(s.x);
   const end = spots.find((sp) => sp.ends);
   if (end) return s.got[end.item] !== undefined;
-  return left(s) <= 0 || spots.filter((sp) => !sp.sealed).every((sp) => done(s, sp));
+  return left(s) <= 0 || spots.filter((sp) => !sp.sealed && !sp.watch).every((sp) => done(s, sp));
 };
+/** ここにいた人が、もういない（away の場所が地図に出た） */
+export const goneFrom = (s: ExploreState, spot: Spot): boolean => !!spot.away && (s.open ?? []).includes(spot.away);
+/** 話した・行ったあとに、after の条件がそろって地図に出る場所 */
+function openAfter(s: ExploreState): string[] {
+  const spots = spotsOf(s.x);
+  const fin = (id: string) => spots.some((sp) => sp.id === id && done(s, sp));
+  return spots.filter((sp) => sp.after?.every(fin)).map((sp) => sp.id);
+}
 
 /**
  * その場所に行って、choice を選んだ（氷室ひとりの場所・話すだけの場所は choice なし）。
@@ -225,7 +259,10 @@ export function visit(s: ExploreState, spot: Spot, choice?: number): { state: Ex
   if (!canGo(s, spot)) return { state: s, ok: false };
   const ok = spot.ok === undefined || choice === spot.ok;
   const open = ok && spot.opens ? [...new Set([...(s.open ?? []), ...spot.opens])] : (s.open ?? []);
-  if (spot.talk) return { ok: true, state: { ...s, used: s.used + 1, seen: [...(s.seen ?? []), spot.id], open } };
+  if (spot.talk) {
+    const next = { ...s, used: s.used + 1, seen: [...(s.seen ?? []), spot.id], open };
+    return { ok: true, state: { ...next, open: [...new Set([...open, ...openAfter(next)])] } };
+  }
   return {
     ok,
     state: {

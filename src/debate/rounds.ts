@@ -39,6 +39,7 @@ import { D0_DECOY, D0_END, D0_RETRY, D0_ROUNDS } from './debate0';
 import { D3_DECOY, D3_END, D3_RETRY, D3_ROUNDS } from './debate3';
 import { D4_END, D4_ROUNDS } from './debate4';
 import { D5_ROUNDS } from './debate5';
+import { DN_DECOY, DN_ROUNDS } from './debaten';
 import { DECOY_REPLY } from './decoys';
 import { FINAL_STAGE_OF_ROUND } from './chat';
 
@@ -61,7 +62,7 @@ export const HAND = ['E1', 'E6', 'E7', 'E8'];
 export const HELD: Record<Det, string[]> = { kiryu: ['E3'], kamishiro: ['E2', 'E4'], tsukishiro: ['E5'] };
 
 export type Via = 'hand' | 'relay' | 'told';
-export type DebateId = 'd0' | 'd1' | 'd2' | 'd3' | 'd4' | 'd5';
+export type DebateId = 'dn' | 'd0' | 'd1' | 'd2' | 'd3' | 'd4' | 'd5';
 /** 論点で気づく人。やにかわは、練習の討論（d0）だけ（プレイヤーがやにかわになる） */
 export type Noticer = Det | 'yanikawa';
 export type Result = 'win' | 'time' | 'weak';
@@ -390,6 +391,11 @@ export interface Debate {
    * 全部くずしたら結果の画面を出さずに、そのまま紙芝居へ（12/23 本人）
    */
   final?: boolean;
+  /**
+   * 小さな討論（dn。1章の夕食「にんじん消失事件」。12/25）: まちがいの上限も時間切れもない。配信していない時間なので、LIVE の札・コメント欄・アンケートを出さない。
+   * 全部くずしたら、結果の画面を出さずに、そのまま紙芝居へ
+   */
+  mini?: boolean;
   /** 討論の曲（ないときは、討論1 = debate-1、討論2 = debate-2、練習 = yanikawa-theory） */
   bgm?: string;
   /** アンケートの問いと、答えの分け方（ないときは「黒田が犯人だと思う？」。12/23 本人「アンケートも氷室になるかんじ」） */
@@ -425,6 +431,26 @@ const ENDING_DEBATE = {
   poll: HIMURO_POLL,
 };
 export const DEBATES: Record<DebateId, Debate> = {
+  // 小さな討論「にんじん消失事件」（debaten.ts。12/25 本人。1章の夕食。ゲームではじめての討論）。霧生は、ふたの取っ手の白い毛を見ている
+  dn: {
+    id: 'dn',
+    start: 18 * 60 + 5,
+    deadline: 9999,
+    until: '',
+    kicker: '小さな討論',
+    heading: 'にんじん消失事件',
+    goal: 'やにかわさんの話の、手がかりと食い違う言葉を押せば、おわり。',
+    hand: [],
+    held: { kiryu: ['fur'], kamishiro: [], tsukishiro: [] },
+    rounds: DN_ROUNDS,
+    wrong: {},
+    lose: [],
+    mini: true,
+    decoy: DN_DECOY,
+    end: [],
+    cast: ['kiryu', 'yanikawa', 'kamishiro', 'tsukishiro', 'kuroda'],
+    bgm: 'yanikawa-theory',
+  },
   d0: {
     id: 'd0',
     start: 22 * 60 + 10,
@@ -522,7 +548,7 @@ export const DEBATES: Record<DebateId, Debate> = {
   },
 };
 /** まちがいの上限・時間切れがない討論（練習の討論・最後の討論） */
-export const noFail = (d: Debate): boolean => !!(d.practice || d.final);
+export const noFail = (d: Debate): boolean => !!(d.practice || d.final || d.mini);
 export const debateOf = (s: GState): Debate => DEBATES[s.debate];
 
 // ---------------------------------------------------------------- 状態

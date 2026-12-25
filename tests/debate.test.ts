@@ -3,6 +3,7 @@ import { FACES, FACE_TABLE, KIME, faceOf } from '../src/debate/faces';
 import { describe, expect, it } from 'vitest';
 import { CARDS, INSIGHTS, type Det } from '../src/debate/data';
 import { D1_END } from '../src/debate/debate1';
+import { DECOY_REPLY } from '../src/debate/decoys';
 import { DEADLINE, DEBATES, HAND, HELD, LOST_OPEN, MAX_MISS, ROUNDS, clickRed, current, give, isLost, lapEnd, newGame, solvedBy, toldDets, type GState } from '../src/debate/rounds';
 
 const start = (lack: string[] = []) => newGame(lack).s;
@@ -267,5 +268,31 @@ describe('討論1「地下の密室」', () => {
     for (let i = 0; i < 40 && !s.result; i++) s = lapEnd(s).s;
     expect(s.result).not.toBe('time');
     expect(s.t).toBeLessThan(s.deadline);
+  });
+});
+
+// 小さな討論「にんじん消失事件」（12/25 本人。1章の夕食。src/debate/debaten.ts）
+describe('小さな討論「にんじん消失事件」', () => {
+  const dn = () => newGame([], 'dn').s;
+  it('論点は1つ。正解はやにかわ「ふたには、さわってない」で、霧生がふたの取っ手の白い毛で気づく。はずれは3つで、どれにも言葉ごとの返事がある', () => {
+    const [r] = DEBATES.dn.rounds;
+    expect(DEBATES.dn.rounds).toHaveLength(1);
+    expect(r.loop.find((x) => x.red?.weak)?.red?.phrase).toBe('ふたには、さわってない');
+    expect(r.by).toBe('kiryu');
+    expect(DEBATES.dn.held.kiryu).toContain('fur');
+    expect(CARDS.fur.title).toContain('白い毛');
+    const decoys = r.loop.filter((x) => x.red && !x.red.weak);
+    expect(decoys).toHaveLength(3);
+    for (const x of decoys) expect(DECOY_REPLY[x.red!.id], x.red!.id).toBeTruthy();
+    for (const x of r.loop) if (x.red) expect(x.text).toContain(x.red.phrase);
+  });
+  it('まちがえても終わらない（何回でも）。正解を押すと、霧生のカットイン（決め台詞「……タネが、見えました」）で、おわり', () => {
+    let s = dn();
+    for (let k = 0; k < MAX_MISS + 2; k++) s = clickRed(s, decoyOf(s)).s;
+    expect(s.result).toBeNull();
+    const step = clickRed(s, weakOf(s));
+    expect(step.s.result).toBe('win');
+    expect(step.lines.find((l) => l.kind === 'cutin')).toMatchObject({ who: '霧生', text: KIME.霧生 });
+    expect(step.lines.some((l) => l.text === '……ポケットだね')).toBe(true);
   });
 });

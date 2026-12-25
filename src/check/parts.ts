@@ -84,7 +84,8 @@ function debateSection(id: DebateId): TextSection {
   const answerOf = (i: number) => ROUNDS[i].loop.find((x) => x.red?.weak)!.red!.id;
   const decoyOf = (i: number) => ROUNDS[i].loop.find((x) => x.red && !x.red.weak)!.red!.id;
   const prep = id === 'd1' ? '探索1' : '探索2';
-  const practice = !!D.practice;
+  // 小さな討論（dn。1章の夕食「にんじん消失事件」）も、練習の討論と同じく、まちがえても終わらない
+  const practice = !!D.practice || !!D.mini;
   /** 最後の討論（真エンド「三人の答え」）。まちがえても終わらない・探索で渡せていない論点はない（3人とも真の探偵のときだけ来る） */
   const final = !!D.final;
   /** 左上に出る論点の番号（つづき＝twist と、語り＝speech は数えない） */
@@ -161,6 +162,21 @@ function debateSection(id: DebateId): TextSection {
     }
     s = st.s;
   });
+
+  // 小さな討論「にんじん消失事件」（12/25。1章の夕食。ep1 プロローグ ページ19 のあと → ページ20 から）
+  if (id === 'dn') {
+    pages.push({ label: '1周しても、気づけない', note: '氷室の窓（押すと、もう一度）', lines: RETRY_TEXT.map((text) => fromLine({ who: '氷室', kind: 'inner', text })) });
+    return {
+      kind: 'text',
+      part: '討論',
+      status: '遊べる',
+      name: '小さな討論「にんじん消失事件」',
+      after: 'プロローグ',
+      about:
+        '/debate/?d=n か __dev.go(\'dn\') で遊べる（12/25 本人「食事シーンを入れかえて、にんじん消失事件」「笑える系」）。ゲームではじめての討論。1章の夕食で、ふたを開けると、やにかわの皿にだけにんじんがない（ep1 プロローグ ページ19）→ この討論 → ページ20（にんじんの一枚絵。雨宮「うさぎなのに」→ やにかわ「……決めつけは、よくないね」）へ。本当は、にんじんがきらいなやにかわが、夕食の前に自分で取った（自由行動の地図で、食堂の前にやにかわが立っている）。霧生が、ふたの取っ手の白い毛で気づく。配信していない時間なので、コメント欄・アンケートは出さない。ゲームオーバーなし。決まり（rounds.ts の DEBATES.dn、データは debaten.ts）を動かして、流れる順に並べている。',
+      pages,
+    };
+  }
 
   // 練習の討論（1章のまん中。ページ42〜58 のかわり）
   if (practice) {
@@ -249,4 +265,4 @@ function debateSection(id: DebateId): TextSection {
 }
 
 /** 練習の討論・討論1・2（探索は、紙芝居と同じく絵つきで、check/main.tsx で出す） */
-export const TEXT_SECTIONS: TextSection[] = [debateSection('d0'), debateSection('d1'), debateSection('d2'), debateSection('d3'), debateSection('d4'), debateSection('d5')];
+export const TEXT_SECTIONS: TextSection[] = [debateSection('dn'), debateSection('d0'), debateSection('d1'), debateSection('d2'), debateSection('d3'), debateSection('d4'), debateSection('d5')];

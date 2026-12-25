@@ -20,7 +20,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Kamishibai } from '../story/Kamishibai';
-import { AFTER_MID, CAFE, CHAPTER1, CHAPTER1_AFTER, CHAPTER1_SEARCH_AFTER, CHAPTER1_SEARCH_BEFORE, COURT_AFTER_MID, PROLOGUE_BEFORE, PROLOGUE_EVENING, PROLOGUE_NIGHT, relocateSave, NOTHING_END, OPENING, COURT_MIDPOINT, ENDINGS, HOWTO, MAD_END, MIDPOINT, ENDING_SPLIT, MAD_CHOICE, NEW_ENDINGS, NIGHT, PROLOGUE, TRUE_ED_AT, exploreScene } from '../story';
+import { AFTER_MID, CAFE, CHAPTER1, CHAPTER1_AFTER, CHAPTER1_SEARCH_AFTER, CHAPTER1_SEARCH_BEFORE, COURT_AFTER_MID, PROLOGUE_BEFORE, PROLOGUE_DINNER, PROLOGUE_EVENING_B, PROLOGUE_NIGHT, relocateSave, NOTHING_END, OPENING, COURT_MIDPOINT, ENDINGS, HOWTO, MAD_END, MIDPOINT, ENDING_SPLIT, MAD_CHOICE, NEW_ENDINGS, NIGHT, PROLOGUE, TRUE_ED_AT, exploreScene } from '../story';
 import { Debate } from '../debate/Debate';
 import { DEBATES, toldDets, type GState } from '../debate/rounds';
 import type { Det } from '../debate/data';
@@ -43,7 +43,7 @@ import type { SaveBase, SaveData } from '../game/saves';
 import { playBgm } from '../story/bgm';
 
 
-type Screen = 'title' | 'opening' | 'nothing' | 'prologue' | 'free' | 'prologue2' | 'kill' | 'prologue3' | 'chapter1' | 'search' | 'chapter1m' | 'd0' | 'chapter1b' | 'titledrop' | 'cafe' | 'x1in' | 'x1' | 'd1' | 'x2in' | 'x2' | 'd2' | 'truth' | 'hub' | 'midpoint' | 'madend' | 'aftermid' | 'ending2' | 'd3' | 'ending2b' | 'ed' | 'trueend' | 'howto' | 'night' | 'turn' | 'ending';
+type Screen = 'title' | 'opening' | 'nothing' | 'prologue' | 'free' | 'prologue2' | 'dn' | 'prologue2b' | 'kill' | 'prologue3' | 'chapter1' | 'search' | 'chapter1m' | 'd0' | 'chapter1b' | 'titledrop' | 'cafe' | 'x1in' | 'x1' | 'd1' | 'x2in' | 'x2' | 'd2' | 'truth' | 'hub' | 'midpoint' | 'madend' | 'aftermid' | 'ending2' | 'd3' | 'ending2b' | 'ed' | 'trueend' | 'howto' | 'night' | 'turn' | 'ending';
 const DET_NAME: Record<Det, string> = { kiryu: '霧生', kamishiro: '雨宮', tsukishiro: '月城' };
 /** リビングの画面の「ログ」に出す、これまでに読んだ話 */
 const HUB_LOG = [
@@ -375,7 +375,10 @@ export function App() {
   if (screen === 'prologue') return <Kamishibai key={`prologue-${nonce}`} bgm="prologue" chapter="1章" start={at('prologue')} pages={PROLOGUE_BEFORE} onDone={() => setScreen('free')} />;
   if (screen === 'free') return <Explore key={`free-${nonce}`} x="free" initial={startAt?.screen === 'free' ? startAt.explore : undefined} onEnd={() => setScreen('prologue2')} />;
   // 12/23 本人「プロローグと途中で2回やる」: 20:30 に氷室がリビングを出たら、探索（kill。控室で合鍵を取る → 離れ → 殺す場面）→ 20:50 リビングにもどった から
-  if (screen === 'prologue2') return <Kamishibai key={`prologue2-${nonce}`} bgm="prologue2" chapter="1章" start={at('prologue2')} pages={PROLOGUE_EVENING} onDone={() => setScreen('kill')} />;
+  // 12/25 本人「食事シーンを入れかえて、にんじん消失事件」: 夕食の頭（ふたを開けると、やにかわの皿にだけにんじんがない）→ 小さな討論 → にんじんをのせなおすところから 20:30 まで
+  if (screen === 'prologue2') return <Kamishibai key={`prologue2-${nonce}`} bgm="prologue2" chapter="1章" start={at('prologue2')} pages={PROLOGUE_DINNER} onDone={() => setScreen('dn')} />;
+  if (screen === 'dn') return <Debate key={`dn-${nonce}`} debate="dn" onEnd={() => setScreen('prologue2b')} />;
+  if (screen === 'prologue2b') return <Kamishibai key={`prologue2b-${nonce}`} bgm="prologue2" chapter="1章" start={at('prologue2b')} pages={PROLOGUE_EVENING_B} onDone={() => setScreen('kill')} />;
   if (screen === 'kill') return <Explore key={`kill-${nonce}`} x="kill" initial={startAt?.screen === 'kill' ? startAt.explore : undefined} onEnd={() => setScreen('prologue3')} />;
   if (screen === 'prologue3') return <Kamishibai key={`prologue3-${nonce}`} bgm="prologue2" chapter="1章" start={at('prologue3')} pages={PROLOGUE_NIGHT} onDone={() => setScreen(CHAPTER1.length ? 'chapter1' : CAFE.length ? 'cafe' : 'x1in')} />;
   // 2章（ep1.txt の1章）: 離れにミナトがいない → 探索「ミナトさがし」（12/23 本人）→ 厨房のふたから → やにかわの推理（ページ42〜58）を練習の討論「やにかわの推理」で遊ぶ（12/22 本人「本編に入れて」）→ 討論のあと（ページ59〜）

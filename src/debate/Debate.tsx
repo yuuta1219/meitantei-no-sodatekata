@@ -447,7 +447,9 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
   // セーブは、討論の頭から（討論の途中は残せない）。12/22
   useSaveWhere(() => ({
     where:
-      debate === 'd0'
+      debate === 'dn'
+        ? '小さな討論「にんじん消失事件」の頭から'
+        : debate === 'd0'
         ? '練習の討論「やにかわの推理」の頭から'
         : debate === 'd1'
           ? '討論1「地下の密室」の頭から'
@@ -745,14 +747,15 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
   }, [debate, ds.round]);
   // 最後の討論は、結果の画面を出さずに、そのまま紙芝居へ（12/23 本人「湊さんを見に行こうから紙芝居」）
   useEffect(() => {
-    if (!over || !debateOf(ds).final || !onEnd) return;
+    if (!over || !(debateOf(ds).final || debateOf(ds).mini) || !onEnd) return;
     const t = window.setTimeout(() => leave(() => onEnd(ds)), 1400);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [over]);
 
   // コメントは、いつも出す（12/21 本人「右のコメントは色々被っていいので、常に出しといて」）。下の赤い言葉は押せるように、コメント欄はクリックを通す
-  const showChat = started;
+  // 小さな討論（夕食。配信していない時間）は、コメント欄・アンケートを出さない
+  const showChat = started && !debateOf(ds).mini;
   useEffect(() => {
     const el = chatBox.current;
     if (el) el.scrollTop = el.scrollHeight;
@@ -918,7 +921,7 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
           論点の見出しも出さない（正解の赤い言葉と同じ文で、答えになってしまう。結果の画面にだけ出す） */}
       <div className="dg-hud">
         <div className="dg-live">
-          <span className="dg-live-tag">● LIVE</span>
+          {!debateOf(shown).mini && <span className="dg-live-tag">● LIVE</span>}
           <b>{clockText(shown.t, debateOf(shown).start)}</b>
           {!shown.result && current(shown).mode !== 'speech' && (
             <span className="dg-round" key={shown.round}>
@@ -1160,7 +1163,23 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
             <small className="db-kicker">{toKanji(debateOf(ds).kicker)}</small>
             <h2>{toKanji(debateOf(ds).heading)}</h2>
             {/* 12/22 本人「開始前の説明をわかりやすく」（テストの人: 赤い言葉は、まちがいを押すのか合っているのを押すのか／手がかりが無い論点で勝手に話が進むのがわからない） */}
-            {debateOf(ds).final ? (
+            {debateOf(ds).mini ? (
+              // 小さな討論「にんじん消失事件」（12/25。1章の夕食。ゲームではじめての討論なので、本編の遊び方をそのまま短く）
+              <ul>
+                <li>
+                  <b>みんなの話の、手がかりと食い違う言葉を押す。</b>
+                  みんなの話が、画面に流れる。押せるのは、赤い糸が巻きついた言葉。あやしいだけの言葉や、本当のことを言っているだけの言葉も混ざっている。
+                </li>
+                <li>
+                  <b>私は、答えを言えない。</b>
+                  正しい言葉を押すと、その手がかりを持っている探偵が、自分で気づいてくれる。手がかりは「持ち物」で見られる。
+                </li>
+                <li>
+                  <b>間違えても、終わらない。</b>
+                  1周して分からなければ、右の窓を押すと、もう一度話してもらえる。
+                </li>
+              </ul>
+            ) : debateOf(ds).final ? (
               // 最後の討論（12/23 本人「最後は氷室はちゃんと言い訳するけど、持ってるはずのアイテムで論破する」）
               <ul>
                 <li>
@@ -1218,7 +1237,7 @@ export function Debate({ debate, lack = [], out = [], onEnd }: DebateProps) {
         </div>
       )}
       {memo && <ItemsMemo s={ds} onClose={() => setMemo(false)} />}
-      {over && !(debateOf(ds).final && onEnd) && <Result s={ds} onRetry={begin} onNext={onEnd ? () => leave(() => onEnd(ds)) : undefined} />}
+      {over && !((debateOf(ds).final || debateOf(ds).mini) && onEnd) && <Result s={ds} onRetry={begin} onNext={onEnd ? () => leave(() => onEnd(ds)) : undefined} />}
       <TransitionLayer t={crt} />
     </div>
   );
