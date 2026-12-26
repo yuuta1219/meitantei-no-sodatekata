@@ -46,7 +46,7 @@ export const VOICE_CAST: Record<string, { speaker: number; name: string; speed?:
   黒田: { speaker: 82, name: '青山龍星（不機嫌）', speed: 1.05 },
   月城: { speaker: 60, name: '猫使ビィ（人見知り）', speed: 1.05 },
   雨宮: { speaker: 99, name: '離途', speed: 1.1 },
-  霧生: { speaker: 66, name: 'もち子さん（セクシー／あん子）', speed: 1.0 },
+  // 霧生は ElevenLabs だけ（下の ELEVEN）。前の VOICEVOX の配役（もち子さん）は、ゲームに使うには許可がいるので、12/26 に本人の OK で声12本とクレジットを消した。前の形の台本（night・endings）の霧生は声なし
   // 「コメント」も声なし
 };
 

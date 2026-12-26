@@ -49,6 +49,7 @@ for (const f of [...CONFIG.scripts, ...(CONFIG.voice.extraScripts ?? [])]) {
       // こうしないと、あとから読んだ台本の決まり（VOICEVOX）で上書きされて、新しい話の中で前の声が鳴る
       const key = voiceKey(who, l.text);
       const useEl = (w: string, file: string) => !!ELEVEN[w] && (!ELEVEN[w].scripts || ELEVEN[w].scripts.includes(file));
+      if (!VOICE_CAST[who] && !useEl(who, f)) continue; // ElevenLabs だけの人の、ElevenLabs で作らない台本のセリフ（前の形の台本の霧生）は声なし
       const prev = want.get(key);
       if (prev && useEl(prev.who, prev.file) && !useEl(who, f)) continue;
       want.set(key, { who, text: l.text, file: f });
@@ -68,7 +69,7 @@ for (const [key, { who, text, file }] of want) {
   // 地の文（ナレーション）は、いまは声なし（VOICE_CAST に無い。12/6 本人の指定）。声をつけることになっても、演技の指示はつけない
   const isNarr = who === CONFIG.voice.narrator;
   const elText = el ? elevenText(text, isNarr ? undefined : ACTING[text], !isNarr, el.tag) : '';
-  if (!el && !c) continue; // ElevenLabs だけの人のセリフが、ElevenLabs で作らない台本にある（いまは無い）
+  if (!el && !c) continue;
   const how = el
     ? JSON.stringify(['eleven', el.voiceId, el.model ?? 'eleven_v4', elText])
     : JSON.stringify([speaker, c.speed ?? 1, c.pitch ?? 0, c.intonation ?? 1, speakable(text)]);
