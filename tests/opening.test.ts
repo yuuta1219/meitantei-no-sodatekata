@@ -35,13 +35,13 @@ describe('1章の 20:30（12/23 本人「プロローグと途中で2回やる�
     expect(shown(st, annex)).toBe(true);
     expect(annex.ends).toBe(true);
   });
-  it('離れの場面: 回想なし・選択肢なし。合鍵で開けて入る → 殴る → 合鍵で閉めて、砂をならしてもどる。セリフはプロローグと同じ文（声も同じ）', () => {
+  it('離れの場面: 回想なし・選択肢なし。ドアはそのまま開けて入る（12/26 本人。鍵はかかっていない）→ 殴る → 合鍵で閉めて、砂をならしてもどる。セリフはプロローグと同じ文（声も同じ）', () => {
     const pages = exploreScene('1章 離れ');
     const texts = pages.flatMap((p) => p.lines.map((l) => l.text));
     const at = (t: string) => texts.indexOf(t);
     expect(pages.some((p) => p.img === 'op/cg-meeting' || p.tone === 'memory' || p.choices)).toBe(false);
-    expect(at('離れのドアの鍵を、合鍵で開けた。')).toBeGreaterThan(-1);
-    expect(at('ミナトさんは、声も出さずに、その場に倒れた。')).toBeGreaterThan(at('離れのドアの鍵を、合鍵で開けた。'));
+    expect(at('離れのドアを開けた。')).toBeGreaterThan(-1);
+    expect(at('ミナトさんは、声も出さずに、その場に倒れた。')).toBeGreaterThan(at('離れのドアを開けた。'));
     expect(texts.at(-1)).toBe('砂をならしながら、もどった。足あとは、1つも残さなかった。');
     const said = (ps: typeof pages) => ps.flatMap((p) => p.lines.filter((l) => l.who === '氷室' || l.who === 'ミナト').map((l) => `${l.who}「${l.text}」`));
     for (const l of said(pages)) expect(said(OPENING)).toContain(l);
