@@ -57,7 +57,7 @@ for (const f of [...CONFIG.scripts, ...(CONFIG.voice.extraScripts ?? [])]) {
 }
 
 // どの読み・どの声で作ったかを覚えておき、変えたら作り直す
-const SPOKEN = join(OUT, 'spoken.json');
+const SPOKEN = join(ROOT, 'story/spoken.json'); // public/ に置くと本番に出てしまう（12/26 に移した）
 const spoken: Record<string, string> = existsSync(SPOKEN) ? JSON.parse(readFileSync(SPOKEN, 'utf8')) : {};
 let made = 0;
 for (const [key, { who, text, file }] of want) {

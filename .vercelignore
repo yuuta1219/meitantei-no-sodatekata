@@ -7,5 +7,3 @@ node_modules/
 .env.*
 .claude/
 .DS_Store
-# 声の候補の見本のうち、もち子さん（66番）。ゲームに使うには許可がいるので、公開しない（12/26）
-public/cast/voice/*-66-*.mp3

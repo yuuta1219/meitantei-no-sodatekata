@@ -10,8 +10,12 @@ describe('もち子さんの声とクレジットが入っていない', () => {
     expect(lp).not.toContain('もち子');
     expect(lp).toContain(VOICE_CREDIT);
   });
+  it('作業用のファイルが public/ に無い（置いたものは、リンクがなくても全部本番に出る）', () => {
+    expect(fs.existsSync('public/cast/voice')).toBe(false);
+    expect(fs.readdirSync('public/voice').filter((f) => !f.endsWith('.mp3'))).toEqual([]);
+  });
   it('ゲームの声に 66番で作ったものが無い', () => {
-    const spoken: Record<string, string> = JSON.parse(fs.readFileSync('public/voice/spoken.json', 'utf8'));
+    const spoken: Record<string, string> = JSON.parse(fs.readFileSync('story/spoken.json', 'utf8'));
     expect(Object.entries(spoken).filter(([, how]) => how.startsWith('[66,'))).toEqual([]);
   });
 });

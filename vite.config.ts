@@ -65,7 +65,7 @@ export default defineConfig({
   build: {
     // ページは3つ: /play/ = ゲーム本体、/lp/ = LP（紹介ページ）、ルート = /play/ へ飛ばすだけ（本番は vercel.json の redirects が先に飛ばす）
     // 12/25 本人「root を紹介告知にしたせいで 54% が root で帰ってる。root に飛んだ瞬間 play に飛ぶように。いまある root は /lp に」
-    // /cast/（キャラの見た目と声の候補を聞きくらべる作業用ページ）は、開発サーバーだけ（12/21 本人「このリンクいらない」）
+    // 作業用のページ（/check/ など）は入れない＝開発サーバーだけ。public/ に置いたものは全部本番に出るので、作業用のファイルは public/ に置かない
     rollupOptions: {
       input: {
         root: resolve(__dirname, 'index.html'),

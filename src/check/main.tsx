@@ -12,9 +12,7 @@ import { memo, useEffect, useMemo, useRef, useState, type CSSProperties } from '
 import { createRoot } from 'react-dom/client';
 import ep1 from '../../story/ep1.txt?raw';
 import opening from '../../story/opening.txt?raw';
-import { hasVoice } from '../../harness.config.mts';
-import { CAST } from '../cast/cast';
-import speakers from '../cast/speakers.json';
+import { VOICE_CAST, hasVoice } from '../../harness.config.mts';
 import { SFX_VOLUME, pageSfx, parseScript, sfxFor, splitComments, stageAt, type StoryLine, type StoryPage } from '../story/script';
 import { VOICE_CREDIT } from '../story/credit';
 import { BaseEmblem, EdgeBlur, GameFrame, IconLog, IconSkip, IconSound } from '../ui/Frame';
@@ -43,8 +41,16 @@ const RATES = [1, 1.5, 2];
 const FLAG_KEY = 'check.flags';
 
 const VOICES = new Set<string>(voiceList as string[]);
-const SPEAKERS = speakers as Record<string, string>;
-const ELEVEN_NAME: Record<string, string> = Object.fromEntries(CAST.flatMap((c) => c.eleven ?? []).map((e) => [e.voiceId, e.name]));
+const SPEAKERS: Record<string, string> = Object.fromEntries(Object.values(VOICE_CAST).map((v) => [v.speaker, v.name]));
+/** ElevenLabs の声の名前（harness.config.mts の ELEVEN の voiceId） */
+const ELEVEN_NAME: Record<string, string> = {
+  '5I5dvUIAoHkJi5p41hL1': 'ElevenLabs: Honoka',
+  A4AyGcPAjb1pHgflyZZp: 'ElevenLabs: Ritsuto',
+  QPtBgsg1dxKTQHNpHrHt: 'ElevenLabs: odanobuVT',
+  CtUbzbpXB2NakSL8sYID: 'ElevenLabs: Akira',
+  T7yYq3WpB94yAuOXraRi: 'ElevenLabs: Konoha',
+  UiDW9qKjB9LaJDdoINsZ: 'ElevenLabs: Kurumin',
+};
 
 /** 全部の行を上から順に（p = ページ、l = ページの中の行） */
 interface Row {
@@ -188,7 +194,7 @@ function voiceOf(line: StoryLine): string | null {
   const who = line.who === undefined ? NARRATOR : line.who;
   return hasVoice(who) ? voiceKey(who, line.text) : null;
 }
-/** 声の作り方（public/voice/spoken.json の1つぶん）を、読める形にする */
+/** 声の作り方（story/spoken.json の1つぶん）を、読める形にする */
 function howOf(how: string | undefined): { engine: string; sent: string } | null {
   if (!how) return null;
   try {
@@ -535,7 +541,7 @@ function App() {
 
   // 声の作り方の記録（どの声で、どんな文を読ませたか）
   useEffect(() => {
-    fetch(`${VOICE}spoken.json`, { cache: 'no-store' })
+    fetch('/story/spoken.json', { cache: 'no-store' })
       .then((r) => r.json())
       .then((d: Record<string, string>) => setSpoken(d))
       .catch(() => setSpoken(null));

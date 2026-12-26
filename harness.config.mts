@@ -63,7 +63,7 @@ export const ELEVEN: Record<string, { voiceId: string; model?: string; scripts?:
   // 12/6 本人が決めた配役（モデルは既定の eleven_v4）。演技の指示は story/acting.json
   // 氷室は Honoka（12/6 まで Konoha。Konoha は霧生へ）。
   // 1章の最後のセリフ「私が……殺したのに。……あの人じゃ、一生たどりつけない。私が、本物の名探偵を育てなきゃ」は、
-  // 紹介ページの「1章の最後のセリフ」の見本（public/cast/voice/sc-el-5I5d…-51506323.mp3）を public/voice/237ceac7.mp3 にコピーして使っている。
+  // 声の候補を聞きくらべたときの見本を、public/voice/237ceac7.mp3 にコピーして使っている（見本とそのページ /cast/ は 12/26 に消した）。
   // ElevenLabs が最後の文を2回言ったので、9.6秒で切って2回目を落としてある（Konoha のときも同じことが起きた）。作りなおしになったら、文字起こしで確かめて、切りなおす
   氷室: { voiceId: '5I5dvUIAoHkJi5p41hL1' },
   ミナト: { voiceId: 'A4AyGcPAjb1pHgflyZZp' }, // Ritsuto
